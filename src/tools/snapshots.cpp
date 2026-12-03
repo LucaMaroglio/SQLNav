@@ -18,6 +18,7 @@
 #include "ui/data/filterpanel.h"
 #include "ui/data/tabledatamodel.h"
 #include "ui/data/valueeditor.h"
+#include "ui/design/tabledesigner.h"
 #include "ui/appearance.h"
 #include "ui/icons.h"
 #include "ui/settings/settingsdialog.h"
@@ -49,6 +50,7 @@
 #include <QPointer>
 #include <QPlainTextEdit>
 #include <QTabBar>
+#include <QLineEdit>
 #include <QTableView>
 #include <QDir>
 #include <QFile>
@@ -593,6 +595,118 @@ int main(int argc, char *argv[])
                 save(execDialog->data(), out, QStringLiteral("52-esegui-file-registro"));
                 (*execDialog)->close();
             }
+        });
+    }
+    // Designer: tabella MariaDB esistente (campi, indici, FK, anteprima di una
+    // modifica non salvata) e tabella nuova PostgreSQL (anteprima del CREATE).
+    {
+        auto designer = [window]() -> Ui::TableDesigner * {
+            for (auto *tabs : window->findChildren<QTabWidget *>()) {
+                if (auto *view = qobject_cast<Ui::TableDesigner *>(tabs->currentWidget())) {
+                    return view;
+                }
+            }
+            return nullptr;
+        };
+        auto page = [](Ui::TableDesigner *view, int index) {
+            view->findChild<QTabWidget *>(QStringLiteral("pages"))->setCurrentIndex(index);
+            QApplication::processEvents();
+        };
+        steps->append([select] {
+            select({QStringLiteral("MariaDB 11.4"), QStringLiteral("sqlnav_test"), i18n("Tables"), QStringLiteral("ordini")});
+        });
+        steps->append([window] {
+            window->actionCollection()->action(QStringLiteral("design_object"))->trigger();
+        });
+        steps->append([window, out, designer] {
+            if (auto *view = designer()) {
+                auto *fields = view->findChild<QTableView *>(QStringLiteral("fields"));
+                fields->setCurrentIndex(fields->model()->index(3, 0));
+                QApplication::processEvents();
+                save(window, out, QStringLiteral("60-designer-campi"));
+            }
+        });
+        steps->append([window, out, designer, page] {
+            if (auto *view = designer()) {
+                page(view, 1);
+                save(window, out, QStringLiteral("61-designer-indici"));
+                page(view, 2);
+                save(window, out, QStringLiteral("62-designer-chiavi-esterne"));
+                // Modifica di prova, solo in anteprima.
+                page(view, 0);
+                view->findChild<QAction *>(QStringLiteral("add"))->trigger();
+                auto *fields = view->findChild<QTableView *>(QStringLiteral("fields"))->model();
+                const int row = fields->rowCount() - 1;
+                fields->setData(fields->index(row, 0), QStringLiteral("note"), Qt::EditRole);
+                fields->setData(fields->index(row, 1), QStringLiteral("text"), Qt::EditRole);
+                fields->setData(fields->index(1, 1), QStringLiteral("bigint unsigned"), Qt::EditRole);
+                page(view, 6);
+                save(window, out, QStringLiteral("63-designer-anteprima"));
+                view->reload(); // scarta la modifica
+            }
+        });
+        steps->append([select] {
+            select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("vendite")});
+        });
+        steps->append([window, out, designer, page] {
+            window->actionCollection()->action(QStringLiteral("new_table"))->trigger();
+            auto *view = designer();
+            if (!view) {
+                return;
+            }
+            page(view, 5);
+            auto *name = view->findChild<QLineEdit *>(QStringLiteral("table_name"));
+            name->setText(QStringLiteral("spedizioni"));
+            Q_EMIT name->textEdited(name->text());
+            page(view, 0);
+            auto *fields = view->findChild<QTableView *>(QStringLiteral("fields"))->model();
+            auto *add = view->findChild<QAction *>(QStringLiteral("add"));
+            const struct {
+                const char *name;
+                const char *type;
+                bool notNull;
+                const char *def;
+            } cols[] = {{"ordine_id", "integer", true, ""}, {"corriere", "character varying(60)", true, ""}, {"spedita_il", "timestamp with time zone", false, "now()"}};
+            for (const auto &c : cols) {
+                add->trigger();
+                const int row = fields->rowCount() - 1;
+                fields->setData(fields->index(row, 0), QString::fromLatin1(c.name), Qt::EditRole);
+                fields->setData(fields->index(row, 1), QString::fromLatin1(c.type), Qt::EditRole);
+                if (c.notNull) {
+                    fields->setData(fields->index(row, 2), Qt::Checked, Qt::CheckStateRole);
+                }
+                fields->setData(fields->index(row, 5), QString::fromLatin1(c.def), Qt::EditRole);
+            }
+            page(view, 2);
+            view->findChild<QAction *>(QStringLiteral("add"))->trigger();
+            auto *fks = view->findChild<QTableView *>(QStringLiteral("foreign_keys"))->model();
+            fks->setData(fks->index(0, 1), QStringLiteral("ordine_id"), Qt::EditRole);
+            fks->setData(fks->index(0, 3), QStringLiteral("ordini"), Qt::EditRole);
+            fks->setData(fks->index(0, 4), QStringLiteral("id"), Qt::EditRole);
+            fks->setData(fks->index(0, 5), QStringLiteral("CASCADE"), Qt::EditRole);
+            page(view, 0);
+            save(window, out, QStringLiteral("64-designer-nuova-campi"));
+            page(view, 6);
+            save(window, out, QStringLiteral("65-designer-nuova-anteprima"));
+            // Chiusura senza salvare.
+            for (auto *tabs : window->findChildren<QTabWidget *>()) {
+                const int i = tabs->indexOf(view);
+                if (i >= 0) {
+                    tabs->removeTab(i);
+                    view->deleteLater();
+                }
+            }
+        });
+        // Editor di una funzione PostgreSQL (aperta con doppio clic).
+        steps->append([select] {
+            select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("vendite"), i18n("Functions"),
+                    QStringLiteral("f_totale_cliente(p_cliente integer)")});
+        });
+        steps->append([window] {
+            window->actionCollection()->action(QStringLiteral("design_object"))->trigger();
+        });
+        steps->append([window, out] {
+            save(window, out, QStringLiteral("66-editor-funzione"));
         });
     }
     // Dialogo di connessione con tunnel SSH, una immagine per scheda.

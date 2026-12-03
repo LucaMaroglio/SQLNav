@@ -51,7 +51,8 @@ inline SQLNav::Core::ConnectionProfile profile(SQLNav::Core::Engine engine)
         p.port = 13306;
         break;
     case Engine::MySQL:
-        p.port = 13307;
+        // SQLNAV_TEST_MYSQL_PORT: altro server MySQL di prova (es. una 5.6).
+        p.port = env("SQLNAV_TEST_MYSQL_PORT", QStringLiteral("13307")).toInt();
         break;
     case Engine::PostgreSQL:
         p.port = 15432;

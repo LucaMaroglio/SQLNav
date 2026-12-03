@@ -203,3 +203,31 @@ Solo sui database di prova (container Podman o file SQLite di prova).
 8. Il file `.sql` prodotto da un dump MySQL si importa anche con il client:
    `mysql -h 127.0.0.1 -P 13306 -u root -p prova_rt < sqlnav_test.sql`
    (le routine sono fra `DELIMITER ;;`).
+
+## 6. Designer di tabelle, viste e routine (fase 6)
+
+Solo sui database di prova (container Podman o file SQLite di prova).
+
+1. Navigatore ▸ clic destro su una tabella ▸ **Progetta tabella**: la scheda
+   mostra i campi; *Salva* è disattivato finché non si cambia qualcosa.
+   L'*Anteprima SQL* di una tabella non modificata dice *Nessuna modifica*.
+2. SQLite (copia di `dev/data/sqlnav_test.sqlite`): rinominare un campo,
+   aggiungerne uno, spostarlo con le frecce. L'anteprima mostra la
+   ricostruzione (`sqlnav_new_…`, `INSERT … SELECT`); *Salva*: i dati ci
+   sono ancora e gli indici usano il nuovo nome del campo.
+3. MariaDB: in una tabella creata per la prova, cambiare il tipo di un campo
+   ed eliminarne un altro ▸ *Salva*: la finestra di conferma elenca il cambio
+   di tipo e il campo eliminato. L'anteprima mostra un solo `ALTER TABLE`.
+4. PostgreSQL: **Oggetti ▸ Nuova tabella** con uno schema selezionato:
+   aggiungere campi, una chiave esterna verso una tabella proposta
+   nell'elenco e un indice; *Salva* chiede il nome se manca. La tabella
+   compare subito nel navigatore.
+5. Un errore del server (per esempio una chiave esterna verso un campo di
+   tipo diverso) compare nella barra rossa con l'istruzione fallita; su
+   PostgreSQL e SQLite nulla cambia (transazione).
+6. Doppio clic su una funzione PostgreSQL: l'editor mostra il `CREATE OR
+   REPLACE`; modificare il corpo ▸ *Salva*. Su MySQL, salvare una procedura
+   con un errore di sintassi: il messaggio dice che la definizione
+   precedente è ancora in vigore, e la procedura funziona come prima.
+7. Chiudere una scheda di designer con modifiche: la domanda *Salva /
+   Scarta / Annulla*.

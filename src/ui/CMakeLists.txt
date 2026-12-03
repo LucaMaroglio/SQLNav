@@ -21,6 +21,13 @@ add_library(sqlnav_ui STATIC
     data/tabledatamodel.h
     data/valueeditor.cpp
     data/valueeditor.h
+    design/designlistmodel.cpp
+    design/designlistmodel.h
+    design/editortab.h
+    design/objecteditor.cpp
+    design/objecteditor.h
+    design/tabledesigner.cpp
+    design/tabledesigner.h
     highlight.cpp
     highlight.h
     icons.cpp

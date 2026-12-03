@@ -28,6 +28,8 @@ class InfoPane;
 class Navigator;
 class ObjectList;
 class QueryView;
+class EditorTab;
+class TableDesigner;
 
 /// Finestra principale: navigatore | area a schede | pannello informazioni.
 /// Menu e toolbar sono definiti in data/sqlnavui.rc (KXmlGui).
@@ -81,11 +83,24 @@ private:
     /// Dump del database, schema o tabella selezionati nel navigatore.
     void dumpSql(bool structureOnly);
     QueryView *openQuery(const QUuid &id, const QString &database);
+    /// Apre (o porta in primo piano) il designer di una tabella; nome vuoto =
+    /// tabella nuova nel database/schema indicati.
+    void openDesigner(const QUuid &id, const Core::ObjectRef &table);
+    /// Apre (o porta in primo piano) l'editor di una vista o routine; nome
+    /// vuoto = oggetto nuovo del tipo indicato.
+    void openObjectEditor(const QUuid &id, const Core::ObjectRef &object);
+    void addEditorTab(EditorTab *view);
+    /// Designer/editor dell'oggetto selezionato nel navigatore.
+    void designObject();
+    /// Oggetto nuovo nel database (o schema) selezionato nel navigatore.
+    void newObject(Core::ObjectKind kind);
     void closeTab(int index);
     DataView *currentDataView() const;
     QList<DataView *> dataViews() const;
     QueryView *currentQueryView() const;
     QList<QueryView *> queryViews() const;
+    EditorTab *currentEditorTab() const;
+    QList<EditorTab *> editorTabs() const;
     void copy();
 
     ConnectionManager *m_manager = nullptr;

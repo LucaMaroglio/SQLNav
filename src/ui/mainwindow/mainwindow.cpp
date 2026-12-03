@@ -8,6 +8,8 @@
 #include "ui/connection/connectiondialog.h"
 #include "ui/connection/connectionmanager.h"
 #include "ui/data/dataview.h"
+#include "ui/design/objecteditor.h"
+#include "ui/design/tabledesigner.h"
 #include "ui/connection/connectionui.h"
 #include "ui/icons.h"
 #include "ui/info/infopane.h"
@@ -161,6 +163,14 @@ bool MainWindow::queryClose()
             }
         }
     }
+    for (EditorTab *view : editorTabs()) {
+        if (view->hasChanges()) {
+            m_tabs->setCurrentWidget(view);
+            if (!view->confirmDiscard()) {
+                return false;
+            }
+        }
+    }
     m_manager->closeAll();
     return true;
 }
@@ -239,6 +249,28 @@ void MainWindow::setupActions()
     dumpStructure->setText(i18n("Dump SQL File (Structure Only)…"));
     dumpStructure->setIconText(i18n("Structure Only…"));
     dumpStructure->setIcon(icon(QStringLiteral("sqlnav-dump-sql")));
+
+    QAction *designObject = ac->addAction(QStringLiteral("design_object"), this, &MainWindow::designObject);
+    designObject->setText(i18n("Design Table"));
+    designObject->setIcon(QIcon::fromTheme(QStringLiteral("document-edit")));
+    const struct {
+        const char *name;
+        ObjectKind kind;
+        KLazyLocalizedString text;
+    } newObjects[] = {
+        {"new_table", ObjectKind::Table, kli18n("New Table")},
+        {"new_view", ObjectKind::View, kli18n("New View")},
+        {"new_function", ObjectKind::Function, kli18n("New Function")},
+        {"new_procedure", ObjectKind::Procedure, kli18n("New Procedure")},
+    };
+    for (const auto &n : newObjects) {
+        const ObjectKind kind = n.kind;
+        QAction *a = ac->addAction(QString::fromLatin1(n.name), this, [this, kind] {
+            newObject(kind);
+        });
+        a->setText(n.text.toString());
+        a->setIcon(objectKindIcon(kind));
+    }
 
     QAction *importConn = ac->addAction(QStringLiteral("import_connections"), this, &MainWindow::importConnections);
     importConn->setText(i18n("Import Connections…"));
@@ -462,7 +494,8 @@ void MainWindow::deleteConnection()
         QWidget *w = m_tabs->widget(i);
         auto *data = qobject_cast<DataView *>(w);
         auto *query = qobject_cast<QueryView *>(w);
-        if ((data && data->connectionId() == id) || (query && query->connectionId() == id)) {
+        auto *designer = qobject_cast<EditorTab *>(w);
+        if ((data && data->connectionId() == id) || (query && query->connectionId() == id) || (designer && designer->connectionId() == id)) {
             m_tabs->removeTab(i);
             w->deleteLater();
         }
@@ -512,8 +545,12 @@ void MainWindow::objectActivated(const QUuid &id, const ObjectRef &object)
     case ObjectKind::MaterializedView:
         openData(id, object);
         break;
+    case ObjectKind::Function:
+    case ObjectKind::Procedure:
+        openObjectEditor(id, object);
+        break;
     default:
-        // Funzioni, trigger e altri oggetti: editor in una fase successiva.
+        // Trigger, indici e sequenze: si modificano dal designer della tabella.
         notImplemented();
         break;
     }
@@ -608,6 +645,104 @@ QueryView *MainWindow::openQuery(const QUuid &id, const QString &database)
     return view;
 }
 
+void MainWindow::designObject()
+{
+    const auto object = m_navigator->currentObject();
+    const QUuid id = m_navigator->currentConnection();
+    if (!object || !m_manager->isOpen(id)) {
+        return;
+    }
+    if (object->kind == ObjectKind::Table) {
+        openDesigner(id, *object);
+    } else if (object->kind == ObjectKind::View || object->kind == ObjectKind::MaterializedView || object->kind == ObjectKind::Function
+               || object->kind == ObjectKind::Procedure) {
+        openObjectEditor(id, *object);
+    }
+}
+
+void MainWindow::newObject(ObjectKind kind)
+{
+    const QUuid id = m_navigator->currentConnection();
+    if (id.isNull() || !m_manager->isOpen(id) || m_navigator->currentDatabase().isEmpty()) {
+        return;
+    }
+    ObjectRef ref;
+    ref.kind = kind;
+    ref.database = m_navigator->currentDatabase();
+    ref.schema = m_navigator->currentSchema();
+    if (m_manager->engine(id) == Engine::PostgreSQL && ref.schema.isEmpty()) {
+        ref.schema = QStringLiteral("public");
+    }
+    if (kind == ObjectKind::Table) {
+        openDesigner(id, ref);
+    } else {
+        openObjectEditor(id, ref);
+    }
+}
+
+void MainWindow::openDesigner(const QUuid &id, const ObjectRef &table)
+{
+    if (!table.name.isEmpty()) {
+        for (EditorTab *view : editorTabs()) {
+            if (qobject_cast<TableDesigner *>(view) && view->connectionId() == id && view->object().database == table.database
+                && view->object().schema == table.schema && view->object().name == table.name) {
+                m_tabs->setCurrentWidget(view);
+                return;
+            }
+        }
+    }
+    addEditorTab(new TableDesigner(m_manager, id, table, m_tabs));
+}
+
+void MainWindow::openObjectEditor(const QUuid &id, const ObjectRef &object)
+{
+    if (!object.name.isEmpty()) {
+        for (EditorTab *view : editorTabs()) {
+            if (qobject_cast<ObjectEditor *>(view) && view->connectionId() == id && view->object() == object) {
+                m_tabs->setCurrentWidget(view);
+                return;
+            }
+        }
+    }
+    addEditorTab(new ObjectEditor(m_manager, id, object, m_tabs));
+}
+
+void MainWindow::addEditorTab(EditorTab *view)
+{
+    const int index = m_tabs->addTab(view, QIcon::fromTheme(QStringLiteral("document-edit")), view->title());
+    m_tabs->setTabToolTip(index, view->title());
+    connect(view, &EditorTab::titleChanged, this, [this, view] {
+        const int i = m_tabs->indexOf(view);
+        if (i >= 0) {
+            m_tabs->setTabText(i, view->title());
+            m_tabs->setTabToolTip(i, view->title());
+        }
+    });
+    connect(view, &EditorTab::statusChanged, this, [this, view] {
+        if (m_tabs->currentWidget() == view) {
+            updateStatusBar();
+        }
+    });
+    connect(view, &EditorTab::saved, this, [this](const QUuid &connection, const ObjectRef &object, const ObjectRef &previous) {
+        // Elenchi degli oggetti e DDL nel pannello informazioni.
+        const bool pg = m_manager->engine(connection) == Engine::PostgreSQL;
+        m_manager->loadObjects(connection, object.database, pg ? object.schema : QString(), true);
+        if (!previous.name.isEmpty() && (previous.database != object.database || previous.schema != object.schema)) {
+            m_manager->loadObjects(connection, previous.database, pg ? previous.schema : QString(), true);
+        }
+        m_shownObject.reset();
+        updateInfoPane();
+        // Le schede dati della tabella rileggono le colonne.
+        for (DataView *data : dataViews()) {
+            if (data->connectionId() == connection && data->object().database == object.database && data->object().schema == object.schema
+                && data->object().name == object.name && !data->hasChanges()) {
+                data->reload();
+            }
+        }
+    });
+    m_tabs->setCurrentIndex(index);
+}
+
 void MainWindow::closeTab(int index)
 {
     QWidget *w = m_tabs->widget(index);
@@ -619,11 +754,31 @@ void MainWindow::closeTab(int index)
         if (!query->confirmClose()) {
             return;
         }
+    } else if (auto *designer = qobject_cast<EditorTab *>(w)) {
+        if (!designer->confirmDiscard()) {
+            return;
+        }
     } else {
         return;
     }
     m_tabs->removeTab(index);
     w->deleteLater();
+}
+
+EditorTab *MainWindow::currentEditorTab() const
+{
+    return qobject_cast<EditorTab *>(m_tabs->currentWidget());
+}
+
+QList<EditorTab *> MainWindow::editorTabs() const
+{
+    QList<EditorTab *> views;
+    for (int i = 0; i < m_tabs->count(); ++i) {
+        if (auto *view = qobject_cast<EditorTab *>(m_tabs->widget(i))) {
+            views.append(view);
+        }
+    }
+    return views;
 }
 
 QueryView *MainWindow::currentQueryView() const
@@ -764,6 +919,39 @@ void MainWindow::updateActions()
         && (m_navigator->currentKind() != Navigator::Kind::Object || (m_navigator->currentObject() && m_navigator->currentObject()->kind == ObjectKind::Table));
     ac->action(QStringLiteral("dump_sql_structure_data"))->setEnabled(dumpable);
     ac->action(QStringLiteral("dump_sql_structure"))->setEnabled(dumpable);
+    const auto object = m_navigator->currentObject();
+    QAction *design = ac->action(QStringLiteral("design_object"));
+    bool designable = false;
+    if (object && m_navigator->currentKind() == Navigator::Kind::Object) {
+        switch (object->kind) {
+        case ObjectKind::Table:
+            design->setText(i18n("Design Table"));
+            designable = true;
+            break;
+        case ObjectKind::View:
+        case ObjectKind::MaterializedView:
+            design->setText(i18n("Design View"));
+            designable = true;
+            break;
+        case ObjectKind::Function:
+            design->setText(i18n("Edit Function"));
+            designable = true;
+            break;
+        case ObjectKind::Procedure:
+            design->setText(i18n("Edit Procedure"));
+            designable = true;
+            break;
+        default:
+            break;
+        }
+    }
+    design->setEnabled(open && designable);
+    const bool inDatabase = open && !m_navigator->currentDatabase().isEmpty();
+    const bool routines = hasConnection && m_manager->engine(id) != Engine::SQLite;
+    ac->action(QStringLiteral("new_table"))->setEnabled(inDatabase);
+    ac->action(QStringLiteral("new_view"))->setEnabled(inDatabase);
+    ac->action(QStringLiteral("new_function"))->setEnabled(inDatabase && routines);
+    ac->action(QStringLiteral("new_procedure"))->setEnabled(inDatabase && routines);
     for (const char *name : {"edit_connection", "duplicate_connection", "delete_connection"}) {
         ac->action(QString::fromLatin1(name))->setEnabled(hasConnection && state != ConnectionManager::State::Opening);
     }
@@ -922,6 +1110,10 @@ void MainWindow::updateStatusBar()
         m_statusLabel->setText(view->statusText());
         return;
     }
+    if (EditorTab *view = currentEditorTab()) {
+        m_statusLabel->setText(view->statusText());
+        return;
+    }
     const auto &profiles = m_manager->store()->profiles();
     int open = 0;
     QStringList opening;
@@ -1004,7 +1196,17 @@ void MainWindow::showNavigatorMenu(const QPoint &globalPos)
                            [this, id, object] {
                                openData(id, *object);
                            });
+            menu.addAction(ac->action(QStringLiteral("design_object")));
             menu.addSeparator();
+        } else if (object && kind == Navigator::Kind::Object && (object->kind == ObjectKind::Function || object->kind == ObjectKind::Procedure)) {
+            menu.addAction(ac->action(QStringLiteral("design_object")));
+            menu.addSeparator();
+        }
+        QMenu *newMenu = menu.addMenu(QIcon::fromTheme(QStringLiteral("list-add")), i18n("New"));
+        for (const char *name : {"new_table", "new_view", "new_function", "new_procedure"}) {
+            if (QAction *a = ac->action(QString::fromLatin1(name)); a->isEnabled()) {
+                newMenu->addAction(a);
+            }
         }
         menu.addAction(ac->action(QStringLiteral("new_query")));
         menu.addSeparator();
