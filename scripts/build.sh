@@ -61,6 +61,16 @@ if [[ $CHECK == 1 ]]; then
 fi
 
 BUILD_DIR="build/$PRESET"
+
+# KDE neon (pacchetto neon-settings-2) imposta per tutta la sessione Plasma
+# LD_PRELOAD=neon_qtwebengine_shim.so, utile solo alle app QtWebEngine. Con
+# ASan la libreria precaricata finisce prima del runtime ASan e i programmi
+# di debug si fermano subito ("ASan runtime does not come first"). SQLNav non
+# usa QtWebEngine: per test e avvio la variabile si toglie.
+if [[ $PRESET == debug && -n ${LD_PRELOAD:-} ]]; then
+    echo "Nota: LD_PRELOAD ($LD_PRELOAD) ignorato per la build con ASan." >&2
+    unset LD_PRELOAD
+fi
 if [[ $CLEAN == 1 && -d $BUILD_DIR ]]; then
     step "Pulizia di $BUILD_DIR"
     rm -rf -- "$BUILD_DIR"

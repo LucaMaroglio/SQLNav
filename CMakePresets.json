@@ -39,7 +39,7 @@
       "name": "debug",
       "configurePreset": "debug",
       "output": { "outputOnFailure": true },
-      "environment": { "QT_QPA_PLATFORM": "offscreen" }
+      "environment": { "QT_QPA_PLATFORM": "offscreen", "LD_PRELOAD": "" }
     }
   ]
 }
