@@ -1,0 +1,262 @@
+// SPDX-FileCopyrightText: 2026 Luca Maroglio
+// SPDX-License-Identifier: GPL-3.0-only
+
+#include "core/driver/mysql/mysqlconnection.h"
+
+#include <errmsg.h>
+#include <mysql.h>
+
+#include <mutex>
+
+namespace SQLNav::Core
+{
+
+namespace
+{
+constexpr unsigned int kBinaryCharset = 63; // charsetnr dei campi binari (BLOB, VARBINARY)
+
+void ensureLibraryInit()
+{
+    static std::once_flag flag;
+    std::call_once(flag, [] {
+        mysql_library_init(0, nullptr, nullptr);
+    });
+}
+
+QByteArray toUtf8OrNull(const QString &s)
+{
+    return s.isEmpty() ? QByteArray() : s.toUtf8();
+}
+
+const char *cstrOrNull(const QByteArray &b)
+{
+    return b.isEmpty() ? nullptr : b.constData();
+}
+} // namespace
+
+MySqlConnection::MySqlConnection(Engine engine)
+    : m_engine(engine)
+{
+    ensureLibraryInit();
+}
+
+MySqlConnection::~MySqlConnection()
+{
+    close();
+}
+
+Engine MySqlConnection::engine() const
+{
+    return m_engine;
+}
+
+bool MySqlConnection::connectHandle(st_mysql *handle, const ConnectParams &p, bool useTls, DbError *error) const
+{
+    const unsigned int timeout = unsigned(qMax(1, p.connectTimeoutSeconds));
+    mysql_optionsv(handle, MYSQL_OPT_CONNECT_TIMEOUT, &timeout);
+    const QByteArray charset = p.charset.isEmpty() ? QByteArrayLiteral("utf8mb4") : p.charset.toUtf8();
+    mysql_optionsv(handle, MYSQL_SET_CHARSET_NAME, charset.constData());
+    if (p.compression) {
+        mysql_optionsv(handle, MYSQL_OPT_COMPRESS, nullptr);
+    }
+
+    const QByteArray key = toUtf8OrNull(p.ssl.keyFile);
+    const QByteArray cert = toUtf8OrNull(p.ssl.certFile);
+    const QByteArray ca = toUtf8OrNull(p.ssl.caFile);
+    const QByteArray cipher = toUtf8OrNull(p.ssl.cipher);
+    if (useTls) {
+        mysql_ssl_set(handle, cstrOrNull(key), cstrOrNull(cert), cstrOrNull(ca), nullptr, cstrOrNull(cipher));
+        // libmariadb non separa la verifica della CA da quella del nome host:
+        // VerifyCa e VerifyFull attivano entrambe la verifica completa.
+        const my_bool verify = (p.ssl.mode == SslMode::VerifyCa || p.ssl.mode == SslMode::VerifyFull) ? 1 : 0;
+        mysql_optionsv(handle, MYSQL_OPT_SSL_VERIFY_SERVER_CERT, &verify);
+        // Attenzione: in libmariadb MYSQL_OPT_SSL_ENFORCE riscrive anche use_ssl,
+        // quindi impostarla a 0 disattiverebbe il TLS. Per "Preferred" non si tocca.
+        if (p.ssl.mode != SslMode::Preferred) {
+            const my_bool enforce = 1;
+            mysql_optionsv(handle, MYSQL_OPT_SSL_ENFORCE, &enforce);
+        }
+    }
+
+    const QByteArray host = toUtf8OrNull(p.host);
+    const QByteArray user = toUtf8OrNull(p.user);
+    const QByteArray password = p.password.toUtf8();
+    const QByteArray db = toUtf8OrNull(p.database);
+    const QByteArray socket = toUtf8OrNull(p.socketPath);
+
+    if (!mysql_real_connect(handle, cstrOrNull(host), cstrOrNull(user), password.constData(), cstrOrNull(db), unsigned(qMax(0, p.port)),
+                            cstrOrNull(socket), CLIENT_MULTI_STATEMENTS | CLIENT_MULTI_RESULTS)) {
+        if (error) {
+            error->code = int(mysql_errno(handle));
+            error->sqlState = QString::fromLatin1(mysql_sqlstate(handle));
+            error->message = QString::fromUtf8(mysql_error(handle));
+        }
+        return false;
+    }
+    return true;
+}
+
+bool MySqlConnection::open(const ConnectParams &params, DbError *error)
+{
+    close();
+    m_params = params;
+
+    const bool wantTls = params.ssl.mode != SslMode::Disabled;
+    m_mysql = mysql_init(nullptr);
+    if (connectHandle(m_mysql, params, wantTls, error)) {
+        m_tlsActive = wantTls && mysql_get_ssl_cipher(m_mysql) != nullptr;
+    } else if (params.ssl.mode == SslMode::Preferred) {
+        // "Preferred": se il TLS fallisce, si riprova in chiaro.
+        mysql_close(m_mysql);
+        m_mysql = mysql_init(nullptr);
+        DbError plainError;
+        if (!connectHandle(m_mysql, params, false, &plainError)) {
+            if (error) {
+                *error = plainError;
+            }
+            close();
+            return false;
+        }
+        m_tlsActive = false;
+    } else {
+        close();
+        return false;
+    }
+
+    m_threadId = mysql_thread_id(m_mysql);
+    return true;
+}
+
+void MySqlConnection::close()
+{
+    if (m_mysql) {
+        mysql_close(m_mysql);
+        m_mysql = nullptr;
+    }
+    m_threadId = 0;
+    m_tlsActive = false;
+}
+
+bool MySqlConnection::isOpen() const
+{
+    return m_mysql != nullptr;
+}
+
+QString MySqlConnection::serverVersion() const
+{
+    return m_mysql ? QString::fromUtf8(mysql_get_server_info(m_mysql)) : QString();
+}
+
+QString MySqlConnection::tlsInfo() const
+{
+    if (!m_mysql || !m_tlsActive) {
+        return {};
+    }
+    const char *version = nullptr;
+    mariadb_get_infov(m_mysql, MARIADB_CONNECTION_TLS_VERSION, &version);
+    const char *cipher = mysql_get_ssl_cipher(m_mysql);
+    return QStringLiteral("%1 (%2)").arg(QString::fromLatin1(version ? version : "TLS"), QString::fromLatin1(cipher ? cipher : ""));
+}
+
+void MySqlConnection::fillError(DbError *error) const
+{
+    if (error && m_mysql) {
+        error->code = int(mysql_errno(m_mysql));
+        error->sqlState = QString::fromLatin1(mysql_sqlstate(m_mysql));
+        error->message = QString::fromUtf8(mysql_error(m_mysql));
+    }
+}
+
+bool MySqlConnection::execute(const QString &sql, QueryResult *result, DbError *error)
+{
+    if (!m_mysql) {
+        if (error) {
+            error->message = QStringLiteral("not connected");
+        }
+        return false;
+    }
+    const QByteArray query = sql.toUtf8();
+    if (mysql_real_query(m_mysql, query.constData(), static_cast<unsigned long>(query.size())) != 0) {
+        fillError(error);
+        return false;
+    }
+
+    QueryResult last;
+    for (;;) {
+        MYSQL_RES *res = mysql_store_result(m_mysql);
+        if (res) {
+            QueryResult current;
+            const unsigned int n = mysql_num_fields(res);
+            MYSQL_FIELD *fields = mysql_fetch_fields(res);
+            for (unsigned int i = 0; i < n; ++i) {
+                current.columns.append(QString::fromUtf8(fields[i].name));
+            }
+            while (MYSQL_ROW row = mysql_fetch_row(res)) {
+                const unsigned long *lengths = mysql_fetch_lengths(res);
+                QVariantList values;
+                values.reserve(int(n));
+                for (unsigned int i = 0; i < n; ++i) {
+                    if (!row[i]) {
+                        values.append(QVariant());
+                    } else if (fields[i].charsetnr == kBinaryCharset && IS_BLOB(fields[i].flags)) {
+                        values.append(QByteArray(row[i], qsizetype(lengths[i])));
+                    } else {
+                        values.append(QString::fromUtf8(row[i], qsizetype(lengths[i])));
+                    }
+                }
+                current.rows.append(values);
+            }
+            mysql_free_result(res);
+            last = current;
+        } else if (mysql_field_count(m_mysql) != 0) {
+            fillError(error);
+            return false;
+        } else {
+            last = QueryResult();
+            last.affectedRows = qint64(mysql_affected_rows(m_mysql));
+        }
+
+        const int next = mysql_next_result(m_mysql);
+        if (next > 0) {
+            fillError(error);
+            return false;
+        }
+        if (next == -1) {
+            break;
+        }
+    }
+    if (result) {
+        *result = last;
+    }
+    return true;
+}
+
+QStringList MySqlConnection::databases(DbError *error)
+{
+    QueryResult r;
+    if (!execute(QStringLiteral("SHOW DATABASES"), &r, error)) {
+        return {};
+    }
+    QStringList names;
+    for (const auto &row : r.rows) {
+        names.append(row.value(0).toString());
+    }
+    return names;
+}
+
+void MySqlConnection::cancel()
+{
+    const unsigned long id = m_threadId;
+    if (id == 0) {
+        return;
+    }
+    // KILL QUERY va inviato da una seconda connessione con gli stessi parametri.
+    MYSQL *service = mysql_init(nullptr);
+    if (connectHandle(service, m_params, m_params.ssl.mode != SslMode::Disabled, nullptr)) {
+        const QByteArray kill = "KILL QUERY " + QByteArray::number(qulonglong(id));
+        mysql_real_query(service, kill.constData(), static_cast<unsigned long>(kill.size()));
+    }
+    mysql_close(service);
+}
+
+} // namespace SQLNav::Core

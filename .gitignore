@@ -47,3 +47,6 @@ repo/
 # Dati locali dei container di test
 dev/.env
 dev/data/
+
+# Screenshot dell'interfaccia originale (solo riferimento locale, mai pubblicati)
+docs/riferimento-ui/img/

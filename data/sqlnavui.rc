@@ -2,7 +2,7 @@
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
 <!-- Incrementare "version" a ogni modifica, altrimenti KXmlGui può
      continuare a usare la copia personalizzata dall'utente. -->
-<gui name="sqlnav" version="1"
+<gui name="sqlnav" version="2"
      xmlns="http://www.kde.org/standards/kxmlgui/1.0"
      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:schemaLocation="http://www.kde.org/standards/kxmlgui/1.0 http://www.kde.org/standards/kxmlgui/1.0/kxmlgui.xsd">
@@ -15,6 +15,17 @@
       <Separator/>
       <Action name="import_connections"/>
       <Action name="export_connections"/>
+    </Menu>
+    <Menu name="connection">
+      <text>&amp;Connection</text>
+      <Action name="open_connection"/>
+      <Action name="close_connection"/>
+      <Separator/>
+      <Action name="edit_connection"/>
+      <Action name="duplicate_connection"/>
+      <Action name="delete_connection"/>
+      <Separator/>
+      <Action name="refresh_connection"/>
     </Menu>
     <Menu name="view">
       <Action name="show_navigator"/>

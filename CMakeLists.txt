@@ -28,13 +28,14 @@ ecm_setup_version(${PROJECT_VERSION}
 )
 
 # --- Qt e KDE Frameworks ---------------------------------------------------
-find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Widgets Test)
+find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Widgets Concurrent Test)
 find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
     CoreAddons
     Config
     I18n
     IconThemes
     XmlGui
+    WidgetsAddons
     TextEditor
     SyntaxHighlighting
 )

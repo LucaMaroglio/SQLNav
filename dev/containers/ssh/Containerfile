@@ -1,0 +1,15 @@
+# SQLNav — server SSH di PROVA per i test del tunnel (solo 127.0.0.1).
+FROM docker.io/library/alpine:3.20
+ARG SSH_USER=sqlnav
+ARG SSH_PASSWORD=sqlnav_ssh_pw
+RUN apk add --no-cache openssh-server \
+ && ssh-keygen -A \
+ && adduser -D -s /bin/sh "$SSH_USER" \
+ && echo "$SSH_USER:$SSH_PASSWORD" | chpasswd \
+ && mkdir -p "/home/$SSH_USER/.ssh" && chmod 700 "/home/$SSH_USER/.ssh" \
+ && chown "$SSH_USER:$SSH_USER" "/home/$SSH_USER/.ssh" \
+ && sed -i -e 's/^#\?AllowTcpForwarding.*/AllowTcpForwarding yes/' \
+           -e 's/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' \
+           -e 's/^#\?PubkeyAuthentication.*/PubkeyAuthentication yes/' /etc/ssh/sshd_config
+EXPOSE 22
+CMD ["/usr/sbin/sshd", "-D", "-e"]

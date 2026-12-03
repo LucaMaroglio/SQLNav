@@ -3,6 +3,7 @@
 
 #include "core/buildinfo.h"
 #include "sqlnav-version.h"
+#include "ui/icons.h"
 #include "ui/mainwindow/mainwindow.h"
 
 #include <KAboutData>
@@ -33,7 +34,8 @@ int main(int argc, char *argv[])
         }
     }
     KAboutData::setApplicationData(about);
-    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("server-database")));
+    SQLNav::Ui::registerIcons();
+    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("it.lucamaroglio.sqlnav"), SQLNav::Ui::icon(QStringLiteral("sqlnav"))));
 
     QCommandLineParser parser;
     about.setupCommandLine(&parser);

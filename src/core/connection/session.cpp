@@ -1,0 +1,121 @@
+// SPDX-FileCopyrightText: 2026 Luca Maroglio
+// SPDX-License-Identifier: GPL-3.0-only
+
+#include "core/connection/session.h"
+
+namespace SQLNav::Core
+{
+
+Session::Session(ConnectionProfile profile)
+    : m_profile(std::move(profile))
+{
+}
+
+Session::~Session()
+{
+    close();
+}
+
+const ConnectionProfile &Session::profile() const
+{
+    return m_profile;
+}
+
+ConnectParams Session::makeParams(const ConnectionProfile &p, const Secrets &secrets, int tunnelPort)
+{
+    ConnectParams c;
+    c.engine = p.engine;
+    c.host = p.host;
+    c.port = p.effectivePort();
+    c.user = p.user;
+    c.password = secrets.password;
+    c.database = p.initialDatabase;
+    c.socketPath = p.socketPath;
+    c.sqliteFile = p.sqliteFile;
+    c.ssl = p.ssl;
+    c.connectTimeoutSeconds = p.connectTimeoutSeconds;
+    c.keepAliveSeconds = p.keepAliveSeconds;
+    c.compression = p.compression;
+    c.charset = p.charset;
+    if (tunnelPort > 0) {
+        // Attraverso il tunnel si parla sempre TCP con l'estremità locale.
+        c.host = QStringLiteral("127.0.0.1");
+        c.port = tunnelPort;
+        c.socketPath.clear();
+    }
+    return c;
+}
+
+Session::OpenResult Session::open(const Secrets &secrets, bool acceptUnknownHostKey, bool sqliteCreate)
+{
+    std::lock_guard guard(m_mutex);
+    OpenResult result;
+
+    if (m_connection) {
+        m_connection->close();
+        m_connection.reset();
+    }
+    m_tunnel.reset();
+
+    int tunnelPort = 0;
+    if (m_profile.ssh.enabled && isNetworkEngine(m_profile.engine)) {
+        m_tunnel = std::make_unique<SshTunnel>();
+        // Il server DB è visto dall'host SSH: "localhost" lì è la macchina remota.
+        const auto t = m_tunnel->start(m_profile.ssh, secrets.sshSecret, m_profile.host, m_profile.effectivePort(), acceptUnknownHostKey);
+        if (!t.ok) {
+            result.error = t.error;
+            result.hostKey = t.hostKey;
+            result.hostKeyFingerprint = t.fingerprint;
+            m_tunnel.reset();
+            return result;
+        }
+        tunnelPort = t.localPort;
+    }
+
+    ConnectParams params = makeParams(m_profile, secrets, tunnelPort);
+    params.sqliteCreate = sqliteCreate;
+    auto conn = createConnection(m_profile.engine);
+    DbError error;
+    if (!conn->open(params, &error)) {
+        result.error = error.message;
+        m_tunnel.reset();
+        return result;
+    }
+    m_connection = std::move(conn);
+    result.ok = true;
+    return result;
+}
+
+void Session::close()
+{
+    std::lock_guard guard(m_mutex);
+    if (m_connection) {
+        m_connection->close();
+        m_connection.reset();
+    }
+    m_tunnel.reset();
+}
+
+bool Session::isOpen() const
+{
+    return m_connection && m_connection->isOpen();
+}
+
+std::unique_lock<std::mutex> Session::lock()
+{
+    return std::unique_lock(m_mutex);
+}
+
+Connection *Session::connection()
+{
+    return m_connection.get();
+}
+
+void Session::cancel()
+{
+    if (Connection *c = m_connection.get()) {
+        c->cancel();
+    }
+}
+
+} // namespace SQLNav::Core

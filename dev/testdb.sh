@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # SQLNav — database di PROVA in container Podman (rootless).
 # Porte esposte solo su 127.0.0.1. Credenziali di test, non usarle altrove.
+# Contiene anche un server SSH di prova (porta 12222) collegato ai DB tramite la
+# rete Podman "sqlnav-test", per provare i tunnel SSH.
 #
 #   dev/testdb.sh up       crea/avvia i container (al primo avvio carica i dati di esempio)
 #   dev/testdb.sh status   stato dei container
@@ -26,25 +28,53 @@ POSTGRES_IMAGE=docker.io/library/postgres:17
 MARIADB_PORT=13306
 MYSQL_PORT=13307
 POSTGRES_PORT=15432
+SSH_PORT=12222
+SSH_USER=sqlnav
+SSH_PASSWORD=sqlnav_ssh_pw
+SSH_KEY_PASSPHRASE=sqlnav_key_pw
+SSH_IMAGE=localhost/sqlnav-test-ssh:latest
+NETWORK=sqlnav-test
 # shellcheck disable=SC1091
 [[ -f "$DIR/.env" ]] && source "$DIR/.env"
 
-CONTAINERS=(sqlnav-mariadb sqlnav-mysql8 sqlnav-postgres)
+CONTAINERS=(sqlnav-mariadb sqlnav-mysql8 sqlnav-postgres sqlnav-ssh)
 
 exists() { podman container exists "$1"; }
 
 up_one() {
     local name=$1; shift
+    if exists "$name" && ! podman inspect "$name" --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' | grep -qw "$NETWORK"; then
+        # Creato prima della rete di test: si ricrea. I dati restano nel volume.
+        podman rm -f "$name" >/dev/null
+        echo "ricreo:   $name (rete $NETWORK, dati conservati nel volume)"
+    fi
     if exists "$name"; then
         podman start "$name" >/dev/null
         echo "avviato:  $name"
     else
-        podman run -d --name "$name" "$@" >/dev/null
+        podman run -d --name "$name" --network "$NETWORK" "$@" >/dev/null
         echo "creato:   $name"
     fi
 }
 
+ssh_keys() {
+    # Chiavi di PROVA: una senza passphrase e una con passphrase.
+    local d="$DATA/ssh"
+    mkdir -p "$d"
+    [[ -f $d/id_test ]] || ssh-keygen -q -t ed25519 -N "" -C sqlnav-test -f "$d/id_test"
+    [[ -f $d/id_test_pp ]] || ssh-keygen -q -t ed25519 -N "$SSH_KEY_PASSPHRASE" -C sqlnav-test-pp -f "$d/id_test_pp"
+    cat "$d/id_test.pub" "$d/id_test_pp.pub" > "$d/authorized_keys"
+    chmod 644 "$d/authorized_keys"
+}
+
 cmd_up() {
+    podman network exists "$NETWORK" || podman network create "$NETWORK" >/dev/null
+    ssh_keys
+    if ! podman image exists "$SSH_IMAGE"; then
+        podman build -q -t "$SSH_IMAGE" --build-arg SSH_USER="$SSH_USER" --build-arg SSH_PASSWORD="$SSH_PASSWORD" \
+            "$DIR/containers/ssh" >/dev/null
+        echo "immagine: $SSH_IMAGE"
+    fi
     up_one sqlnav-mariadb \
         -p "127.0.0.1:${MARIADB_PORT}:3306" \
         -v sqlnav-mariadb-data:/var/lib/mysql \
@@ -73,6 +103,11 @@ cmd_up() {
         -e POSTGRES_USER="$TEST_USER" \
         -e POSTGRES_PASSWORD="$TEST_PASSWORD" \
         "$POSTGRES_IMAGE"
+
+    up_one sqlnav-ssh \
+        -p "127.0.0.1:${SSH_PORT}:22" \
+        -v "$DATA/ssh/authorized_keys:/home/$SSH_USER/.ssh/authorized_keys:ro,Z" \
+        "$SSH_IMAGE"
 
     cmd_sqlite
 }
@@ -106,6 +141,9 @@ cmd_check() {
     wait_for sqlnav-postgres podman exec sqlnav-postgres psql -h 127.0.0.1 -U "$TEST_USER" -d "$TEST_DB" -c "SELECT COUNT(*) FROM vendite.righe_ordine"
     echo "== sqlnav-postgres: $(podman exec sqlnav-postgres psql -At -h 127.0.0.1 -U "$TEST_USER" -d "$TEST_DB" -c 'SHOW server_version')"
     podman exec sqlnav-postgres psql -h 127.0.0.1 -U "$TEST_USER" -d "$TEST_DB" -c "SET search_path = vendite; $COUNT_SQL"
+    echo "== sqlnav-ssh: porta 127.0.0.1:${SSH_PORT}, utente ${SSH_USER}"
+    podman exec sqlnav-ssh sh -c 'nc -z sqlnav-mariadb 3306 && nc -z sqlnav-mysql8 3306 && nc -z sqlnav-postgres 5432' \
+        && echo "   i tre DB sono raggiungibili dal server SSH" || echo "   ATTENZIONE: DB non raggiungibili dal server SSH"
     if [[ -f "$DATA/sqlnav_test.sqlite" ]] && command -v sqlite3 >/dev/null; then
         echo "== SQLite: $DATA/sqlnav_test.sqlite"
         sqlite3 -header -column "$DATA/sqlnav_test.sqlite" "$COUNT_SQL"
@@ -136,6 +174,7 @@ cmd_reset() {
     for c in "${CONTAINERS[@]}"; do
         exists "$c" && podman rm -f "$c" >/dev/null && echo "rimosso:  $c"
     done
+    podman image exists "$SSH_IMAGE" && podman rmi "$SSH_IMAGE" >/dev/null && echo "rimossa:  immagine $SSH_IMAGE"
     for v in sqlnav-mariadb-data sqlnav-mysql8-data sqlnav-postgres-data; do
         podman volume exists "$v" && podman volume rm "$v" >/dev/null && echo "rimosso:  volume $v"
     done
