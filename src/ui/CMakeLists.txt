@@ -32,6 +32,8 @@ add_library(sqlnav_ui STATIC
     objects/objectlist.cpp
     query/queryview.cpp
     settings/settingsdialog.cpp
+    transfer/dumpdialog.cpp
+    transfer/executesqlfiledialog.cpp
     settings/settingsdialog.h
     query/queryview.h
     query/sqlcompletionmodel.cpp

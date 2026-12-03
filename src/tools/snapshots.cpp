@@ -21,6 +21,8 @@
 #include "ui/appearance.h"
 #include "ui/icons.h"
 #include "ui/settings/settingsdialog.h"
+#include "ui/transfer/dumpdialog.h"
+#include "ui/transfer/executesqlfiledialog.h"
 #include "ui/info/infopane.h"
 #include "ui/localization.h"
 #include "ui/mainwindow/mainwindow.h"
@@ -44,10 +46,12 @@
 #include <QImage>
 #include <QLinearGradient>
 #include <QPainter>
+#include <QPointer>
 #include <QPlainTextEdit>
 #include <QTabBar>
 #include <QTableView>
 #include <QDir>
+#include <QFile>
 #include <QTabWidget>
 #include <QTimer>
 #include <QTreeView>
@@ -546,6 +550,51 @@ int main(int argc, char *argv[])
         dlg->close();
         dlg->deleteLater();
     });
+    // Dump SQL (MariaDB) ed esecuzione di un file con errori (SQLite, solo SELECT).
+    {
+        const QUuid mariaId = profiles[0].id;
+        const QUuid liteId = lite.id;
+        auto dumpDialog = std::make_shared<QPointer<Ui::DumpDialog>>();
+        auto execDialog = std::make_shared<QPointer<Ui::ExecuteSqlFileDialog>>();
+        steps->append([window, out, mariaId, dumpDialog] {
+            Core::SqlDumpOptions options;
+            options.database = QStringLiteral("sqlnav_test");
+            *dumpDialog = new Ui::DumpDialog(window->connectionManager(), mariaId, options, QDir(out).filePath(QStringLiteral("xdg/sqlnav_test.sql.gz")), window);
+            (*dumpDialog)->show();
+            (*dumpDialog)->start();
+        });
+        steps->append([] { }); // attesa della fine del dump
+        steps->append([out, dumpDialog] {
+            if (*dumpDialog) {
+                save(dumpDialog->data(), out, QStringLiteral("50-dump"));
+                (*dumpDialog)->close();
+            }
+        });
+        steps->append([window, out, liteId, execDialog] {
+            const QString file = QDir(out).filePath(QStringLiteral("xdg/prova.sql"));
+            QFile f(file);
+            if (f.open(QIODevice::WriteOnly)) {
+                f.write("-- Solo letture: il file di prova non cambia.\nSELECT count(*) FROM clienti;\nSELEC 1;\nSELECT count(*) FROM ordini;\nSELECT * FROM manca;\n");
+            }
+            *execDialog = new Ui::ExecuteSqlFileDialog(window->connectionManager(), liteId, QStringLiteral("main"), window);
+            (*execDialog)->setFile(file);
+            (*execDialog)->setContinueOnError(true);
+            (*execDialog)->show();
+            (*execDialog)->start();
+        });
+        steps->append([out, execDialog] {
+            if (*execDialog) {
+                auto *tabs = (*execDialog)->findChild<QTabWidget *>();
+                tabs->setCurrentIndex(0);
+                QApplication::processEvents();
+                save(execDialog->data(), out, QStringLiteral("51-esegui-file"));
+                tabs->setCurrentIndex(1);
+                QApplication::processEvents();
+                save(execDialog->data(), out, QStringLiteral("52-esegui-file-registro"));
+                (*execDialog)->close();
+            }
+        });
+    }
     // Dialogo di connessione con tunnel SSH, una immagine per scheda.
     steps->append([window, out] {
         Core::ConnectionProfile demo = make(QString(), Engine::MariaDB, 3306, Environment::Production, QString(), false);

@@ -2,7 +2,7 @@
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
 <!-- Incrementare "version" a ogni modifica, altrimenti KXmlGui può
      continuare a usare la copia personalizzata dall'utente. -->
-<gui name="sqlnav" version="3" translationDomain="sqlnav"
+<gui name="sqlnav" version="4" translationDomain="sqlnav"
      xmlns="http://www.kde.org/standards/kxmlgui/1.0"
      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:schemaLocation="http://www.kde.org/standards/kxmlgui/1.0 http://www.kde.org/standards/kxmlgui/1.0/kxmlgui.xsd">
@@ -40,6 +40,13 @@
     </Menu>
     <Menu name="tools">
       <text>&amp;Tools</text>
+      <Menu name="dump_sql" icon="sqlnav-dump-sql">
+        <text>&amp;Dump SQL File</text>
+        <Action name="dump_sql_structure_data"/>
+        <Action name="dump_sql_structure"/>
+      </Menu>
+      <Action name="execute_sql_file"/>
+      <Separator/>
       <Action name="find_in_database"/>
       <Action name="console"/>
       <Action name="server_monitor"/>

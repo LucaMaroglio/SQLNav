@@ -77,6 +77,9 @@ private:
     void openData(const QUuid &id, const Core::ObjectRef &object);
     /// Nuova scheda query sulla connessione/database selezionati nel navigatore.
     void newQuery();
+    void executeSqlFile();
+    /// Dump del database, schema o tabella selezionati nel navigatore.
+    void dumpSql(bool structureOnly);
     QueryView *openQuery(const QUuid &id, const QString &database);
     void closeTab(int index);
     DataView *currentDataView() const;

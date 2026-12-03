@@ -229,8 +229,11 @@ QList<SqlStatement> splitSql(const QString &s, Engine engine)
         if (t.type == Type::Whitespace) {
             continue;
         }
-        // DELIMITER xx (client mysql): a inizio istruzione, fino a fine riga.
-        if (mysql && stmtStart < 0 && word(s, t) == QLatin1String("DELIMITER")) {
+        // DELIMITER xx (client mysql): a inizio istruzione (dopo eventuali
+        // commenti, che si scartano), fino a fine riga.
+        if (mysql && !hasContent && word(s, t) == QLatin1String("DELIMITER")) {
+            stmtStart = -1;
+            lastEnd = -1;
             int eol = int(s.indexOf(QLatin1Char('\n'), t.start));
             eol = eol < 0 ? int(s.size()) : eol;
             const QString rest = s.mid(t.start + t.length, eol - t.start - t.length).trimmed();

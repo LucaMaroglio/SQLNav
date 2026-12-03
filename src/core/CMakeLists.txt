@@ -9,6 +9,9 @@ add_library(sqlnav_core STATIC
     sql/queryhistory.cpp
     sql/snippets.cpp
     sql/sqlscript.cpp
+    transfer/sqldump.cpp
+    transfer/sqlfile.cpp
+    transfer/sqlimport.cpp
     connection/connectionprofile.cpp
     connection/connectionstore.cpp
     connection/secretstore.cpp

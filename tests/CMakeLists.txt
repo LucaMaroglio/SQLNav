@@ -4,17 +4,18 @@ ecm_add_tests(
     core/connectionprofiletest.cpp
     core/drivertest.cpp
     core/sqlscripttest.cpp
+    core/sqldumptest.cpp
     core/sshtunneltest.cpp
     core/tabledatatest.cpp
     LINK_LIBRARIES sqlnav_core Qt6::Test
 )
 
 # I test che usano i DB di prova leggono i file generati in dev/data/.
-foreach(t catalogtest connectionprofiletest drivertest sshtunneltest tabledatatest)
+foreach(t catalogtest connectionprofiletest drivertest sqldumptest sshtunneltest tabledatatest)
     target_compile_definitions(${t} PRIVATE SQLNAV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/core)
 endforeach()
-set_tests_properties(catalogtest drivertest sshtunneltest tabledatatest PROPERTIES TIMEOUT 120)
+set_tests_properties(catalogtest drivertest sqldumptest sshtunneltest tabledatatest PROPERTIES TIMEOUT 300)
 
 # Test dell'interfaccia (piattaforma offscreen, nessun DB di prova richiesto).
 ecm_add_tests(
@@ -43,3 +44,11 @@ ecm_add_tests(
     LINK_LIBRARIES sqlnav_ui Qt6::Test
 )
 set_tests_properties(appearancetest PROPERTIES TIMEOUT 60)
+
+# Finestre di dump ed esecuzione di file SQL, su file SQLite temporanei.
+ecm_add_tests(
+    ui/transferdialogtest.cpp
+    LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::I18n
+)
+target_compile_definitions(transferdialogtest PRIVATE SQLNAV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+set_tests_properties(transferdialogtest PROPERTIES TIMEOUT 120)

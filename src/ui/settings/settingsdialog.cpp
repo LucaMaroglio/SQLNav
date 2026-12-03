@@ -4,6 +4,7 @@
 #include "ui/settings/settingsdialog.h"
 
 #include "ui/appearance.h"
+#include "ui/icons.h"
 
 #include <KConfigGroup>
 #include <KLocalizedString>
@@ -102,6 +103,19 @@ SettingsDialog::SettingsDialog(QWidget *parent)
     auto *queryPage = addPage(query, i18n("SQL Editor"));
     queryPage->setIcon(QIcon::fromTheme(QStringLiteral("text-x-sql"), QIcon::fromTheme(QStringLiteral("document-edit"))));
 
+    // --- Dump SQL -------------------------------------------------------------------
+    auto *dump = new QWidget;
+    auto *dumpForm = new QFormLayout(dump);
+    m_rowsPerInsert = new QSpinBox;
+    m_rowsPerInsert->setRange(1, 100000);
+    m_rowsPerInsert->setGroupSeparatorShown(true);
+    dumpForm->addRow(i18n("Records per INSERT statement:"), m_rowsPerInsert);
+    m_dropObjects = new QCheckBox(i18n("Add DROP … IF EXISTS before each object"));
+    dumpForm->addRow(m_dropObjects);
+    dumpForm->addRow(note(i18n("An INSERT is also closed when it reaches 1 MiB. With 1, every record gets its own INSERT: the file is larger and slower to import.")));
+    auto *dumpPage = addPage(dump, i18n("SQL Dump"));
+    dumpPage->setIcon(icon(QStringLiteral("sqlnav-dump-sql")));
+
     load();
     connect(buttonBox()->button(QDialogButtonBox::Apply), &QPushButton::clicked, this, &SettingsDialog::apply);
     connect(this, &QDialog::accepted, this, &SettingsDialog::apply);
@@ -112,6 +126,8 @@ SettingsDialog::SettingsDialog(QWidget *parent)
         m_autoApply->setChecked(false);
         m_maxRows->setValue(100000);
         m_continueOnError->setChecked(false);
+        m_rowsPerInsert->setValue(500);
+        m_dropObjects->setChecked(true);
     });
     resize(640, 420);
 }
@@ -127,6 +143,9 @@ void SettingsDialog::load()
     const KConfigGroup query = group(QStringLiteral("Query"));
     m_maxRows->setValue(int(qBound(qint64(100), query.readEntry("MaxRows", qint64(100000)), qint64(10000000))));
     m_continueOnError->setChecked(query.readEntry("ContinueOnError", false));
+    const KConfigGroup dumpGroup = group(QStringLiteral("Dump"));
+    m_rowsPerInsert->setValue(qBound(1, dumpGroup.readEntry("RowsPerInsert", 500), 100000));
+    m_dropObjects->setChecked(dumpGroup.readEntry("DropObjects", true));
 }
 
 void SettingsDialog::apply()
@@ -138,6 +157,9 @@ void SettingsDialog::apply()
     KConfigGroup query = group(QStringLiteral("Query"));
     query.writeEntry("MaxRows", qint64(m_maxRows->value()));
     query.writeEntry("ContinueOnError", m_continueOnError->isChecked());
+    KConfigGroup dumpGroup = group(QStringLiteral("Dump"));
+    dumpGroup.writeEntry("RowsPerInsert", m_rowsPerInsert->value());
+    dumpGroup.writeEntry("DropObjects", m_dropObjects->isChecked());
     KSharedConfig::openConfig()->sync();
 
     const auto mode = ColorMode(m_colorMode->checkedId());

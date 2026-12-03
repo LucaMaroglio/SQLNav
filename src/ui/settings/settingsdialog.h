@@ -34,6 +34,8 @@ private:
     QCheckBox *m_autoApply = nullptr;
     QSpinBox *m_maxRows = nullptr;
     QCheckBox *m_continueOnError = nullptr;
+    QSpinBox *m_rowsPerInsert = nullptr;
+    QCheckBox *m_dropObjects = nullptr;
 };
 
 } // namespace SQLNav::Ui

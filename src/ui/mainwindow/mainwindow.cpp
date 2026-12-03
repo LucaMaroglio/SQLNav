@@ -15,6 +15,8 @@
 #include "ui/objects/objectlist.h"
 #include "ui/query/queryview.h"
 #include "ui/settings/settingsdialog.h"
+#include "ui/transfer/dumpdialog.h"
+#include "ui/transfer/executesqlfiledialog.h"
 
 #include <KActionCollection>
 #include <KActionMenu>
@@ -221,9 +223,22 @@ void MainWindow::setupActions()
     newQuery->setIcon(icon(QStringLiteral("sqlnav-new-query")));
     KActionCollection::setDefaultShortcut(newQuery, QKeySequence(Qt::CTRL | Qt::Key_Y));
 
-    QAction *executeSql = ac->addAction(QStringLiteral("execute_sql_file"), this, &MainWindow::notImplemented);
+    QAction *executeSql = ac->addAction(QStringLiteral("execute_sql_file"), this, &MainWindow::executeSqlFile);
     executeSql->setText(i18n("Execute SQL File…"));
     executeSql->setIcon(icon(QStringLiteral("sqlnav-execute-sql-file")));
+
+    QAction *dumpAll = ac->addAction(QStringLiteral("dump_sql_structure_data"), this, [this] {
+        dumpSql(false);
+    });
+    dumpAll->setText(i18n("Dump SQL File (Structure and Data)…"));
+    dumpAll->setIconText(i18n("Structure and Data…"));
+    dumpAll->setIcon(icon(QStringLiteral("sqlnav-dump-sql")));
+    QAction *dumpStructure = ac->addAction(QStringLiteral("dump_sql_structure"), this, [this] {
+        dumpSql(true);
+    });
+    dumpStructure->setText(i18n("Dump SQL File (Structure Only)…"));
+    dumpStructure->setIconText(i18n("Structure Only…"));
+    dumpStructure->setIcon(icon(QStringLiteral("sqlnav-dump-sql")));
 
     QAction *importConn = ac->addAction(QStringLiteral("import_connections"), this, &MainWindow::importConnections);
     importConn->setText(i18n("Import Connections…"));
@@ -743,6 +758,12 @@ void MainWindow::updateActions()
     closeAction->setIcon(QIcon::fromTheme(opening ? QStringLiteral("process-stop") : QStringLiteral("network-disconnect")));
     ac->action(QStringLiteral("refresh_connection"))->setEnabled((hasConnection && state == ConnectionManager::State::Open) || currentDataView());
     ac->action(QStringLiteral("edit_copy"))->setEnabled(currentDataView() != nullptr);
+    const bool open = hasConnection && state == ConnectionManager::State::Open;
+    ac->action(QStringLiteral("execute_sql_file"))->setEnabled(open);
+    const bool dumpable = open && !m_navigator->currentDatabase().isEmpty()
+        && (m_navigator->currentKind() != Navigator::Kind::Object || (m_navigator->currentObject() && m_navigator->currentObject()->kind == ObjectKind::Table));
+    ac->action(QStringLiteral("dump_sql_structure_data"))->setEnabled(dumpable);
+    ac->action(QStringLiteral("dump_sql_structure"))->setEnabled(dumpable);
     for (const char *name : {"edit_connection", "duplicate_connection", "delete_connection"}) {
         ac->action(QString::fromLatin1(name))->setEnabled(hasConnection && state != ConnectionManager::State::Opening);
     }
@@ -922,6 +943,52 @@ void MainWindow::updateStatusBar()
     }
 }
 
+void MainWindow::executeSqlFile()
+{
+    const QUuid id = m_navigator->currentConnection();
+    if (id.isNull() || !m_manager->isOpen(id)) {
+        KMessageBox::information(this, i18n("Select an open connection first."));
+        return;
+    }
+    QString database = m_navigator->currentDatabase();
+    if (database.isEmpty() && m_manager->engine(id) == Engine::PostgreSQL) {
+        if (const ConnectionProfile *p = m_manager->store()->find(id)) {
+            database = p->initialDatabase;
+        }
+    }
+    auto *dialog = new ExecuteSqlFileDialog(m_manager, id, database, this);
+    connect(dialog, &ExecuteSqlFileDialog::executed, this, [this](const QUuid &connection, const QString &db) {
+        // Il file può aver creato o eliminato oggetti (anche database).
+        if (db.isEmpty()) {
+            m_manager->refresh(connection);
+        } else {
+            m_manager->refreshDatabase(connection, db);
+        }
+    });
+    dialog->show();
+}
+
+void MainWindow::dumpSql(bool structureOnly)
+{
+    const QUuid id = m_navigator->currentConnection();
+    const QString database = m_navigator->currentDatabase();
+    if (id.isNull() || database.isEmpty() || !m_manager->isOpen(id)) {
+        return;
+    }
+    QStringList schemas;
+    if (!m_navigator->currentSchema().isEmpty()) {
+        schemas.append(m_navigator->currentSchema());
+    }
+    QStringList tables;
+    if (const auto object = m_navigator->currentObject(); object && m_navigator->currentKind() == Navigator::Kind::Object) {
+        if (object->kind != ObjectKind::Table) {
+            return;
+        }
+        tables.append(object->name);
+    }
+    DumpDialog::dump(this, m_manager, id, database, schemas, tables, structureOnly);
+}
+
 void MainWindow::showNavigatorMenu(const QPoint &globalPos)
 {
     KActionCollection *ac = actionCollection();
@@ -941,6 +1008,14 @@ void MainWindow::showNavigatorMenu(const QPoint &globalPos)
         }
         menu.addAction(ac->action(QStringLiteral("new_query")));
         menu.addSeparator();
+        menu.addAction(ac->action(QStringLiteral("execute_sql_file")));
+        QMenu *dumpMenu = menu.addMenu(icon(QStringLiteral("sqlnav-dump-sql")), i18n("Dump SQL File"));
+        for (const char *name : {"dump_sql_structure_data", "dump_sql_structure"}) {
+            QAction *a = ac->action(QString::fromLatin1(name));
+            dumpMenu->addAction(a->icon(), a->iconText(), a, &QAction::trigger)->setEnabled(a->isEnabled());
+        }
+        dumpMenu->setEnabled(ac->action(QStringLiteral("dump_sql_structure"))->isEnabled());
+        menu.addSeparator();
         menu.addAction(ac->action(QStringLiteral("refresh_connection")));
         menu.exec(globalPos);
         return;
@@ -955,6 +1030,7 @@ void MainWindow::showNavigatorMenu(const QPoint &globalPos)
         }
         menu.addSeparator();
         menu.addAction(ac->action(QStringLiteral("new_query")));
+        menu.addAction(ac->action(QStringLiteral("execute_sql_file")));
         menu.addAction(ac->action(QStringLiteral("refresh_connection")));
         menu.addSeparator();
     }

@@ -15,6 +15,13 @@ namespace
 {
 constexpr unsigned int kBinaryCharset = 63; // charsetnr dei campi binari (BLOB, VARBINARY)
 
+/// Campo binario (BLOB, VARBINARY). JSON di MySQL 8 ha anch'esso il set di
+/// caratteri binario, ma è testo UTF-8.
+bool isBinaryField(const MYSQL_FIELD &field)
+{
+    return field.charsetnr == kBinaryCharset && IS_BLOB(field.flags) && field.type != MYSQL_TYPE_JSON;
+}
+
 void ensureLibraryInit()
 {
     static std::once_flag flag;
@@ -221,7 +228,7 @@ bool MySqlConnection::execute(const QString &sql, QueryResult *result, DbError *
                 for (unsigned int i = 0; i < n; ++i) {
                     if (!row[i]) {
                         values.append(QVariant());
-                    } else if (fields[i].charsetnr == kBinaryCharset && IS_BLOB(fields[i].flags)) {
+                    } else if (isBinaryField(fields[i])) {
                         values.append(QByteArray(row[i], qsizetype(lengths[i])));
                     } else {
                         values.append(QString::fromUtf8(row[i], qsizetype(lengths[i])));
@@ -280,7 +287,7 @@ bool MySqlConnection::query(const QString &sql, int blockSize, const RowBlockHan
         for (unsigned int i = 0; i < n; ++i) {
             ColumnMeta meta;
             meta.name = QString::fromUtf8(fields[i].name);
-            meta.binary = fields[i].charsetnr == kBinaryCharset && IS_BLOB(fields[i].flags);
+            meta.binary = isBinaryField(fields[i]);
             meta.numeric = IS_NUM(fields[i].type);
             columns.append(meta);
         }

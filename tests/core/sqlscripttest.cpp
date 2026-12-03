@@ -96,6 +96,23 @@ private Q_SLOTS:
         QCOMPARE(list.at(1).text, QStringLiteral("CALL p()"));
     }
 
+    void splitMySqlDelimiterAfterComments()
+    {
+        // Come nei dump: righe di commento subito prima di DELIMITER.
+        const QString s = QStringLiteral(
+            "-- ------\n-- Triggers\n-- ------\n"
+            "DELIMITER ;;\n"
+            "CREATE TRIGGER t AFTER INSERT ON a FOR EACH ROW BEGIN\n  INSERT INTO b VALUES (1);\nEND;;\n"
+            "DELIMITER ;\n"
+            "/* fine */ SELECT 1;");
+        const auto list = splitSql(s, Engine::MariaDB);
+        QCOMPARE(list.size(), 2);
+        QVERIFY(list.at(0).text.startsWith(QLatin1String("CREATE TRIGGER")));
+        QVERIFY(list.at(0).text.endsWith(QLatin1String("END")));
+        QCOMPARE(list.at(0).line, 4);
+        QCOMPARE(list.at(1).text, QStringLiteral("/* fine */ SELECT 1"));
+    }
+
     void splitMySqlRoutineWithoutDelimiter()
     {
         const QString s = QStringLiteral(

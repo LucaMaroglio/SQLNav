@@ -171,3 +171,35 @@ solo sulla tabella di prova).
    comportamento del punto 1.
 4. Avvio dal menu di Plasma (dopo `cmake --install`): l'icona è la barca con il
    database (`it.lucamaroglio.sqlnav`), anche nella barra delle applicazioni.
+
+## 5. Dump ed esecuzione di file SQL (fase 5)
+
+Solo sui database di prova (container Podman o file SQLite di prova).
+
+1. Navigatore ▸ clic destro su `sqlnav_test` (MariaDB) ▸ **Dump file SQL ▸
+   Struttura e dati…**: il nome proposto è `sqlnav_test.sql`, senza doppia
+   estensione. Scegliere il filtro *File SQL compressi*: diventa
+   `sqlnav_test.sql.gz`.
+2. La finestra di avanzamento mostra oggetti, record ed errori; alla fine
+   *Completato correttamente* e la dimensione del file. Durante il dump il
+   navigatore resta utilizzabile.
+3. Dump di una sola tabella (clic destro su `prodotti`) ▸ *Solo struttura…*:
+   il file contiene `CREATE TABLE` e indici, nessun `INSERT`.
+4. Creare un database vuoto di prova (per esempio `CREATE DATABASE prova_rt;`
+   dalla scheda Query del container), selezionarlo ▸ **File ▸ Esegui file
+   SQL…** ▸ scegliere il dump del punto 1 ▸ **Avvia**. La barra avanza, alla
+   fine il navigatore mostra le tabelle, le viste, le routine e i trigger;
+   i conteggi dei record coincidono con l'originale. Eliminare poi
+   `prova_rt`.
+5. PostgreSQL: dump di `sqlnav_test` intero, esecuzione in un database vuoto:
+   schemi, tipi `ENUM`, sequenze (stesso valore corrente), vista
+   materializzata e trigger presenti.
+6. Errori: un file con un'istruzione sbagliata a metà. Senza *Continua in
+   caso di errore* l'esecuzione si ferma e la scheda *Registro messaggi*
+   indica la riga; con l'opzione prosegue e l'elenco mostra tutti gli
+   errori (doppio clic: istruzione completa nel registro).
+7. **Interrompi** durante un dump lungo: nessun file (né `.part`) resta
+   nella cartella.
+8. Il file `.sql` prodotto da un dump MySQL si importa anche con il client:
+   `mysql -h 127.0.0.1 -P 13306 -u root -p prova_rt < sqlnav_test.sql`
+   (le routine sono fra `DELIMITER ;;`).
