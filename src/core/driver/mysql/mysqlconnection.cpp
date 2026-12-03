@@ -104,7 +104,7 @@ bool MySqlConnection::connectHandle(st_mysql *handle, const ConnectParams &p, bo
     const QByteArray socket = toUtf8OrNull(p.socketPath);
 
     if (!mysql_real_connect(handle, cstrOrNull(host), cstrOrNull(user), password.constData(), cstrOrNull(db), unsigned(qMax(0, p.port)),
-                            cstrOrNull(socket), CLIENT_MULTI_STATEMENTS | CLIENT_MULTI_RESULTS)) {
+                            cstrOrNull(socket), CLIENT_MULTI_STATEMENTS | CLIENT_MULTI_RESULTS | CLIENT_FOUND_ROWS)) {
         if (error) {
             error->code = int(mysql_errno(handle));
             error->sqlState = QString::fromLatin1(mysql_sqlstate(handle));
@@ -252,6 +252,91 @@ bool MySqlConnection::execute(const QString &sql, QueryResult *result, DbError *
         *result = last;
     }
     return true;
+}
+
+bool MySqlConnection::query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error)
+{
+    if (!m_mysql) {
+        if (error) {
+            error->message = QStringLiteral("not connected");
+        }
+        return false;
+    }
+    const QByteArray q = sql.toUtf8();
+    if (mysql_real_query(m_mysql, q.constData(), static_cast<unsigned long>(q.size())) != 0) {
+        fillError(error);
+        return false;
+    }
+    // mysql_use_result: le righe arrivano dal server man mano che si leggono.
+    MYSQL_RES *res = mysql_use_result(m_mysql);
+    bool ok = true;
+    if (res) {
+        const unsigned int n = mysql_num_fields(res);
+        MYSQL_FIELD *fields = mysql_fetch_fields(res);
+        QList<ColumnMeta> columns;
+        for (unsigned int i = 0; i < n; ++i) {
+            ColumnMeta meta;
+            meta.name = QString::fromUtf8(fields[i].name);
+            meta.binary = fields[i].charsetnr == kBinaryCharset && IS_BLOB(fields[i].flags);
+            meta.numeric = IS_NUM(fields[i].type);
+            columns.append(meta);
+        }
+        const int size = qMax(1, blockSize);
+        QList<QVariantList> block;
+        bool delivered = false;
+        bool more = true;
+        while (more) {
+            MYSQL_ROW row = mysql_fetch_row(res);
+            if (!row) {
+                break;
+            }
+            const unsigned long *lengths = mysql_fetch_lengths(res);
+            QVariantList values;
+            values.reserve(int(n));
+            for (unsigned int i = 0; i < n; ++i) {
+                if (!row[i]) {
+                    values.append(QVariant());
+                } else if (columns.at(int(i)).binary) {
+                    values.append(QByteArray(row[i], qsizetype(lengths[i])));
+                } else {
+                    values.append(QString::fromUtf8(row[i], qsizetype(lengths[i])));
+                }
+            }
+            block.append(std::move(values));
+            if (block.size() >= size) {
+                more = onBlock(columns, std::move(block));
+                block = {};
+                delivered = true;
+            }
+        }
+        if (more && mysql_errno(m_mysql) != 0) {
+            fillError(error);
+            ok = false;
+        } else if (more && (!block.isEmpty() || !delivered)) {
+            onBlock(columns, std::move(block));
+        }
+        // Se la lettura è stata interrotta, mysql_free_result scarta le righe rimaste.
+        mysql_free_result(res);
+    } else if (mysql_field_count(m_mysql) != 0) {
+        fillError(error);
+        ok = false;
+    }
+    // Eventuali risultati successivi (non dovrebbero esserci: una sola istruzione).
+    while (mysql_more_results(m_mysql) && mysql_next_result(m_mysql) == 0) {
+        if (MYSQL_RES *extra = mysql_store_result(m_mysql)) {
+            mysql_free_result(extra);
+        }
+    }
+    return ok;
+}
+
+SqlDialect MySqlConnection::dialect() const
+{
+    unsigned int status = 0;
+    if (m_mysql) {
+        mariadb_get_infov(m_mysql, MARIADB_CONNECTION_SERVER_STATUS, &status);
+    }
+    return SqlDialect(m_engine, (status & SERVER_STATUS_NO_BACKSLASH_ESCAPES) != 0);
 }
 
 QStringList MySqlConnection::databases(DbError *error)

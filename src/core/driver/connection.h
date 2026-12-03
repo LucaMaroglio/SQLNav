@@ -5,12 +5,14 @@
 
 #include "core/connection/connectionprofile.h"
 #include "core/driver/engine.h"
+#include "core/driver/sqldialect.h"
 
 #include <QList>
 #include <QString>
 #include <QStringList>
 #include <QVariant>
 
+#include <functional>
 #include <memory>
 
 namespace SQLNav::Core
@@ -46,13 +48,25 @@ struct DbError {
     }
 };
 
-/// Risultato completo in memoria (fase 1: query brevi di servizio).
-/// La lettura a blocchi per la griglia arriverà con la fase 3.
+/// Risultato completo in memoria, per le query brevi di servizio.
+/// Per i dati delle tabelle si usa Connection::query() (lettura a blocchi).
 struct QueryResult {
     QStringList columns;
     QList<QVariantList> rows; // NULL = QVariant() non valido
     qint64 affectedRows = -1;
 };
+
+/// Colonna di un risultato letto a blocchi.
+struct ColumnMeta {
+    QString name;
+    QString typeName; // nome del tipo come lo riporta il server (può essere vuoto)
+    bool binary = false; // valori restituiti come QByteArray
+    bool numeric = false; // allineamento a destra nella griglia
+};
+
+/// Riceve un blocco di righe. Viene chiamata almeno una volta se l'istruzione
+/// produce un risultato (anche vuoto). Restituire false interrompe la lettura.
+using RowBlockHandler = std::function<bool(const QList<ColumnMeta> &columns, QList<QVariantList> &&rows)>;
 
 /// Connessione a un database. Un oggetto si usa da un solo thread alla volta;
 /// cancel() è l'unico metodo chiamabile da un altro thread.
@@ -73,6 +87,17 @@ public:
 
     /// Esegue una o più istruzioni; restituisce il risultato dell'ultima.
     virtual bool execute(const QString &sql, QueryResult *result, DbError *error) = 0;
+
+    /// Esegue una singola istruzione e ne consegna le righe a blocchi di
+    /// blockSize righe, senza tenere in memoria l'intero risultato. Se il
+    /// chiamante interrompe la lettura, restituisce comunque true.
+    virtual bool query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error) = 0;
+
+    /// Regole SQL del motore (con le impostazioni correnti della sessione).
+    virtual SqlDialect dialect() const
+    {
+        return SqlDialect(engine());
+    }
 
     /// Database/schema visibili al livello superiore del navigatore.
     virtual QStringList databases(DbError *error) = 0;

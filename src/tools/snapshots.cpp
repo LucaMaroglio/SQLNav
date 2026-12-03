@@ -14,6 +14,10 @@
 #include "core/connection/secretstore.h"
 #include "ui/connection/connectiondialog.h"
 #include "ui/connection/connectionmanager.h"
+#include "ui/data/dataview.h"
+#include "ui/data/filterpanel.h"
+#include "ui/data/tabledatamodel.h"
+#include "ui/data/valueeditor.h"
 #include "ui/icons.h"
 #include "ui/info/infopane.h"
 #include "ui/localization.h"
@@ -25,7 +29,13 @@
 #include <KLocalizedString>
 
 #include <QAbstractItemModel>
+#include <QAction>
 #include <QApplication>
+#include <QBuffer>
+#include <QImage>
+#include <QLinearGradient>
+#include <QPainter>
+#include <QTableView>
 #include <QDir>
 #include <QTabWidget>
 #include <QTimer>
@@ -79,6 +89,61 @@ QModelIndex walk(QTreeView *tree, const QStringList &path, bool expandLast)
 }
 
 /// Esegue i passi in sequenza, con una pausa dopo ciascuno (caricamenti asincroni).
+/// Scheda dati corrente della finestra.
+Ui::DataView *currentDataView(QWidget *window)
+{
+    for (auto *tabs : window->findChildren<QTabWidget *>()) {
+        if (auto *view = qobject_cast<Ui::DataView *>(tabs->currentWidget())) {
+            return view;
+        }
+    }
+    return nullptr;
+}
+
+Ui::TableDataModel *gridModel(Ui::DataView *view)
+{
+    return view ? qobject_cast<Ui::TableDataModel *>(view->findChild<QTableView *>()->model()) : nullptr;
+}
+
+int columnIndex(Ui::TableDataModel *model, const QString &name)
+{
+    const auto &cols = model->columns();
+    for (int i = 0; i < cols.size(); ++i) {
+        if (cols.at(i).name == name) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+QAction *viewAction(Ui::DataView *view, const QString &name)
+{
+    return view->findChild<QAction *>(name);
+}
+
+/// Immagine PNG di prova (sfumatura con un'etichetta).
+QByteArray samplePng()
+{
+    QImage image(240, 140, QImage::Format_ARGB32);
+    QPainter p(&image);
+    QLinearGradient g(0, 0, 240, 140);
+    g.setColorAt(0, QColor(0x2a, 0x7a, 0xc0));
+    g.setColorAt(1, QColor(0x2e, 0xb8, 0x8a));
+    p.fillRect(image.rect(), g);
+    p.setPen(Qt::white);
+    QFont f = p.font();
+    f.setPointSize(18);
+    f.setBold(true);
+    p.setFont(f);
+    p.drawText(image.rect(), Qt::AlignCenter, QStringLiteral("Prodotto 1"));
+    p.end();
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    image.save(&buffer, "PNG");
+    return bytes;
+}
+
 void runSteps(QObject *context, std::shared_ptr<QList<std::function<void()>>> steps, int delayMs)
 {
     if (steps->isEmpty()) {
@@ -239,6 +304,119 @@ int main(int argc, char *argv[])
     steps->append([window, out] {
         save(window, out, QStringLiteral("07-dopo-aggiornamento"));
     });
+    // --- Fase 3: griglia dati ------------------------------------------------
+    const auto activate = [tree, select](const QStringList &path) {
+        select(path);
+        Q_EMIT tree->activated(tree->currentIndex());
+    };
+    steps->append([select] {
+        select({QStringLiteral("sqlnav_test.sqlite"), QStringLiteral("main"), i18n("Tables")}, true);
+    });
+    steps->append([activate] {
+        activate({QStringLiteral("sqlnav_test.sqlite"), QStringLiteral("main"), i18n("Tables"), QStringLiteral("prodotti")});
+    });
+    steps->append([window, out] {
+        save(window, out, QStringLiteral("20-griglia-sqlite"));
+    });
+    // Modifiche in sospeso (non applicate): cella cambiata, immagine, riga eliminata, riga nuova.
+    steps->append([window, out] {
+        auto *model = gridModel(currentDataView(window));
+        model->setValue(0, columnIndex(model, QStringLiteral("nome")), QStringLiteral("Prodotto 1 (modificato)"));
+        model->setValue(0, columnIndex(model, QStringLiteral("immagine")), samplePng());
+        model->setValue(1, columnIndex(model, QStringLiteral("peso_kg")), QVariant());
+        model->toggleDelete({2});
+        const int row = model->addRow();
+        model->setValue(row, columnIndex(model, QStringLiteral("nome")), QStringLiteral("Nuovo prodotto"));
+        auto *table = currentDataView(window)->findChild<QTableView *>();
+        table->setCurrentIndex(model->index(0, columnIndex(model, QStringLiteral("immagine"))));
+        QApplication::processEvents();
+        save(window, out, QStringLiteral("21-griglia-modifiche"));
+    });
+    // Anteprima SQL: si fotografa il dialogo e lo si annulla (nulla viene applicato).
+    steps->append([window, out] {
+        QTimer::singleShot(600, window, [out] {
+            if (QWidget *dialog = QApplication::activeModalWidget()) {
+                save(dialog, out, QStringLiteral("22-anteprima-sql"));
+                QMetaObject::invokeMethod(dialog, "reject", Qt::QueuedConnection);
+            }
+        });
+        viewAction(currentDataView(window), QStringLiteral("apply"))->trigger();
+    });
+    steps->append([window, out] {
+        auto *model = gridModel(currentDataView(window));
+        Ui::ValueEditorDialog::Options o;
+        o.column = QStringLiteral("immagine");
+        o.type = QStringLiteral("BLOB");
+        o.binary = true;
+        auto *dlg = new Ui::ValueEditorDialog(model->value(0, columnIndex(model, QStringLiteral("immagine"))), o, window);
+        dlg->show();
+        QApplication::processEvents();
+        save(dlg, out, QStringLiteral("23-editor-immagine"));
+        dlg->close();
+        o.column = QStringLiteral("attributi");
+        o.type = QStringLiteral("TEXT");
+        o.binary = false;
+        auto *json = new Ui::ValueEditorDialog(model->value(0, columnIndex(model, QStringLiteral("attributi"))), o, window);
+        json->show();
+        QApplication::processEvents();
+        save(json, out, QStringLiteral("24-editor-json"));
+        json->close();
+    });
+    steps->append([window, out] {
+        auto *view = currentDataView(window);
+        viewAction(view, QStringLiteral("form_view"))->trigger();
+        QApplication::processEvents();
+        save(window, out, QStringLiteral("25-vista-form"));
+        viewAction(view, QStringLiteral("grid_view"))->trigger();
+        gridModel(view)->revertAll();
+    });
+    // Filtro visuale: prezzo > 50 e nome che contiene "1".
+    steps->append([window] {
+        auto *view = currentDataView(window);
+        viewAction(view, QStringLiteral("filter"))->trigger();
+        Core::Filter filter;
+        filter.conditions = {
+            {true, QStringLiteral("prezzo"), Core::FilterOperator::Greater, QStringLiteral("50"), {}},
+            {true, QStringLiteral("nome"), Core::FilterOperator::Contains, QStringLiteral("1"), {}},
+        };
+        auto *panel = view->findChild<Ui::FilterPanel *>();
+        panel->setFilter(filter);
+        Q_EMIT panel->applyRequested();
+    });
+    steps->append([window, out] {
+        save(window, out, QStringLiteral("26-filtro"));
+    });
+    steps->append([activate] {
+        activate({QStringLiteral("MariaDB 11.4"), QStringLiteral("sqlnav_test"), i18n("Tables"), QStringLiteral("clienti")});
+    });
+    steps->append([window, out] {
+        save(window, out, QStringLiteral("27-mariadb-clienti"));
+    });
+    steps->append([select] {
+        select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("anagrafiche")}, true);
+    });
+    steps->append([select] {
+        select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("anagrafiche"), i18n("Tables")}, true);
+    });
+    steps->append([activate] {
+        activate({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("anagrafiche"), i18n("Tables"), QStringLiteral("prodotti")});
+    });
+    steps->append([window, out] {
+        save(window, out, QStringLiteral("28-postgres-prodotti"));
+    });
+    steps->append([select] {
+        select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("public")}, true);
+    });
+    steps->append([select] {
+        select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("public"), i18n("Tables")}, true);
+    });
+    steps->append([activate] {
+        activate({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("public"), i18n("Tables"), QStringLiteral("registro_eventi")});
+    });
+    steps->append([window, out] {
+        save(window, out, QStringLiteral("29-postgres-senza-chiave"));
+    });
+
     // Dialogo di connessione con tunnel SSH, una immagine per scheda.
     steps->append([window, out] {
         Core::ConnectionProfile demo = make(QString(), Engine::MariaDB, 3306, Environment::Production, QString(), false);

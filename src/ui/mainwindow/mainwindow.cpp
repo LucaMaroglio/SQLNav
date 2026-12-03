@@ -5,6 +5,7 @@
 
 #include "ui/connection/connectiondialog.h"
 #include "ui/connection/connectionmanager.h"
+#include "ui/data/dataview.h"
 #include "ui/connection/connectionui.h"
 #include "ui/icons.h"
 #include "ui/info/infopane.h"
@@ -20,6 +21,7 @@
 #include <KToggleAction>
 
 #include <QActionGroup>
+#include <QApplication>
 #include <QDir>
 #include <QFileDialog>
 #include <QIcon>
@@ -137,6 +139,14 @@ ConnectionManager *MainWindow::connectionManager() const
 
 bool MainWindow::queryClose()
 {
+    for (DataView *view : dataViews()) {
+        if (view->hasChanges()) {
+            m_tabs->setCurrentWidget(view);
+            if (!view->confirmDiscard()) {
+                return false;
+            }
+        }
+    }
     m_manager->closeAll();
     return true;
 }
@@ -157,6 +167,11 @@ void MainWindow::setupCentralWidget()
     m_tabs->addTab(m_objectList, QIcon::fromTheme(QStringLiteral("view-list-details")), i18n("Objects"));
     m_tabs->tabBar()->setTabButton(0, QTabBar::RightSide, nullptr);
     m_tabs->tabBar()->setTabButton(0, QTabBar::LeftSide, nullptr);
+    connect(m_tabs, &QTabWidget::tabCloseRequested, this, &MainWindow::closeTab);
+    connect(m_tabs, &QTabWidget::currentChanged, this, [this] {
+        updateActions();
+        updateStatusBar();
+    });
 
     // Pannello informazioni (destra).
     m_infoPane = new InfoPane(m_splitter);
@@ -234,7 +249,7 @@ void MainWindow::setupActions()
     KStandardActions::undo(this, &MainWindow::notImplemented, ac)->setEnabled(false);
     KStandardActions::redo(this, &MainWindow::notImplemented, ac)->setEnabled(false);
     KStandardActions::cut(this, &MainWindow::notImplemented, ac)->setEnabled(false);
-    KStandardActions::copy(this, &MainWindow::notImplemented, ac)->setEnabled(false);
+    KStandardActions::copy(this, &MainWindow::copy, ac)->setEnabled(false);
     KStandardActions::paste(this, &MainWindow::notImplemented, ac)->setEnabled(false);
     KStandardActions::selectAll(this, &MainWindow::notImplemented, ac)->setEnabled(false);
     KStandardActions::find(this, &MainWindow::notImplemented, ac)->setEnabled(false);
@@ -389,6 +404,13 @@ void MainWindow::deleteConnection()
         != KMessageBox::Continue) {
         return;
     }
+    // Le schede dati della connessione si chiudono (modifiche non applicate comprese).
+    for (DataView *view : dataViews()) {
+        if (view->connectionId() == id) {
+            m_tabs->removeTab(m_tabs->indexOf(view));
+            view->deleteLater();
+        }
+    }
     QString error;
     if (!m_manager->removeProfile(id, &error)) {
         KMessageBox::error(this, i18n("Cannot save the connection list:\n%1", error));
@@ -410,6 +432,11 @@ void MainWindow::closeConnection()
 
 void MainWindow::refreshConnection()
 {
+    // F5 nella scheda dati: rilegge la pagina.
+    if (DataView *view = currentDataView(); view && view->isAncestorOf(QApplication::focusWidget())) {
+        view->reload();
+        return;
+    }
     const QUuid id = m_navigator->currentConnection();
     const QString db = m_navigator->currentDatabase();
     if (m_navigator->currentKind() == Navigator::Kind::Connection || db.isEmpty()) {
@@ -421,10 +448,80 @@ void MainWindow::refreshConnection()
     updateInfoPane();
 }
 
-void MainWindow::objectActivated(const QUuid &, const ObjectRef &)
+void MainWindow::objectActivated(const QUuid &id, const ObjectRef &object)
 {
-    // L'apertura di tabelle e viste nella griglia dati arriva con la fase 3.
-    notImplemented();
+    switch (object.kind) {
+    case ObjectKind::Table:
+    case ObjectKind::View:
+    case ObjectKind::MaterializedView:
+        openData(id, object);
+        break;
+    default:
+        // Funzioni, trigger e altri oggetti: editor in una fase successiva.
+        notImplemented();
+        break;
+    }
+}
+
+void MainWindow::openData(const QUuid &id, const ObjectRef &object)
+{
+    for (DataView *view : dataViews()) {
+        if (view->connectionId() == id && view->object() == object) {
+            m_tabs->setCurrentWidget(view);
+            return;
+        }
+    }
+    auto *view = new DataView(m_manager, id, object, m_tabs);
+    const QIcon tabIcon = objectKindIcon(object.kind);
+    const int index = m_tabs->addTab(view, tabIcon, view->title());
+    m_tabs->setTabToolTip(index, view->title());
+    connect(view, &DataView::titleChanged, this, [this, view] {
+        const int i = m_tabs->indexOf(view);
+        if (i >= 0) {
+            m_tabs->setTabText(i, view->title());
+            m_tabs->setTabToolTip(i, view->title());
+        }
+    });
+    connect(view, &DataView::statusChanged, this, [this, view] {
+        if (m_tabs->currentWidget() == view) {
+            updateStatusBar();
+        }
+    });
+    m_tabs->setCurrentIndex(index);
+    view->reload();
+}
+
+void MainWindow::closeTab(int index)
+{
+    auto *view = qobject_cast<DataView *>(m_tabs->widget(index));
+    if (!view || !view->confirmDiscard()) {
+        return;
+    }
+    m_tabs->removeTab(index);
+    view->deleteLater();
+}
+
+DataView *MainWindow::currentDataView() const
+{
+    return qobject_cast<DataView *>(m_tabs->currentWidget());
+}
+
+QList<DataView *> MainWindow::dataViews() const
+{
+    QList<DataView *> views;
+    for (int i = 0; i < m_tabs->count(); ++i) {
+        if (auto *view = qobject_cast<DataView *>(m_tabs->widget(i))) {
+            views.append(view);
+        }
+    }
+    return views;
+}
+
+void MainWindow::copy()
+{
+    if (DataView *view = currentDataView()) {
+        view->copySelection();
+    }
 }
 
 // --- Scheda Oggetti e pannello informazioni -------------------------------------
@@ -518,7 +615,8 @@ void MainWindow::updateActions()
     closeAction->setEnabled(hasConnection && state != ConnectionManager::State::Closed);
     closeAction->setText(opening ? i18n("Cancel Connection") : i18n("Close Connection"));
     closeAction->setIcon(QIcon::fromTheme(opening ? QStringLiteral("process-stop") : QStringLiteral("network-disconnect")));
-    ac->action(QStringLiteral("refresh_connection"))->setEnabled(hasConnection && state == ConnectionManager::State::Open);
+    ac->action(QStringLiteral("refresh_connection"))->setEnabled((hasConnection && state == ConnectionManager::State::Open) || currentDataView());
+    ac->action(QStringLiteral("edit_copy"))->setEnabled(currentDataView() != nullptr);
     for (const char *name : {"edit_connection", "duplicate_connection", "delete_connection"}) {
         ac->action(QString::fromLatin1(name))->setEnabled(hasConnection && state != ConnectionManager::State::Opening);
     }
@@ -669,6 +767,10 @@ void MainWindow::showObjectInfo(const QUuid &id, const ObjectRef &object)
 
 void MainWindow::updateStatusBar()
 {
+    if (DataView *view = currentDataView()) {
+        m_statusLabel->setText(view->statusText());
+        return;
+    }
     const auto &profiles = m_manager->store()->profiles();
     int open = 0;
     QStringList opening;
@@ -696,6 +798,17 @@ void MainWindow::showNavigatorMenu(const QPoint &globalPos)
     QMenu menu(this);
     const auto kind = m_navigator->currentKind();
     if (kind != Navigator::Kind::Connection && !m_navigator->currentDatabase().isEmpty()) {
+        if (const auto object = m_navigator->currentObject(); object && kind == Navigator::Kind::Object
+            && (object->kind == ObjectKind::Table || object->kind == ObjectKind::View || object->kind == ObjectKind::MaterializedView)) {
+            const QUuid id = m_navigator->currentConnection();
+            menu.addAction(icon(QStringLiteral("sqlnav-table")),
+                           object->kind == ObjectKind::Table ? i18n("Open Table") : i18n("Open View"),
+                           this,
+                           [this, id, object] {
+                               openData(id, *object);
+                           });
+            menu.addSeparator();
+        }
         menu.addAction(ac->action(QStringLiteral("refresh_connection")));
         menu.exec(globalPos);
         return;

@@ -23,6 +23,7 @@ namespace SQLNav::Ui
 {
 
 class ConnectionManager;
+class DataView;
 class InfoPane;
 class Navigator;
 class ObjectList;
@@ -69,6 +70,12 @@ private:
     void showObjectInfo(const QUuid &id, const Core::ObjectRef &object);
     QString connectionInfoHtml(const QUuid &id) const;
     void objectActivated(const QUuid &id, const Core::ObjectRef &object);
+    /// Apre (o porta in primo piano) la scheda dati di una tabella o vista.
+    void openData(const QUuid &id, const Core::ObjectRef &object);
+    void closeTab(int index);
+    DataView *currentDataView() const;
+    QList<DataView *> dataViews() const;
+    void copy();
 
     ConnectionManager *m_manager = nullptr;
     QSplitter *m_splitter = nullptr;

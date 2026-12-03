@@ -120,6 +120,25 @@ public:
     /// non viene chiamata se context è distrutto prima.
     void fetchDdl(const QUuid &id, const Core::ObjectRef &object, QObject *context, std::function<void(const QString &ddl, const QString &error)> done);
 
+    // --- Esecuzione generica ------------------------------------------------
+
+    /// Motore della connessione (dal profilo).
+    Core::Engine engine(const QUuid &id) const;
+
+    /// Esegue work in un thread di lavoro, con il lock della sessione e la
+    /// connessione del database (Session::connectionFor). work riceve nullptr
+    /// se la connessione non è disponibile (errore già compilato). done è
+    /// chiamata nel thread principale con l'errore (vuoto se tutto bene), solo
+    /// se context esiste ancora. Per consegnare risultati parziali, work può
+    /// usare QMetaObject::invokeMethod(context, ..., Qt::QueuedConnection).
+    void run(const QUuid &id,
+             const QString &database,
+             QObject *context,
+             std::function<void(Core::Connection *connection, Core::DbError *error)> work,
+             std::function<void(const Core::DbError &error)> done);
+    /// Annulla l'istruzione in corso sulla connessione (thread-safe lato core).
+    void cancelRunning(const QUuid &id);
+
 Q_SIGNALS:
     void stateChanged(const QUuid &id);
     void openFailed(const QUuid &id, const QString &message);

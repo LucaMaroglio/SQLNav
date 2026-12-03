@@ -7,6 +7,18 @@ add_library(sqlnav_ui STATIC
     connection/connectionmanager.h
     connection/connectionui.cpp
     connection/connectionui.h
+    data/dataview.cpp
+    data/dataview.h
+    data/filterpanel.cpp
+    data/filterpanel.h
+    data/formview.cpp
+    data/formview.h
+    data/tabledatamodel.cpp
+    data/tabledatamodel.h
+    data/valueeditor.cpp
+    data/valueeditor.h
+    highlight.cpp
+    highlight.h
     icons.cpp
     icons.h
     localization.cpp

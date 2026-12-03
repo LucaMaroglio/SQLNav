@@ -160,6 +160,101 @@ bool SqliteConnection::execute(const QString &sql, QueryResult *result, DbError 
     return true;
 }
 
+namespace
+{
+QVariant sqliteValue(sqlite3_stmt *stmt, int c)
+{
+    switch (sqlite3_column_type(stmt, c)) {
+    case SQLITE_NULL:
+        return QVariant();
+    case SQLITE_INTEGER:
+        return qint64(sqlite3_column_int64(stmt, c));
+    case SQLITE_FLOAT:
+        return sqlite3_column_double(stmt, c);
+    case SQLITE_BLOB:
+        return QByteArray(static_cast<const char *>(sqlite3_column_blob(stmt, c)), sqlite3_column_bytes(stmt, c));
+    default:
+        return QString::fromUtf8(reinterpret_cast<const char *>(sqlite3_column_text(stmt, c)), sqlite3_column_bytes(stmt, c));
+    }
+}
+
+/// Affinità dal tipo dichiarato (regole della sezione 3.1 della documentazione SQLite).
+void affinity(const QString &declared, ColumnMeta *meta)
+{
+    const QString t = declared.toUpper();
+    if (t.contains(QLatin1String("INT"))) {
+        meta->numeric = true;
+    } else if (t.contains(QLatin1String("CHAR")) || t.contains(QLatin1String("CLOB")) || t.contains(QLatin1String("TEXT"))) {
+        // testo
+    } else if (t.contains(QLatin1String("BLOB"))) {
+        meta->binary = true;
+    } else if (t.contains(QLatin1String("REAL")) || t.contains(QLatin1String("FLOA")) || t.contains(QLatin1String("DOUB"))) {
+        meta->numeric = true;
+    } else if (!t.isEmpty()) {
+        meta->numeric = true; // NUMERIC
+    }
+}
+} // namespace
+
+bool SqliteConnection::query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error)
+{
+    sqlite3 *db = m_db;
+    if (!db) {
+        if (error) {
+            error->message = QStringLiteral("not connected");
+        }
+        return false;
+    }
+    const QByteArray q = sql.toUtf8();
+    sqlite3_stmt *stmt = nullptr;
+    if (sqlite3_prepare_v2(db, q.constData(), int(q.size()), &stmt, nullptr) != SQLITE_OK) {
+        fillError(error);
+        return false;
+    }
+    if (!stmt) {
+        return true;
+    }
+    const int cols = sqlite3_column_count(stmt);
+    QList<ColumnMeta> columns;
+    for (int c = 0; c < cols; ++c) {
+        ColumnMeta meta;
+        meta.name = QString::fromUtf8(sqlite3_column_name(stmt, c));
+        const char *declared = sqlite3_column_decltype(stmt, c);
+        meta.typeName = QString::fromUtf8(declared ? declared : "");
+        affinity(meta.typeName, &meta);
+        columns.append(meta);
+    }
+    const int size = qMax(1, blockSize);
+    QList<QVariantList> block;
+    bool delivered = false;
+    bool more = true;
+    int rc = SQLITE_DONE;
+    while (more && (rc = sqlite3_step(stmt)) == SQLITE_ROW) {
+        QVariantList values;
+        values.reserve(cols);
+        for (int c = 0; c < cols; ++c) {
+            values.append(sqliteValue(stmt, c));
+        }
+        block.append(std::move(values));
+        if (block.size() >= size) {
+            more = onBlock(columns, std::move(block));
+            block = {};
+            delivered = true;
+        }
+    }
+    bool ok = true;
+    if (more) {
+        if (rc != SQLITE_DONE) {
+            fillError(error);
+            ok = false;
+        } else if (cols > 0 && (!block.isEmpty() || !delivered)) {
+            onBlock(columns, std::move(block));
+        }
+    }
+    sqlite3_finalize(stmt);
+    return ok;
+}
+
 QStringList SqliteConnection::databases(DbError *error)
 {
     QueryResult r;

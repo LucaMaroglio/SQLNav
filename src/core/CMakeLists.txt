@@ -5,6 +5,7 @@ add_library(sqlnav_core STATIC
     catalog/mysqlcatalog.cpp
     catalog/postgrescatalog.cpp
     catalog/sqlitecatalog.cpp
+    data/tablequery.cpp
     connection/connectionprofile.cpp
     connection/connectionstore.cpp
     connection/secretstore.cpp
@@ -12,6 +13,7 @@ add_library(sqlnav_core STATIC
     connection/sshtunnel.cpp
     driver/connection.cpp
     driver/engine.cpp
+    driver/sqldialect.cpp
     driver/mysql/mysqlconnection.cpp
     driver/postgres/postgresconnection.cpp
     driver/sqlite/sqliteconnection.cpp

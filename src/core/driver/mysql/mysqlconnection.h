@@ -26,6 +26,8 @@ public:
     QString serverVersion() const override;
     QString tlsInfo() const override;
     bool execute(const QString &sql, QueryResult *result, DbError *error) override;
+    bool query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error) override;
+    SqlDialect dialect() const override;
     QStringList databases(DbError *error) override;
     void cancel() override;
     QString quoteIdentifier(const QString &name) const override;

@@ -283,6 +283,7 @@ void ConnectionManager::close(const QUuid &id)
         return;
     }
     if (auto session = m_sessions.take(id)) {
+        session->cancel(); // interrompe un'eventuale query in corso, che tiene il lock
         session->close();
     }
     clearCatalog(id);
@@ -562,6 +563,56 @@ void ConnectionManager::fetchDdl(const QUuid &id, const ObjectRef &object, QObje
         }
         return Result{ddl, error.message};
     }));
+}
+
+Engine ConnectionManager::engine(const QUuid &id) const
+{
+    if (auto session = m_sessions.value(id)) {
+        return session->profile().engine;
+    }
+    const ConnectionProfile *p = m_store->find(id);
+    return p ? p->engine : Engine::SQLite;
+}
+
+void ConnectionManager::run(const QUuid &id,
+                            const QString &database,
+                            QObject *context,
+                            std::function<void(Connection *, DbError *)> work,
+                            std::function<void(const DbError &)> done)
+{
+    auto session = m_sessions.value(id);
+    if (!session || !isOpen(id)) {
+        DbError error;
+        error.message = i18n("The connection is closed.");
+        done(error);
+        return;
+    }
+    auto *watcher = new QFutureWatcher<DbError>(this);
+    QPointer<QObject> guard(context);
+    connect(watcher, &QFutureWatcherBase::finished, this, [watcher, guard, done]() {
+        const DbError error = watcher->result();
+        watcher->deleteLater();
+        if (guard) {
+            done(error);
+        }
+    });
+    watcher->setFuture(QtConcurrent::run([session, database, work]() {
+        DbError error;
+        auto lock = session->lock();
+        Connection *c = session->isOpen() ? session->connectionFor(database, &error) : nullptr;
+        if (!c && error.isEmpty()) {
+            error.message = i18n("The connection is closed.");
+        }
+        work(c, &error);
+        return error;
+    }));
+}
+
+void ConnectionManager::cancelRunning(const QUuid &id)
+{
+    if (auto session = m_sessions.value(id)) {
+        session->cancel();
+    }
 }
 
 } // namespace SQLNav::Ui

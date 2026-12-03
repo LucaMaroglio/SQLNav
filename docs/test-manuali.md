@@ -72,3 +72,46 @@ che rimuove anche le password dal portachiavi.
 **Alternativa senza toccare la configurazione reale:** anteporre
 `XDG_CONFIG_HOME=/tmp/sqlnav-test` al comando di avvio isola
 `connections.json`; KWallet e `~/.ssh/known_hosts` restano invece quelli reali.
+
+## 2. Griglia dati (fase 3)
+
+Da fare **solo sui DB di prova** (container o file SQLite di `dev/data/`).
+Per tornare ai dati di partenza dopo la prova:
+
+- SQLite: `scripts/build.sh` rigenera `dev/data/sqlnav_test.sqlite`;
+- server: `dev/testdb.sh reset`. ⚠️ È **distruttivo**: rimuove container e
+  volumi di prova e li ricrea da capo. In alternativa, senza toccare i volumi,
+  annullare a mano le singole modifiche.
+
+1. Aprire una connessione di prova e fare doppio clic su una tabella (o
+   *Apri tabella* dal menu contestuale): si apre la scheda
+   `tabella@database (connessione)`. In basso compare la query eseguita, nella
+   barra di stato "N record nella pagina 1".
+2. Pagine: ⚙ ▸ *100 record per pagina*, poi pagina successiva/ultima. Con
+   *Tutti i record* la griglia si riempie a blocchi; *Interrompi* ferma la
+   lettura.
+3. Filtro: pulsante *Filtro*, una o più condizioni, *Applica filtro*. La query
+   in basso mostra la `WHERE`. Menu della cella ▸ *Filtra per questo valore*.
+4. Ordinamento: menu dell'intestazione di colonna ▸ *Ordine crescente*, o
+   pannello *Ordina* per più colonne.
+5. Modifiche: cambiare una cella (doppio clic), *Imposta NULL* (Ctrl+0),
+   *Aggiungi record* (Ctrl+Ins), *Elimina record* (Ctrl+Canc). Le celle e le
+   righe cambiate si colorano e il titolo della scheda prende un `*`.
+6. *Applica modifiche* (Ctrl+S): compare l'anteprima con `BEGIN`, le
+   istruzioni e `COMMIT`. *Applica* le esegue; la pagina viene riletta.
+7. Errore voluto: impostare NULL in una colonna NOT NULL e applicare. In alto
+   compare l'errore con l'istruzione fallita; nessuna modifica è applicata e
+   la griglia conserva le modifiche, da correggere o scartare.
+8. Editor del valore (doppio clic su un BLOB, o *Editor valore…*): schede
+   Testo, JSON (*Formatta*), Esadecimale, Immagine; *Carica da file…* con
+   un'immagine PNG o JPEG, poi applicare e riaprire.
+9. Vista Form (pulsante in basso a destra): un campo per colonna, ▲▼ o
+   Alt+↑/↓ per cambiare record.
+10. Chiudere la scheda con modifiche non applicate: SQLNav chiede se
+    applicarle o scartarle.
+11. Attivare **Salva al cambio record** (barra in alto, accanto a *Scarta
+    modifiche*). Modificare una cella e spostarsi su un'altra riga: la
+    modifica si salva subito (il colore sparisce). *Elimina record* chiede
+    conferma ed elimina subito. Una riga nuova si inserisce lasciandola.
+    Con l'interruttore disattivo si torna al comportamento dei punti 5–6.
+

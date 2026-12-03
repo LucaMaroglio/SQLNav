@@ -14,6 +14,37 @@ namespace
 {
 constexpr Oid kByteaOid = 17;
 
+bool isNumericOid(Oid oid)
+{
+    switch (oid) {
+    case 20: // int8
+    case 21: // int2
+    case 23: // int4
+    case 26: // oid
+    case 700: // float4
+    case 701: // float8
+    case 1700: // numeric
+        return true;
+    default:
+        return false;
+    }
+}
+
+QVariant pgValue(const PGresult *res, int row, int col, bool binary)
+{
+    if (PQgetisnull(res, row, col)) {
+        return QVariant();
+    }
+    if (binary) {
+        size_t len = 0;
+        unsigned char *bytes = PQunescapeBytea(reinterpret_cast<const unsigned char *>(PQgetvalue(res, row, col)), &len);
+        QByteArray value(reinterpret_cast<const char *>(bytes), qsizetype(len));
+        PQfreemem(bytes);
+        return value;
+    }
+    return QString::fromUtf8(PQgetvalue(res, row, col), PQgetlength(res, row, col));
+}
+
 const char *sslModeKeyword(SslMode m)
 {
     switch (m) {
@@ -196,6 +227,76 @@ bool PostgresConnection::execute(const QString &sql, QueryResult *result, DbErro
         *result = r;
     }
     return true;
+}
+
+bool PostgresConnection::query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error)
+{
+    if (!m_conn) {
+        if (error) {
+            error->message = QStringLiteral("not connected");
+        }
+        return false;
+    }
+    const QByteArray q = sql.toUtf8();
+    if (!PQsendQuery(m_conn, q.constData())) {
+        fillFromResult(nullptr, m_conn, error);
+        return false;
+    }
+    // Modalità a riga singola: libpq consegna una riga per volta invece di
+    // accumulare tutto il risultato in memoria.
+    PQsetSingleRowMode(m_conn);
+
+    const int size = qMax(1, blockSize);
+    QList<ColumnMeta> columns;
+    QList<QVariantList> block;
+    bool delivered = false;
+    bool more = true;
+    bool ok = true;
+    bool cancelled = false;
+    while (PGresult *res = PQgetResult(m_conn)) {
+        const ExecStatusType status = PQresultStatus(res);
+        if (!more) {
+            PQclear(res); // si scartano le righe arrivate dopo l'interruzione
+            continue;
+        }
+        if (status == PGRES_SINGLE_TUPLE || status == PGRES_TUPLES_OK) {
+            if (columns.isEmpty()) {
+                const int n = PQnfields(res);
+                for (int c = 0; c < n; ++c) {
+                    ColumnMeta meta;
+                    meta.name = QString::fromUtf8(PQfname(res, c));
+                    meta.binary = PQftype(res, c) == kByteaOid;
+                    meta.numeric = isNumericOid(PQftype(res, c));
+                    columns.append(meta);
+                }
+            }
+            const int cols = int(columns.size());
+            for (int r = 0; r < PQntuples(res); ++r) {
+                QVariantList values;
+                values.reserve(cols);
+                for (int c = 0; c < cols; ++c) {
+                    values.append(pgValue(res, r, c, columns.at(c).binary));
+                }
+                block.append(std::move(values));
+            }
+            if (block.size() >= size || (status == PGRES_TUPLES_OK && (!block.isEmpty() || !delivered))) {
+                more = onBlock(columns, std::move(block));
+                block = {};
+                delivered = true;
+                if (!more && status == PGRES_SINGLE_TUPLE && !cancelled) {
+                    cancel(); // evita di ricevere le righe rimaste
+                    cancelled = true;
+                }
+            }
+        } else if (status != PGRES_COMMAND_OK && status != PGRES_EMPTY_QUERY) {
+            fillFromResult(res, m_conn, error);
+            ok = false;
+            more = false;
+        }
+        PQclear(res);
+    }
+    // Un errore di annullamento richiesto da noi non è un errore per il chiamante.
+    return ok || cancelled;
 }
 
 QStringList PostgresConnection::databases(DbError *error)
