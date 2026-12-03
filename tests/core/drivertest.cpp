@@ -35,6 +35,44 @@ private:
     }
 
 private Q_SLOTS:
+    /// Host errato: l'apertura deve fallire con un messaggio entro il timeout
+    /// (non deve restare appesa). Non servono i DB di prova.
+    void wrongHostFailsWithinTimeout_data()
+    {
+        QTest::addColumn<Engine>("engine");
+        QTest::addColumn<QString>("host");
+        QTest::addColumn<int>("port");
+        for (auto [name, e] : {std::pair{"mariadb", Engine::MariaDB}, {"mysql8", Engine::MySQL}, {"postgres", Engine::PostgreSQL}}) {
+            // 192.0.2.1 (TEST-NET-1, RFC 5737) non è instradabile: i pacchetti si perdono.
+            QTest::addRow("%s-unreachable", name) << e << QStringLiteral("192.0.2.1") << 3306;
+            QTest::addRow("%s-unknown-name", name) << e << QStringLiteral("host-inesistente.invalid") << 3306;
+            QTest::addRow("%s-closed-port", name) << e << QStringLiteral("127.0.0.1") << 1;
+            // Porta che accetta la connessione ma non risponde (SQLNAV_SILENT_PORT, solo se impostata).
+            if (qEnvironmentVariableIsSet("SQLNAV_SILENT_PORT")) {
+                QTest::addRow("%s-silent", name) << e << QStringLiteral("127.0.0.1") << qEnvironmentVariableIntValue("SQLNAV_SILENT_PORT");
+            }
+        }
+    }
+    void wrongHostFailsWithinTimeout()
+    {
+        QFETCH(Engine, engine);
+        QFETCH(QString, host);
+        QFETCH(int, port);
+        ConnectionProfile prof = TestEnv::profile(engine);
+        prof.host = host;
+        prof.port = port;
+        prof.connectTimeoutSeconds = 3;
+        auto c = createConnection(engine);
+        DbError err;
+        QElapsedTimer timer;
+        timer.start();
+        QVERIFY(!c->open(Session::makeParams(prof, {TestEnv::password(), {}}), &err));
+        const qint64 ms = timer.elapsed();
+        qInfo("%s: %lld ms: %s", qPrintable(host), ms, qPrintable(err.message));
+        QVERIFY(!err.message.isEmpty());
+        QVERIFY2(ms < 5000, qPrintable(QStringLiteral("%1 ms").arg(ms))); // timeout 3 s, senza ritentativi
+    }
+
     // --- SQLite: sempre eseguiti ------------------------------------------
     void sqliteCreateAndQuery()
     {

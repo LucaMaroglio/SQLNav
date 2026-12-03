@@ -512,7 +512,12 @@ void MainWindow::updateActions()
     const auto state = m_manager->info(id).state;
     KActionCollection *ac = actionCollection();
     ac->action(QStringLiteral("open_connection"))->setEnabled(hasConnection && state == ConnectionManager::State::Closed);
-    ac->action(QStringLiteral("close_connection"))->setEnabled(hasConnection && state == ConnectionManager::State::Open);
+    // Durante l'apertura la stessa azione annulla il tentativo.
+    QAction *closeAction = ac->action(QStringLiteral("close_connection"));
+    const bool opening = hasConnection && state == ConnectionManager::State::Opening;
+    closeAction->setEnabled(hasConnection && state != ConnectionManager::State::Closed);
+    closeAction->setText(opening ? i18n("Cancel Connection") : i18n("Close Connection"));
+    closeAction->setIcon(QIcon::fromTheme(opening ? QStringLiteral("process-stop") : QStringLiteral("network-disconnect")));
     ac->action(QStringLiteral("refresh_connection"))->setEnabled(hasConnection && state == ConnectionManager::State::Open);
     for (const char *name : {"edit_connection", "duplicate_connection", "delete_connection"}) {
         ac->action(QString::fromLatin1(name))->setEnabled(hasConnection && state != ConnectionManager::State::Opening);
@@ -666,15 +671,22 @@ void MainWindow::updateStatusBar()
 {
     const auto &profiles = m_manager->store()->profiles();
     int open = 0;
+    QStringList opening;
     for (const auto &p : profiles) {
         if (m_manager->isOpen(p.id)) {
             ++open;
+        } else if (m_manager->info(p.id).state == ConnectionManager::State::Opening) {
+            opening.append(p.name);
         }
     }
     if (profiles.isEmpty()) {
         m_statusLabel->setText(i18n("No connections. Use File ▸ New Connection to add one."));
     } else {
         m_statusLabel->setText(i18np("%1 connection", "%1 connections", profiles.size()) + QStringLiteral(", ") + i18np("%1 open", "%1 open", open));
+    }
+    if (!opening.isEmpty()) {
+        m_statusLabel->setText(m_statusLabel->text() + QStringLiteral(" — ")
+                               + i18n("Connecting to %1… (Connection ▸ Cancel Connection to stop)", opening.join(QStringLiteral(", "))));
     }
 }
 

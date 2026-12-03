@@ -5,6 +5,7 @@
 #include "core/connection/sshtunnel.h"
 #include "testenv.h"
 
+#include <QElapsedTimer>
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
@@ -41,6 +42,36 @@ private:
     }
 
 private Q_SLOTS:
+    /// Server SSH errato: start() deve fallire con un messaggio entro il timeout.
+    void wrongSshHostFails_data()
+    {
+        QTest::addColumn<QString>("host");
+        QTest::addColumn<int>("port");
+        QTest::newRow("unreachable") << QStringLiteral("192.0.2.1") << 22;
+        QTest::newRow("unknown-name") << QStringLiteral("host-inesistente.invalid") << 22;
+        QTest::newRow("closed-port") << QStringLiteral("127.0.0.1") << 1;
+        if (qEnvironmentVariableIsSet("SQLNAV_SILENT_PORT")) {
+            QTest::newRow("silent") << QStringLiteral("127.0.0.1") << qEnvironmentVariableIntValue("SQLNAV_SILENT_PORT");
+        }
+    }
+    void wrongSshHostFails()
+    {
+        QFETCH(QString, host);
+        QFETCH(int, port);
+        SshSettings ssh = TestEnv::ssh();
+        ssh.host = host;
+        ssh.port = port;
+        SshTunnel t;
+        QElapsedTimer timer;
+        timer.start();
+        const auto r = t.start(ssh, TestEnv::sshPassword(), QStringLiteral("db"), 3306, false, knownHosts());
+        const qint64 ms = timer.elapsed();
+        qInfo("%s: %lld ms: %s", qPrintable(host), ms, qPrintable(r.error));
+        QVERIFY(!r.ok);
+        QVERIFY(!r.error.isEmpty());
+        QVERIFY2(ms < 20000, qPrintable(QStringLiteral("%1 ms").arg(ms)));
+    }
+
     void hostKeyVerification()
     {
         SKIP_WITHOUT_TEST_DB();
@@ -145,6 +176,40 @@ private Q_SLOTS:
         c1->close();
         c2->close();
         t.stop();
+    }
+
+    /// Tunnel corretto ma host del DB errato (risolto dal server SSH): la
+    /// sessione deve fallire entro un tempo ragionevole.
+    void wrongDbHostBehindTunnel_data()
+    {
+        QTest::addColumn<Engine>("engine");
+        QTest::addColumn<QString>("host");
+        for (auto [name, e] : {std::pair{"mariadb", Engine::MariaDB}, {"postgres", Engine::PostgreSQL}}) {
+            QTest::addRow("%s-unreachable", name) << e << QStringLiteral("192.0.2.1");
+            QTest::addRow("%s-unknown-name", name) << e << QStringLiteral("host-inesistente.invalid");
+        }
+    }
+    void wrongDbHostBehindTunnel()
+    {
+        SKIP_WITHOUT_TEST_DB();
+        trustHost();
+        QFETCH(Engine, engine);
+        QFETCH(QString, host);
+        ConnectionProfile p = TestEnv::profile(engine);
+        p.host = host;
+        p.port = 3306;
+        p.connectTimeoutSeconds = 3;
+        p.ssh = TestEnv::ssh();
+        Session s(p);
+        s.setKnownHostsFile(knownHosts());
+        QElapsedTimer timer;
+        timer.start();
+        const auto r = s.open({TestEnv::password(), TestEnv::sshPassword()});
+        const qint64 ms = timer.elapsed();
+        qInfo("%s: %lld ms: %s", qPrintable(host), ms, qPrintable(r.error));
+        QVERIFY(!r.ok);
+        QVERIFY(!r.error.isEmpty());
+        QVERIFY2(ms < 20000, qPrintable(QStringLiteral("%1 ms").arg(ms)));
     }
 
     /// PostgreSQL via SSH: le connessioni agli altri database usano lo stesso tunnel.

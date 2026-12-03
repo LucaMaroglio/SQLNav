@@ -50,6 +50,25 @@ Engine MySqlConnection::engine() const
     return m_engine;
 }
 
+namespace
+{
+/// Errori per cui ritentare senza TLS è inutile: host non raggiungibile o
+/// inesistente, server che non risponde, credenziali rifiutate.
+bool isFinalConnectError(int code)
+{
+    switch (code) {
+    case CR_CONNECTION_ERROR:
+    case CR_CONN_HOST_ERROR:
+    case CR_UNKNOWN_HOST:
+    case CR_SERVER_LOST:
+    case 1045: // ER_ACCESS_DENIED_ERROR
+        return true;
+    default:
+        return false;
+    }
+}
+} // namespace
+
 bool MySqlConnection::connectHandle(st_mysql *handle, const ConnectParams &p, bool useTls, DbError *error) const
 {
     const unsigned int timeout = unsigned(qMax(1, p.connectTimeoutSeconds));
@@ -103,9 +122,10 @@ bool MySqlConnection::open(const ConnectParams &params, DbError *error)
 
     const bool wantTls = params.ssl.mode != SslMode::Disabled;
     m_mysql = mysql_init(nullptr);
-    if (connectHandle(m_mysql, params, wantTls, error)) {
+    DbError tlsError;
+    if (connectHandle(m_mysql, params, wantTls, &tlsError)) {
         m_tlsActive = wantTls && mysql_get_ssl_cipher(m_mysql) != nullptr;
-    } else if (params.ssl.mode == SslMode::Preferred) {
+    } else if (params.ssl.mode == SslMode::Preferred && !isFinalConnectError(tlsError.code)) {
         // "Preferred": se il TLS fallisce, si riprova in chiaro.
         mysql_close(m_mysql);
         m_mysql = mysql_init(nullptr);
@@ -119,6 +139,9 @@ bool MySqlConnection::open(const ConnectParams &params, DbError *error)
         }
         m_tlsActive = false;
     } else {
+        if (error) {
+            *error = tlsError;
+        }
         close();
         return false;
     }

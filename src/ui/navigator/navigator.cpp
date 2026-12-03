@@ -176,8 +176,12 @@ void Navigator::decorate(QStandardItem *item, const QUuid &id) const
         return;
     }
     const auto info = m_manager->info(id);
-    item->setText(p->name);
+    const bool opening = info.state == ConnectionManager::State::Opening;
+    item->setText(opening ? i18nc("connection name while connecting", "%1 (connecting…)", p->name) : p->name);
     item->setData(p->name, SortRole);
+    QFont font = item->font();
+    font.setItalic(opening);
+    item->setFont(font);
     item->setIcon(engineIcon(p->engine, info.state == ConnectionManager::State::Open));
     item->setData(environmentColor(p->environment), EnvColorRole);
 

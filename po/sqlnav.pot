@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SQLNav\n"
 "Report-Msgid-Bugs-To: https://git.zenity.it/luca/SQLNav/issues\n"
-"POT-Creation-Date: 2026-12-03 11:17+0100\n"
+"POT-Creation-Date: 2026-12-03 15:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -422,7 +422,7 @@ msgid "Advanced"
 msgstr ""
 
 #: src/ui/connection/connectiondialog.cpp:76
-#: src/ui/mainwindow/mainwindow.cpp:563
+#: src/ui/mainwindow/mainwindow.cpp:568
 #, kde-format
 msgid "Databases"
 msgstr ""
@@ -715,7 +715,7 @@ msgid "Default database:"
 msgstr ""
 
 #: src/ui/connection/connectiondialog.cpp:396
-#: src/ui/mainwindow/mainwindow.cpp:561
+#: src/ui/mainwindow/mainwindow.cpp:566
 #, kde-format
 msgid "None"
 msgstr ""
@@ -761,7 +761,7 @@ msgid "The file does not exist yet: it will be created when you save."
 msgstr ""
 
 #: src/ui/connection/connectiondialog.cpp:512
-#: src/ui/mainwindow/mainwindow.cpp:535 src/ui/navigator/navigator.cpp:197
+#: src/ui/mainwindow/mainwindow.cpp:540 src/ui/navigator/navigator.cpp:201
 #, kde-format
 msgid "Connecting…"
 msgstr ""
@@ -782,12 +782,13 @@ msgid "not encrypted"
 msgstr ""
 
 #: src/ui/connection/connectiondialog.cpp:532
-#: src/ui/navigator/navigator.cpp:188
+#: src/ui/navigator/navigator.cpp:192
 #, kde-format
 msgid "via SSH %1"
 msgstr ""
 
 #: src/ui/connection/connectiondialog.cpp:536
+#: src/ui/connection/connectionmanager.cpp:278
 #, kde-format
 msgid "Connection cancelled."
 msgstr ""
@@ -811,22 +812,22 @@ msgid ""
 "%1"
 msgstr ""
 
-#: src/ui/connection/connectionmanager.cpp:135
+#: src/ui/connection/connectionmanager.cpp:140
 #, kde-format
 msgid "Password for <b>%1</b> on %2:"
 msgstr ""
 
-#: src/ui/connection/connectionmanager.cpp:142
+#: src/ui/connection/connectionmanager.cpp:147
 #, kde-format
 msgid "SSH password for <b>%1@%2</b>:"
 msgstr ""
 
-#: src/ui/connection/connectionmanager.cpp:147
+#: src/ui/connection/connectionmanager.cpp:152
 #, kde-format
 msgid "Passphrase of the SSH key <b>%1</b> (leave empty if none):"
 msgstr ""
 
-#: src/ui/connection/connectionmanager.cpp:210
+#: src/ui/connection/connectionmanager.cpp:229
 #, kde-format
 msgid ""
 "<p>The authenticity of the SSH server <b>%1:%2</b> cannot be established.</"
@@ -835,20 +836,20 @@ msgid ""
 "known_hosts.</p>"
 msgstr ""
 
-#: src/ui/connection/connectionmanager.cpp:217
+#: src/ui/connection/connectionmanager.cpp:236
 #, kde-format
 msgid "Unknown SSH Host Key"
 msgstr ""
 
-#: src/ui/connection/connectionmanager.cpp:218
+#: src/ui/connection/connectionmanager.cpp:237
 #, kde-format
 msgid "Trust and Connect"
 msgstr ""
 
-#: src/ui/connection/connectionmanager.cpp:432
-#: src/ui/connection/connectionmanager.cpp:479
-#: src/ui/connection/connectionmanager.cpp:513
-#: src/ui/connection/connectionmanager.cpp:535
+#: src/ui/connection/connectionmanager.cpp:458
+#: src/ui/connection/connectionmanager.cpp:505
+#: src/ui/connection/connectionmanager.cpp:539
+#: src/ui/connection/connectionmanager.cpp:561
 #, kde-format
 msgid "The connection is closed."
 msgstr ""
@@ -944,7 +945,8 @@ msgstr ""
 msgid "Open Connection"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:220
+#: src/ui/mainwindow/mainwindow.cpp:220 src/ui/mainwindow/mainwindow.cpp:519
+#, kde-format
 msgid "Close Connection"
 msgstr ""
 
@@ -1091,133 +1093,149 @@ msgstr ""
 msgid "Connections exported to %1 (without passwords)."
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:526
+#: src/ui/mainwindow/mainwindow.cpp:519
+#, kde-format
+msgid "Cancel Connection"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:531
 #, kde-format
 msgid "Select an object to see its properties."
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:532
+#: src/ui/mainwindow/mainwindow.cpp:537
 #, kde-format
 msgid "Closed"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:538
+#: src/ui/mainwindow/mainwindow.cpp:543
 #, kde-format
 msgid "Open"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:543 src/ui/mainwindow/mainwindow.cpp:593
-#: src/ui/mainwindow/mainwindow.cpp:629
+#: src/ui/mainwindow/mainwindow.cpp:548 src/ui/mainwindow/mainwindow.cpp:598
+#: src/ui/mainwindow/mainwindow.cpp:634
 #, kde-format
 msgid "Type"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:544
+#: src/ui/mainwindow/mainwindow.cpp:549
 #, kde-format
 msgid "State"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:547
+#: src/ui/mainwindow/mainwindow.cpp:552
 #, kde-format
 msgid "Environment"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:550
+#: src/ui/mainwindow/mainwindow.cpp:555
 #, kde-format
 msgid "Host"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:551
+#: src/ui/mainwindow/mainwindow.cpp:556
 #, kde-format
 msgid "User"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:553
+#: src/ui/mainwindow/mainwindow.cpp:558
 #, kde-format
 msgid "SSH tunnel"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:556
+#: src/ui/mainwindow/mainwindow.cpp:561
 #, kde-format
 msgid "File"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:559
+#: src/ui/mainwindow/mainwindow.cpp:564
 #, kde-format
 msgid "Server version"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:561
+#: src/ui/mainwindow/mainwindow.cpp:566
 #, kde-format
 msgid "Encryption"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:593
+#: src/ui/mainwindow/mainwindow.cpp:598
 #, kde-format
 msgctxt "object type"
 msgid "Database"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:593 src/ui/mainwindow/mainwindow.cpp:632
+#: src/ui/mainwindow/mainwindow.cpp:598 src/ui/mainwindow/mainwindow.cpp:637
 #, kde-format
 msgctxt "object type"
 msgid "Schema"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:595 src/ui/mainwindow/mainwindow.cpp:630
+#: src/ui/mainwindow/mainwindow.cpp:600 src/ui/mainwindow/mainwindow.cpp:635
 #, kde-format
 msgid "Database"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:598
+#: src/ui/mainwindow/mainwindow.cpp:603
 #, kde-format
 msgctxt "object property"
 msgid "Connection"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:602
+#: src/ui/mainwindow/mainwindow.cpp:607
 #, kde-format
 msgctxt "object property"
 msgid "Schemas"
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:675
+#: src/ui/mainwindow/mainwindow.cpp:683
 #, kde-format
 msgid "No connections. Use File ▸ New Connection to add one."
 msgstr ""
 
-#: src/ui/mainwindow/mainwindow.cpp:677
+#: src/ui/mainwindow/mainwindow.cpp:685
 #, kde-format
 msgid "%1 connection"
 msgid_plural "%1 connections"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/mainwindow/mainwindow.cpp:677
+#: src/ui/mainwindow/mainwindow.cpp:685
 #, kde-format
 msgid "%1 open"
 msgid_plural "%1 open"
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/ui/mainwindow/mainwindow.cpp:689
+#, kde-format
+msgid "Connecting to %1… (Connection ▸ Cancel Connection to stop)"
+msgstr ""
+
 #: src/ui/navigator/navigator.cpp:111 src/ui/objects/objectlist.cpp:43
 #, kde-format
 msgid "Search…"
 msgstr ""
 
-#: src/ui/navigator/navigator.cpp:194
+#: src/ui/navigator/navigator.cpp:180
+#, kde-format
+msgctxt "connection name while connecting"
+msgid "%1 (connecting…)"
+msgstr ""
+
+#: src/ui/navigator/navigator.cpp:198
 #, kde-format
 msgid "Environment: %1"
 msgstr ""
 
-#: src/ui/navigator/navigator.cpp:208 src/ui/navigator/navigator.cpp:307
-#: src/ui/navigator/navigator.cpp:332 src/ui/navigator/navigator.cpp:349
+#: src/ui/navigator/navigator.cpp:212 src/ui/navigator/navigator.cpp:311
+#: src/ui/navigator/navigator.cpp:336 src/ui/navigator/navigator.cpp:353
 #: src/ui/objects/objectlist.cpp:178
 #, kde-format
 msgid "Loading…"
 msgstr ""
 
-#: src/ui/navigator/navigator.cpp:400
+#: src/ui/navigator/navigator.cpp:404
 #, kde-format
 msgctxt "trigger or index on table"
 msgid "%1 on %2"
@@ -1244,12 +1262,12 @@ msgctxt "object property"
 msgid "Name"
 msgstr ""
 
-#: src/ui/objects/objectlist.cpp:258
+#: src/ui/objects/objectlist.cpp:261
 #, kde-format
 msgid "No objects of this kind."
 msgstr ""
 
-#: src/ui/objects/objectlist.cpp:301
+#: src/ui/objects/objectlist.cpp:304
 #, kde-format
 msgctxt "objects shown in the list, %2 = category"
 msgid "%1 object in %2"

@@ -227,7 +227,7 @@ SshTunnel::Result SshTunnel::start(const SshSettings &ssh,
     ssh_options_set(d->session, SSH_OPTIONS_KNOWNHOSTS, knownHosts.constData());
 
     if (ssh_connect(d->session) != SSH_OK) {
-        return fail(i18n("SSH connection to %1:%2 failed: %3", ssh.host, port, sessionError(d->session)));
+        return fail(i18n("SSH connection to %1:%2 failed: %3", ssh.host, QString::number(port), sessionError(d->session)));
     }
 
     // --- Verifica della chiave dell'host ----------------------------------

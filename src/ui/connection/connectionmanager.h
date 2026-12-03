@@ -56,6 +56,8 @@ public:
 
     /// Apre la connessione; chiede password e conferme a `parent` se servono.
     void open(const QUuid &id, QWidget *parent);
+    /// Chiude la connessione; se è in apertura, annulla il tentativo (il
+    /// lavoro in corso termina in background e il risultato viene scartato).
     void close(const QUuid &id);
     void closeAll();
     /// Rilegge l'elenco dei database di una connessione aperta.
@@ -146,6 +148,9 @@ private:
     // Incrementata a ogni chiusura/aggiornamento: i risultati dei lavori
     // avviati prima vengono scartati.
     QHash<QUuid, quint64> m_generation;
+    // Incrementato a ogni apertura o annullamento: un tentativo il cui numero
+    // non corrisponde più è stato annullato.
+    QHash<QUuid, quint64> m_openToken;
 };
 
 } // namespace SQLNav::Ui

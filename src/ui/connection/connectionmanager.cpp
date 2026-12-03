@@ -126,10 +126,15 @@ void ConnectionManager::open(const QUuid &id, QWidget *parent)
         return;
     }
     const ConnectionProfile profile = *found;
+    const quint64 token = ++m_openToken[id];
+    m_info[id].lastError.clear();
     setState(id, State::Opening);
 
     QPointer<QWidget> guardedParent(parent);
-    loadSecrets(profile, [this, profile, guardedParent](Secrets secrets) {
+    loadSecrets(profile, [this, profile, guardedParent, token](Secrets secrets) {
+        if (m_openToken.value(profile.id) != token) {
+            return; // annullato mentre si leggeva il portachiavi
+        }
         QWidget *p = guardedParent.data();
         if (isNetworkEngine(profile.engine) && !profile.savePassword) {
             if (!askPassword(p, i18n("Password for <b>%1</b> on %2:", profile.user.toHtmlEscaped(), profile.name.toHtmlEscaped()), &secrets.password)) {
@@ -149,6 +154,9 @@ void ConnectionManager::open(const QUuid &id, QWidget *parent)
                 return;
             }
         }
+        if (m_openToken.value(profile.id) != token) {
+            return; // annullato durante la richiesta della password
+        }
         startOpen(profile.id, secrets, guardedParent);
     });
 }
@@ -163,8 +171,19 @@ void ConnectionManager::startOpen(const QUuid &id, const Secrets &secrets, QPoin
     auto session = std::make_shared<Session>(*profile);
     m_sessions.insert(id, session);
     const ConnectionProfile copy = *profile;
+    const quint64 token = m_openToken.value(id);
 
-    openSessionAsync(session, secrets, parent.data(), this, [this, id, copy](const TestOutcome &outcome) {
+    openSessionAsync(session, secrets, parent.data(), this, [this, id, copy, token, session](const TestOutcome &outcome) {
+        if (m_openToken.value(id) != token) {
+            // Tentativo annullato dall'utente: si scarta il risultato. La
+            // sessione eventualmente aperta si chiude fuori dal thread della GUI.
+            if (outcome.ok) {
+                (void)QtConcurrent::run([session] {
+                    session->close();
+                });
+            }
+            return;
+        }
         Info &info = m_info[id];
         if (outcome.ok) {
             info.serverVersion = outcome.serverVersion;
@@ -212,7 +231,7 @@ void ConnectionManager::openSessionAsync(std::shared_ptr<Session> session,
                      "<p>Verify the fingerprint with the server administrator. "
                      "If you trust it, the key will be saved in ~/.ssh/known_hosts.</p>",
                      p.ssh.host.toHtmlEscaped(),
-                     p.ssh.port,
+                     QString::number(p.ssh.port),
                      r.open.hostKeyFingerprint),
                 i18n("Unknown SSH Host Key"),
                 KGuiItem(i18n("Trust and Connect"), QStringLiteral("security-medium")),
@@ -253,6 +272,13 @@ void ConnectionManager::openSessionAsync(std::shared_ptr<Session> session,
 
 void ConnectionManager::close(const QUuid &id)
 {
+    if (m_info.value(id).state == State::Opening) {
+        ++m_openToken[id];
+        m_sessions.remove(id); // il lavoro in corso tiene la sua copia
+        m_info[id].lastError = i18n("Connection cancelled.");
+        setState(id, State::Closed);
+        return;
+    }
     if (m_info.value(id).state != State::Open) {
         return;
     }
