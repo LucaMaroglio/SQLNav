@@ -3,6 +3,8 @@
 
 #include "ui/navigator/navigator.h"
 
+#include "ui/appearance.h"
+
 #include "ui/connection/connectionmanager.h"
 #include "ui/connection/connectionui.h"
 #include "ui/icons.h"
@@ -161,7 +163,7 @@ void Navigator::setPlaceholder(QStandardItem *parent, const QString &text, bool 
     item->setFlags(Qt::ItemIsEnabled);
     item->setToolTip(text);
     if (error) {
-        item->setForeground(QColor(0xda, 0x44, 0x53));
+        item->setForeground(semanticColor(SemanticColor::Negative));
         item->setIcon(QIcon::fromTheme(QStringLiteral("dialog-error")));
     } else {
         item->setForeground(m_view->palette().placeholderText());

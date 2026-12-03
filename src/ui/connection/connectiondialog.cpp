@@ -3,6 +3,8 @@
 
 #include "ui/connection/connectiondialog.h"
 
+#include "ui/appearance.h"
+
 #include "core/driver/connection.h"
 #include "ui/connection/connectionmanager.h"
 #include "ui/connection/connectionui.h"
@@ -501,7 +503,7 @@ void ConnectionDialog::testConnection()
 {
     QString error;
     if (!validate(&error)) {
-        setStatus(QStringLiteral("<span style='color:#da4453'>%1</span>").arg(error.toHtmlEscaped()));
+        setStatus(QStringLiteral("<span style='color:%1'>%2</span>").arg(semanticColorName(SemanticColor::Negative), error.toHtmlEscaped()));
         return;
     }
     const ConnectionProfile p = profile();
@@ -531,11 +533,11 @@ void ConnectionDialog::testConnection()
                 if (p.ssh.enabled && isNetworkEngine(p.engine)) {
                     parts.append(i18n("via SSH %1", p.ssh.host.toHtmlEscaped()));
                 }
-                self->setStatus(QStringLiteral("<span style='color:#27ae60'>&#10004;</span> ") + parts.join(QStringLiteral(" · ")));
+                self->setStatus(QStringLiteral("<span style='color:%1'>&#10004;</span> ").arg(semanticColorName(SemanticColor::Positive)) + parts.join(QStringLiteral(" · ")));
             } else if (r.cancelled) {
                 self->setStatus(i18n("Connection cancelled."));
             } else {
-                self->setStatus(QStringLiteral("<span style='color:#da4453'>&#10008; %1</span>").arg(r.error.toHtmlEscaped()));
+                self->setStatus(QStringLiteral("<span style='color:%1'>&#10008; %2</span>").arg(semanticColorName(SemanticColor::Negative), r.error.toHtmlEscaped()));
             }
         },
         false);
@@ -545,7 +547,7 @@ void ConnectionDialog::fetchDatabases()
 {
     QString error;
     if (!validate(&error)) {
-        setStatus(QStringLiteral("<span style='color:#da4453'>%1</span>").arg(error.toHtmlEscaped()));
+        setStatus(QStringLiteral("<span style='color:%1'>%2</span>").arg(semanticColorName(SemanticColor::Negative), error.toHtmlEscaped()));
         return;
     }
     setStatus(i18n("Loading the database list…"), true);
@@ -561,7 +563,7 @@ void ConnectionDialog::fetchDatabases()
                 return;
             }
             if (!r.ok) {
-                self->setStatus(QStringLiteral("<span style='color:#da4453'>%1</span>").arg(r.error.toHtmlEscaped()));
+                self->setStatus(QStringLiteral("<span style='color:%1'>%2</span>").arg(semanticColorName(SemanticColor::Negative), r.error.toHtmlEscaped()));
                 return;
             }
             QStringList checked;

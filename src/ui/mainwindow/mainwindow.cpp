@@ -3,6 +3,8 @@
 
 #include "ui/mainwindow/mainwindow.h"
 
+#include "ui/appearance.h"
+
 #include "ui/connection/connectiondialog.h"
 #include "ui/connection/connectionmanager.h"
 #include "ui/data/dataview.h"
@@ -12,6 +14,7 @@
 #include "ui/navigator/navigator.h"
 #include "ui/objects/objectlist.h"
 #include "ui/query/queryview.h"
+#include "ui/settings/settingsdialog.h"
 
 #include <KActionCollection>
 #include <KActionMenu>
@@ -49,12 +52,12 @@ QString row(const QString &label, const QString &value)
     // Spazio a larghezza zero dopo "_" e "," per permettere l'a capo nei valori lunghi.
     QString v = value.toHtmlEscaped();
     v.replace(QLatin1Char('_'), QStringLiteral("_&#8203;")).replace(QLatin1Char(','), QStringLiteral(",&#8203;"));
-    return QStringLiteral("<tr><td style='padding-right:8px; color:palette(placeholder-text)' valign='top'>%1</td><td>%2</td></tr>").arg(label.toHtmlEscaped(), v);
+    return QStringLiteral("<tr><td style='padding-right:8px; color:%INACTIVE%' valign='top'>%1</td><td>%2</td></tr>").replace(QStringLiteral("%INACTIVE%"), semanticColorName(SemanticColor::Inactive)).arg(label.toHtmlEscaped(), v);
 }
 
 QString placeholderHtml(const QString &text)
 {
-    return QStringLiteral("<p style='color:palette(placeholder-text)'>%1</p>").arg(text.toHtmlEscaped());
+    return QStringLiteral("<p style='color:%INACTIVE%'>%1</p>").replace(QStringLiteral("%INACTIVE%"), semanticColorName(SemanticColor::Inactive)).arg(text.toHtmlEscaped());
 }
 
 /// Azioni della toolbar per le categorie di oggetti.
@@ -232,6 +235,7 @@ void MainWindow::setupActions()
 
     KStandardActions::close(this, &MainWindow::notImplemented, ac)->setEnabled(false);
     KStandardActions::quit(this, &MainWindow::close, ac);
+    KStandardActions::preferences(this, &MainWindow::configure, ac);
 
     // --- Connessione ---------------------------------------------------------
     const struct {
@@ -319,6 +323,22 @@ void MainWindow::setupActions()
         QAction *a = ac->addAction(QString::fromLatin1(tool.name), this, &MainWindow::notImplemented);
         a->setText(tool.text.toString());
         a->setIcon(icon(QString::fromLatin1(tool.icon)));
+    }
+}
+
+void MainWindow::configure()
+{
+    SettingsDialog dialog(this);
+    dialog.exec();
+}
+
+void MainWindow::changeEvent(QEvent *event)
+{
+    KXmlGuiWindow::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange && m_infoPane) {
+        // Il pannello informazioni contiene HTML con i colori della palette.
+        m_shownObject.reset();
+        updateInfoPane();
     }
 }
 
@@ -752,7 +772,7 @@ QString MainWindow::connectionInfoHtml(const QUuid &id) const
     html += row(i18n("Type"), engineDisplayName(p->engine));
     html += row(i18n("State"), state);
     if (p->environment != Environment::None) {
-        html += QStringLiteral("<tr><td style='padding-right:8px; color:palette(placeholder-text)'>%1</td><td><span style='color:%2'>&#9632;</span> %3</td></tr>")
+        html += QStringLiteral("<tr><td style='padding-right:8px; color:%INACTIVE%'>%1</td><td><span style='color:%2'>&#9632;</span> %3</td></tr>").replace(QStringLiteral("%INACTIVE%"), semanticColorName(SemanticColor::Inactive))
                     .arg(i18n("Environment").toHtmlEscaped(), environmentColor(p->environment).name(), environmentName(p->environment).toHtmlEscaped());
     }
     if (isNetworkEngine(p->engine)) {
@@ -773,7 +793,7 @@ QString MainWindow::connectionInfoHtml(const QUuid &id) const
     }
     html += QStringLiteral("</table>");
     if (info.state == ConnectionManager::State::Closed && !info.lastError.isEmpty()) {
-        html += QStringLiteral("<p style='color:#da4453'>%1</p>").arg(info.lastError.toHtmlEscaped());
+        html += QStringLiteral("<p style='color:%1'>%2</p>").arg(semanticColorName(SemanticColor::Negative), info.lastError.toHtmlEscaped());
     }
     return html;
 }
@@ -792,7 +812,7 @@ void MainWindow::updateInfoPane()
 
     const QString db = m_navigator->currentDatabase();
     if (db.isEmpty() || !m_manager->isOpen(id)) {
-        m_infoPane->setGeneral(connectionInfoHtml(id));
+        m_infoPane->setGeneral(connectionInfoHtml(id), !m_manager->store()->find(id));
         return;
     }
     // Database o schema: nome, connessione e conteggio degli oggetti caricati.

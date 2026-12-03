@@ -153,3 +153,21 @@ solo sulla tabella di prova).
     un'altra `SELECT * FROM t_tmp;` ▸ errore "tabella inesistente".
 12. *Salva* (Ctrl+S) su un file `.sql`, chiudere la scheda, *Apri file SQL…*
     (Ctrl+O). Chiudere una query modificata: SQLNav chiede se salvarla.
+
+## 4. Modalità chiara e scura
+
+1. Primo avvio (nessuna impostazione): SQLNav usa lo schema di colori di
+   Plasma. Cambiare schema in *Impostazioni di sistema ▸ Colori*: SQLNav lo
+   segue senza riavvio.
+2. **Impostazioni ▸ Configura SQLNav… ▸ Aspetto ▸ Scura ▸ Applica**: la finestra
+   diventa scura subito. Controllare:
+   - icone del navigatore, della barra e del pannello snippet leggibili;
+   - DDL nel pannello informazioni ed editor SQL con colori scuri;
+   - griglia dati con modifiche: righe eliminate, celle modificate e `(NULL)`
+     distinguibili;
+   - pannello *Generale* senza selezione: logo con la scritta "SQL" chiara.
+3. **Chiara ▸ OK**, poi chiudere e riaprire SQLNav: resta chiara anche se il
+   sistema è scuro. **Segui lo schema di colori del sistema** torna al
+   comportamento del punto 1.
+4. Avvio dal menu di Plasma (dopo `cmake --install`): l'icona è la barca con il
+   database (`it.lucamaroglio.sqlnav`), anche nella barra delle applicazioni.

@@ -4,6 +4,7 @@
 // Strumento di sviluppo: mostra tutte le icone SQLNav a 16, 22, 32 e 48 px,
 // anche nello stato "disabilitato" (usato per le connessioni chiuse).
 
+#include "ui/appearance.h"
 #include "ui/icons.h"
 
 #include <QApplication>
@@ -16,6 +17,10 @@ int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
     SQLNav::Ui::registerIcons();
+    // --dark: palette Breeze Scuro, per verificare la variante scura.
+    if (QCoreApplication::arguments().contains(QStringLiteral("--dark"))) {
+        SQLNav::Ui::applyColorMode(SQLNav::Ui::ColorMode::Dark);
+    }
 
     auto *content = new QWidget;
     auto *layout = new QGridLayout(content);

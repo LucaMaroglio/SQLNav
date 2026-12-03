@@ -26,12 +26,17 @@ class InfoPane : public QWidget
 {
     Q_OBJECT
 
+protected:
+    /// Cambio di palette (tema chiaro/scuro): aggiorna i colori della sintassi.
+    void changeEvent(QEvent *event) override;
+
 public:
     explicit InfoPane(QWidget *parent = nullptr);
     ~InfoPane() override;
 
-    /// Contenuto HTML della scheda Generale.
-    void setGeneral(const QString &html);
+    /// Contenuto HTML della scheda Generale; welcome: con il logo sopra
+    /// (nessun elemento selezionato).
+    void setGeneral(const QString &html, bool welcome = false);
 
     /// Scheda DDL: non disponibile per l'elemento selezionato.
     void clearDdl();
@@ -41,8 +46,10 @@ public:
 
 private:
     void setDdlText(const QString &text, bool sql);
+    void updateLogo();
 
     QTabWidget *m_tabs;
+    QLabel *m_logo;
     QLabel *m_general;
     QPlainTextEdit *m_ddl;
     std::unique_ptr<KSyntaxHighlighting::Repository> m_repository;

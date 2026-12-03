@@ -43,11 +43,13 @@ public:
 
 protected:
     bool queryClose() override;
+    void changeEvent(QEvent *event) override;
 
 private:
     void setupCentralWidget();
     void setupActions();
     void notImplemented();
+    void configure();
 
     void newConnection(Core::Engine engine);
     void editConnection();

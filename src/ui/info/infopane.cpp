@@ -3,12 +3,15 @@
 
 #include "ui/info/infopane.h"
 
+#include "ui/icons.h"
+
 #include <KLocalizedString>
 #include <KSyntaxHighlighting/Definition>
 #include <KSyntaxHighlighting/Repository>
 #include <KSyntaxHighlighting/SyntaxHighlighter>
 #include <KSyntaxHighlighting/Theme>
 
+#include <QEvent>
 #include <QFontDatabase>
 #include <QLabel>
 #include <QPlainTextEdit>
@@ -40,6 +43,7 @@ KSyntaxHighlighting::Definition definitionFor(const KSyntaxHighlighting::Reposit
 InfoPane::InfoPane(QWidget *parent)
     : QWidget(parent)
     , m_tabs(new QTabWidget(this))
+    , m_logo(new QLabel)
     , m_general(new QLabel)
     , m_ddl(new QPlainTextEdit)
     , m_repository(std::make_unique<KSyntaxHighlighting::Repository>())
@@ -52,7 +56,16 @@ InfoPane::InfoPane(QWidget *parent)
     m_general->setWordWrap(true);
     m_general->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_general->setContentsMargins(8, 8, 8, 8);
-    scroll->setWidget(m_general);
+    m_logo->setAlignment(Qt::AlignHCenter);
+    m_logo->setContentsMargins(8, 16, 8, 8);
+    m_logo->hide();
+    auto *generalPage = new QWidget;
+    auto *generalLayout = new QVBoxLayout(generalPage);
+    generalLayout->setContentsMargins(0, 0, 0, 0);
+    generalLayout->setSpacing(0);
+    generalLayout->addWidget(m_logo);
+    generalLayout->addWidget(m_general, 1);
+    scroll->setWidget(generalPage);
 
     m_ddl->setReadOnly(true);
     m_ddl->setFrameShape(QFrame::NoFrame);
@@ -72,8 +85,34 @@ InfoPane::InfoPane(QWidget *parent)
 
 InfoPane::~InfoPane() = default;
 
-void InfoPane::setGeneral(const QString &html)
+void InfoPane::changeEvent(QEvent *event)
 {
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange) {
+        m_highlighter->setTheme(m_repository->themeForPalette(palette()));
+        m_highlighter->rehighlight();
+        if (m_logo->isVisibleTo(this)) {
+            updateLogo();
+        }
+    }
+}
+
+void InfoPane::updateLogo()
+{
+    // Larghezza fissa e moderata: il pannello è stretto.
+    const qreal dpr = devicePixelRatioF();
+    QPixmap pix = QPixmap::fromImage(appLogo().scaledToWidth(qRound(140 * dpr), Qt::SmoothTransformation));
+    pix.setDevicePixelRatio(dpr);
+    m_logo->setPixmap(pix);
+}
+
+void InfoPane::setGeneral(const QString &html, bool welcome)
+{
+    if (welcome && !m_logo->isVisibleTo(this)) {
+        updateLogo();
+    }
+    m_logo->setVisible(welcome);
+    m_general->setAlignment(welcome ? Qt::AlignTop | Qt::AlignHCenter : Qt::AlignTop | Qt::AlignLeft);
     m_general->setText(html);
 }
 

@@ -18,7 +18,9 @@
 #include "ui/data/filterpanel.h"
 #include "ui/data/tabledatamodel.h"
 #include "ui/data/valueeditor.h"
+#include "ui/appearance.h"
 #include "ui/icons.h"
+#include "ui/settings/settingsdialog.h"
 #include "ui/info/infopane.h"
 #include "ui/localization.h"
 #include "ui/mainwindow/mainwindow.h"
@@ -26,6 +28,7 @@
 #include "ui/query/queryview.h"
 #include "ui/query/sqlcompletionmodel.h"
 
+#include <KAboutApplicationDialog>
 #include <KAboutData>
 #include <KActionCollection>
 #include <KLocalizedString>
@@ -37,6 +40,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QBuffer>
+#include <QIcon>
 #include <QImage>
 #include <QLinearGradient>
 #include <QPainter>
@@ -178,7 +182,7 @@ void runSteps(QObject *context, std::shared_ptr<QList<std::function<void()>>> st
 int main(int argc, char *argv[])
 {
     if (argc < 2) {
-        qWarning("uso: sqlnav-snapshots <cartella-di-output>");
+        qWarning("uso: sqlnav-snapshots <cartella-di-output> [--dark]");
         return 2;
     }
     const QString out = QDir(QString::fromLocal8Bit(argv[1])).absolutePath();
@@ -191,8 +195,16 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     Ui::initLocalization();
     KAboutData about(QStringLiteral("sqlnav"), QStringLiteral("SQLNav"), QStringLiteral("dev"));
+    about.setShortDescription(i18n("Database client for MySQL, MariaDB, PostgreSQL and SQLite"));
     KAboutData::setApplicationData(about);
     Ui::registerIcons();
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/sqlnav-app/icon.svg")));
+    // --dark: modalità scura (Breeze Scuro), per verificare colori e icone.
+    if (QCoreApplication::arguments().contains(QStringLiteral("--dark"))) {
+        Ui::applyColorMode(Ui::ColorMode::Dark);
+    } else {
+        Ui::applyColorMode(Ui::ColorMode::Light);
+    }
 
     // --- Profili di prova -----------------------------------------------
     using Core::Engine;
@@ -241,6 +253,10 @@ int main(int argc, char *argv[])
         }
     };
     auto steps = std::make_shared<QList<std::function<void()>>>();
+    // Nessuna selezione: pannello informazioni con il logo.
+    steps->append([window, out] {
+        save(window, out, QStringLiteral("00-avvio"));
+    });
     // MariaDB: espande il database (carica gli oggetti) e seleziona la tabella ordini.
     steps->append([select] {
         select({QStringLiteral("MariaDB 11.4"), QStringLiteral("sqlnav_test")}, true);
@@ -514,6 +530,22 @@ int main(int argc, char *argv[])
         }
     });
 
+    steps->append([window, out] {
+        auto *dlg = new Ui::SettingsDialog(window);
+        dlg->show();
+        QApplication::processEvents();
+        save(dlg, out, QStringLiteral("40-impostazioni-aspetto"));
+        dlg->close();
+        dlg->deleteLater();
+    });
+    steps->append([window, out] {
+        auto *dlg = new KAboutApplicationDialog(KAboutData::applicationData(), window);
+        dlg->show();
+        QApplication::processEvents();
+        save(dlg, out, QStringLiteral("41-informazioni"));
+        dlg->close();
+        dlg->deleteLater();
+    });
     // Dialogo di connessione con tunnel SSH, una immagine per scheda.
     steps->append([window, out] {
         Core::ConnectionProfile demo = make(QString(), Engine::MariaDB, 3306, Environment::Production, QString(), false);

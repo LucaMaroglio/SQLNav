@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: SQLNav\n"
 "Report-Msgid-Bugs-To: https://git.zenity.it/luca/SQLNav/issues\n"
-"POT-Creation-Date: 2026-12-03 17:08+0100\n"
+"POT-Creation-Date: 2026-12-03 18:02+0100\n"
 "PO-Revision-Date: 2026-12-03 10:55+0100\n"
 "Last-Translator: Luca Maroglio\n"
 "Language-Team: Italian\n"
@@ -16,17 +16,17 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/app/main.cpp:23
+#: src/app/main.cpp:24
 #, kde-format
 msgid "SQLNav"
 msgstr "SQLNav"
 
-#: src/app/main.cpp:25
+#: src/app/main.cpp:26 src/tools/snapshots.cpp:198
 #, kde-format
 msgid "Database client for MySQL, MariaDB, PostgreSQL and SQLite"
 msgstr "Client di database per MySQL, MariaDB, PostgreSQL e SQLite"
 
-#: src/app/main.cpp:27
+#: src/app/main.cpp:28
 #, kde-format
 msgid "© 2026 Luca Maroglio"
 msgstr "© 2026 Luca Maroglio"
@@ -128,25 +128,30 @@ msgstr[1] ""
 "L'istruzione ha modificato %1 righe invece di una: la chiave non identifica "
 "una sola riga. Nessuna modifica è stata applicata."
 
-#: src/tools/snapshots.cpp:231 src/tools/snapshots.cpp:234
-#: src/tools/snapshots.cpp:240 src/tools/snapshots.cpp:277
-#: src/tools/snapshots.cpp:280 src/tools/snapshots.cpp:313
-#: src/tools/snapshots.cpp:316 src/tools/snapshots.cpp:390
-#: src/tools/snapshots.cpp:399 src/tools/snapshots.cpp:402
-#: src/tools/snapshots.cpp:411 src/tools/snapshots.cpp:414
-#: src/ui/catalog/catalogui.cpp:66 src/ui/mainwindow/mainwindow.cpp:285
+#: src/tools/snapshots.cpp:265 src/tools/snapshots.cpp:268
+#: src/tools/snapshots.cpp:274 src/tools/snapshots.cpp:311
+#: src/tools/snapshots.cpp:314 src/tools/snapshots.cpp:347
+#: src/tools/snapshots.cpp:350 src/tools/snapshots.cpp:424
+#: src/tools/snapshots.cpp:433 src/tools/snapshots.cpp:436
+#: src/tools/snapshots.cpp:445 src/tools/snapshots.cpp:448
+#: src/ui/catalog/catalogui.cpp:66 src/ui/mainwindow/mainwindow.cpp:289
 #, kde-format
 msgid "Tables"
 msgstr "Tabelle"
 
-#: src/tools/snapshots.cpp:255 src/tools/snapshots.cpp:258
-#: src/tools/snapshots.cpp:291 src/tools/snapshots.cpp:294
-#: src/ui/catalog/catalogui.cpp:70 src/ui/mainwindow/mainwindow.cpp:287
+#: src/tools/snapshots.cpp:289 src/tools/snapshots.cpp:292
+#: src/tools/snapshots.cpp:325 src/tools/snapshots.cpp:328
+#: src/ui/catalog/catalogui.cpp:70 src/ui/mainwindow/mainwindow.cpp:291
 #, kde-format
 msgid "Functions"
 msgstr "Funzioni"
 
-#: src/ui/catalog/catalogui.cpp:68 src/ui/mainwindow/mainwindow.cpp:286
+#: src/tools/snapshots.cpp:507 src/ui/query/queryview.cpp:343
+#, kde-format
+msgid "History"
+msgstr "Cronologia"
+
+#: src/ui/catalog/catalogui.cpp:68 src/ui/mainwindow/mainwindow.cpp:290
 #, kde-format
 msgid "Views"
 msgstr "Viste"
@@ -156,17 +161,17 @@ msgstr "Viste"
 msgid "Triggers"
 msgstr "Trigger"
 
-#: src/ui/catalog/catalogui.cpp:74 src/ui/mainwindow/mainwindow.cpp:289
+#: src/ui/catalog/catalogui.cpp:74 src/ui/mainwindow/mainwindow.cpp:293
 #, kde-format
 msgid "Others"
 msgstr "Altri"
 
-#: src/ui/catalog/catalogui.cpp:76 src/ui/mainwindow/mainwindow.cpp:288
+#: src/ui/catalog/catalogui.cpp:76 src/ui/mainwindow/mainwindow.cpp:292
 #, kde-format
 msgid "Users"
 msgstr "Utenti"
 
-#: src/ui/catalog/catalogui.cpp:78 src/ui/mainwindow/mainwindow.cpp:290
+#: src/ui/catalog/catalogui.cpp:78 src/ui/mainwindow/mainwindow.cpp:294
 #, kde-format
 msgid "Queries"
 msgstr "Query"
@@ -434,53 +439,53 @@ msgstr "Sì"
 msgid "No"
 msgstr "No"
 
-#: src/ui/connection/connectiondialog.cpp:69
+#: src/ui/connection/connectiondialog.cpp:71
 #, kde-format
 msgid "New Connection — %1"
 msgstr "Nuova connessione — %1"
 
-#: src/ui/connection/connectiondialog.cpp:70
+#: src/ui/connection/connectiondialog.cpp:72
 #, kde-format
 msgid "Edit Connection — %1"
 msgstr "Modifica connessione — %1"
 
-#: src/ui/connection/connectiondialog.cpp:74
+#: src/ui/connection/connectiondialog.cpp:76
 #, kde-format
 msgid "General"
 msgstr "Generale"
 
-#: src/ui/connection/connectiondialog.cpp:75
+#: src/ui/connection/connectiondialog.cpp:77
 #, kde-format
 msgid "Advanced"
 msgstr "Avanzate"
 
-#: src/ui/connection/connectiondialog.cpp:76
-#: src/ui/mainwindow/mainwindow.cpp:772
+#: src/ui/connection/connectiondialog.cpp:78
+#: src/ui/mainwindow/mainwindow.cpp:792
 #, kde-format
 msgid "Databases"
 msgstr "Database"
 
-#: src/ui/connection/connectiondialog.cpp:77
+#: src/ui/connection/connectiondialog.cpp:79
 #, kde-format
 msgid "SSL/TLS"
 msgstr "SSL/TLS"
 
-#: src/ui/connection/connectiondialog.cpp:78
+#: src/ui/connection/connectiondialog.cpp:80
 #, kde-format
 msgid "SSH Tunnel"
 msgstr "Tunnel SSH"
 
-#: src/ui/connection/connectiondialog.cpp:86
+#: src/ui/connection/connectiondialog.cpp:88
 #, kde-format
 msgid "Test Connection"
 msgstr "Prova connessione"
 
-#: src/ui/connection/connectiondialog.cpp:127
+#: src/ui/connection/connectiondialog.cpp:129
 #, kde-format
 msgid "Browse…"
 msgstr "Sfoglia…"
 
-#: src/ui/connection/connectiondialog.cpp:165
+#: src/ui/connection/connectiondialog.cpp:167
 #, kde-format
 msgid ""
 "Marks the connection in the navigator, to tell test servers from production "
@@ -489,22 +494,22 @@ msgstr ""
 "Contrassegna la connessione nel navigatore, per distinguere a colpo d'occhio "
 "i server di prova da quelli di produzione."
 
-#: src/ui/connection/connectiondialog.cpp:166
+#: src/ui/connection/connectiondialog.cpp:168
 #, kde-format
 msgid "Connection name:"
 msgstr "Nome connessione:"
 
-#: src/ui/connection/connectiondialog.cpp:167
+#: src/ui/connection/connectiondialog.cpp:169
 #, kde-format
 msgid "Group:"
 msgstr "Gruppo:"
 
-#: src/ui/connection/connectiondialog.cpp:168
+#: src/ui/connection/connectiondialog.cpp:170
 #, kde-format
 msgid "Environment:"
 msgstr "Ambiente:"
 
-#: src/ui/connection/connectiondialog.cpp:172
+#: src/ui/connection/connectiondialog.cpp:174
 #, kde-format
 msgid ""
 "For MySQL and MariaDB, \"localhost\" uses the Unix socket; use 127.0.0.1 for "
@@ -512,172 +517,172 @@ msgid ""
 msgstr ""
 "Con MySQL e MariaDB, \"localhost\" usa il socket Unix; per TCP usa 127.0.0.1."
 
-#: src/ui/connection/connectiondialog.cpp:177
+#: src/ui/connection/connectiondialog.cpp:179
 #, kde-format
 msgid "Save password in the system keychain"
 msgstr "Salva la password nel portachiavi di sistema"
 
-#: src/ui/connection/connectiondialog.cpp:180
+#: src/ui/connection/connectiondialog.cpp:182
 #, kde-format
 msgid "Host:"
 msgstr "Host:"
 
-#: src/ui/connection/connectiondialog.cpp:181
-#: src/ui/connection/connectiondialog.cpp:296
+#: src/ui/connection/connectiondialog.cpp:183
+#: src/ui/connection/connectiondialog.cpp:298
 #, kde-format
 msgid "Port:"
 msgstr "Porta:"
 
-#: src/ui/connection/connectiondialog.cpp:182
-#: src/ui/connection/connectiondialog.cpp:297
+#: src/ui/connection/connectiondialog.cpp:184
+#: src/ui/connection/connectiondialog.cpp:299
 #, kde-format
 msgid "User name:"
 msgstr "Nome utente:"
 
-#: src/ui/connection/connectiondialog.cpp:183
-#: src/ui/connection/connectiondialog.cpp:403
+#: src/ui/connection/connectiondialog.cpp:185
+#: src/ui/connection/connectiondialog.cpp:405
 #, kde-format
 msgid "Password:"
 msgstr "Password:"
 
-#: src/ui/connection/connectiondialog.cpp:190
+#: src/ui/connection/connectiondialog.cpp:192
 #, kde-format
 msgid "Create a new database file if it does not exist"
 msgstr "Crea un nuovo file di database se non esiste"
 
-#: src/ui/connection/connectiondialog.cpp:191
+#: src/ui/connection/connectiondialog.cpp:193
 #, kde-format
 msgid "SQLite Database File"
 msgstr "File di database SQLite"
 
-#: src/ui/connection/connectiondialog.cpp:193
+#: src/ui/connection/connectiondialog.cpp:195
 #, kde-format
 msgid "Database file:"
 msgstr "File di database:"
 
-#: src/ui/connection/connectiondialog.cpp:203
+#: src/ui/connection/connectiondialog.cpp:205
 #, kde-format
 msgid "Open this connection when SQLNav starts"
 msgstr "Apri questa connessione all'avvio di SQLNav"
 
-#: src/ui/connection/connectiondialog.cpp:206
-#: src/ui/connection/connectiondialog.cpp:209
+#: src/ui/connection/connectiondialog.cpp:208
+#: src/ui/connection/connectiondialog.cpp:211
 #, kde-format
 msgctxt "seconds"
 msgid " s"
 msgstr " s"
 
-#: src/ui/connection/connectiondialog.cpp:210
+#: src/ui/connection/connectiondialog.cpp:212
 #, kde-format
 msgid "Off"
 msgstr "Disattivato"
 
-#: src/ui/connection/connectiondialog.cpp:211
+#: src/ui/connection/connectiondialog.cpp:213
 #, kde-format
 msgid "Use protocol compression"
 msgstr "Usa la compressione del protocollo"
 
-#: src/ui/connection/connectiondialog.cpp:213
+#: src/ui/connection/connectiondialog.cpp:215
 #, kde-format
 msgid "Default socket"
 msgstr "Socket predefinito"
 
-#: src/ui/connection/connectiondialog.cpp:216
+#: src/ui/connection/connectiondialog.cpp:218
 #, kde-format
 msgid "Connection timeout:"
 msgstr "Timeout di connessione:"
 
-#: src/ui/connection/connectiondialog.cpp:217
+#: src/ui/connection/connectiondialog.cpp:219
 #, kde-format
 msgid "Keep-alive interval:"
 msgstr "Intervallo keep-alive:"
 
-#: src/ui/connection/connectiondialog.cpp:219
+#: src/ui/connection/connectiondialog.cpp:221
 #, kde-format
 msgid "Socket file:"
 msgstr "File socket:"
 
-#: src/ui/connection/connectiondialog.cpp:220
+#: src/ui/connection/connectiondialog.cpp:222
 #, kde-format
 msgid "Character set:"
 msgstr "Set di caratteri:"
 
-#: src/ui/connection/connectiondialog.cpp:229
+#: src/ui/connection/connectiondialog.cpp:231
 #, kde-format
 msgid "Show only the selected databases"
 msgstr "Mostra solo i database selezionati"
 
-#: src/ui/connection/connectiondialog.cpp:231
+#: src/ui/connection/connectiondialog.cpp:233
 #, kde-format
 msgid "Load List from Server"
 msgstr "Carica elenco dal server"
 
-#: src/ui/connection/connectiondialog.cpp:249
+#: src/ui/connection/connectiondialog.cpp:251
 #, kde-format
 msgid "Disabled"
 msgstr "Disattivato"
 
-#: src/ui/connection/connectiondialog.cpp:250
+#: src/ui/connection/connectiondialog.cpp:252
 #, kde-format
 msgid "Preferred (if available, no verification)"
 msgstr "Preferito (se disponibile, senza verifica)"
 
-#: src/ui/connection/connectiondialog.cpp:251
+#: src/ui/connection/connectiondialog.cpp:253
 #, kde-format
 msgid "Required (no verification)"
 msgstr "Obbligatorio (senza verifica)"
 
-#: src/ui/connection/connectiondialog.cpp:252
+#: src/ui/connection/connectiondialog.cpp:254
 #, kde-format
 msgid "Verify CA"
 msgstr "Verifica CA"
 
-#: src/ui/connection/connectiondialog.cpp:253
+#: src/ui/connection/connectiondialog.cpp:255
 #, kde-format
 msgid "Verify CA and host name"
 msgstr "Verifica CA e nome host"
 
-#: src/ui/connection/connectiondialog.cpp:258
+#: src/ui/connection/connectiondialog.cpp:260
 #, kde-format
 msgid "Mode:"
 msgstr "Modalità:"
 
-#: src/ui/connection/connectiondialog.cpp:259
+#: src/ui/connection/connectiondialog.cpp:261
 #, kde-format
 msgid "CA certificate:"
 msgstr "Certificato CA:"
 
-#: src/ui/connection/connectiondialog.cpp:259
+#: src/ui/connection/connectiondialog.cpp:261
 #, kde-format
 msgid "CA Certificate"
 msgstr "Certificato CA"
 
-#: src/ui/connection/connectiondialog.cpp:260
+#: src/ui/connection/connectiondialog.cpp:262
 #, kde-format
 msgid "Client certificate:"
 msgstr "Certificato client:"
 
-#: src/ui/connection/connectiondialog.cpp:260
+#: src/ui/connection/connectiondialog.cpp:262
 #, kde-format
 msgid "Client Certificate"
 msgstr "Certificato client"
 
-#: src/ui/connection/connectiondialog.cpp:261
+#: src/ui/connection/connectiondialog.cpp:263
 #, kde-format
 msgid "Client key:"
 msgstr "Chiave client:"
 
-#: src/ui/connection/connectiondialog.cpp:261
+#: src/ui/connection/connectiondialog.cpp:263
 #, kde-format
 msgid "Client Key"
 msgstr "Chiave client"
 
-#: src/ui/connection/connectiondialog.cpp:262
+#: src/ui/connection/connectiondialog.cpp:264
 #, kde-format
 msgid "Cipher list:"
 msgstr "Elenco cifrari:"
 
-#: src/ui/connection/connectiondialog.cpp:263
+#: src/ui/connection/connectiondialog.cpp:265
 #, kde-format
 msgid ""
 "With MySQL and MariaDB, both verification modes also check the host name."
@@ -685,57 +690,57 @@ msgstr ""
 "Con MySQL e MariaDB entrambe le modalità di verifica controllano anche il "
 "nome host."
 
-#: src/ui/connection/connectiondialog.cpp:275
+#: src/ui/connection/connectiondialog.cpp:277
 #, kde-format
 msgid "Connect through an SSH tunnel"
 msgstr "Connetti tramite tunnel SSH"
 
-#: src/ui/connection/connectiondialog.cpp:286
+#: src/ui/connection/connectiondialog.cpp:288
 #, kde-format
 msgid "Password"
 msgstr "Password"
 
-#: src/ui/connection/connectiondialog.cpp:287
+#: src/ui/connection/connectiondialog.cpp:289
 #, kde-format
 msgid "Public key"
 msgstr "Chiave pubblica"
 
-#: src/ui/connection/connectiondialog.cpp:288
+#: src/ui/connection/connectiondialog.cpp:290
 #, kde-format
 msgid "SSH agent"
 msgstr "Agente SSH"
 
-#: src/ui/connection/connectiondialog.cpp:290
+#: src/ui/connection/connectiondialog.cpp:292
 #, kde-format
 msgid "Private Key"
 msgstr "Chiave privata"
 
-#: src/ui/connection/connectiondialog.cpp:293
+#: src/ui/connection/connectiondialog.cpp:295
 #, kde-format
 msgid "Save in the system keychain"
 msgstr "Salva nel portachiavi di sistema"
 
-#: src/ui/connection/connectiondialog.cpp:294
+#: src/ui/connection/connectiondialog.cpp:296
 #, kde-format
 msgid "Use compression"
 msgstr "Usa la compressione"
 
-#: src/ui/connection/connectiondialog.cpp:295
+#: src/ui/connection/connectiondialog.cpp:297
 #, kde-format
 msgid "SSH host:"
 msgstr "Host SSH:"
 
-#: src/ui/connection/connectiondialog.cpp:298
+#: src/ui/connection/connectiondialog.cpp:300
 #, kde-format
 msgid "Authentication:"
 msgstr "Autenticazione:"
 
-#: src/ui/connection/connectiondialog.cpp:299
+#: src/ui/connection/connectiondialog.cpp:301
 #, kde-format
 msgid "Private key:"
 msgstr "Chiave privata:"
 
-#: src/ui/connection/connectiondialog.cpp:303
+#: src/ui/connection/connectiondialog.cpp:305
 #, kde-format
 msgid ""
 "The database host and port in the General tab are resolved by the SSH "
@@ -744,108 +749,108 @@ msgstr ""
 "Host e porta del database nella scheda Generale sono risolti dal server SSH: "
 "lì \"localhost\" indica il server SSH stesso."
 
-#: src/ui/connection/connectiondialog.cpp:395
+#: src/ui/connection/connectiondialog.cpp:397
 #, kde-format
 msgid "Database:"
 msgstr "Database:"
 
-#: src/ui/connection/connectiondialog.cpp:395
+#: src/ui/connection/connectiondialog.cpp:397
 #, kde-format
 msgid "Default database:"
 msgstr "Database predefinito:"
 
-#: src/ui/connection/connectiondialog.cpp:396
-#: src/ui/mainwindow/mainwindow.cpp:770
+#: src/ui/connection/connectiondialog.cpp:398
+#: src/ui/mainwindow/mainwindow.cpp:790
 #, kde-format
 msgid "None"
 msgstr "Nessuno"
 
-#: src/ui/connection/connectiondialog.cpp:403
+#: src/ui/connection/connectiondialog.cpp:405
 #, kde-format
 msgid "Passphrase:"
 msgstr "Passphrase:"
 
-#: src/ui/connection/connectiondialog.cpp:462
+#: src/ui/connection/connectiondialog.cpp:464
 #, kde-format
 msgid "Enter a name for the connection."
 msgstr "Inserisci un nome per la connessione."
 
-#: src/ui/connection/connectiondialog.cpp:466
+#: src/ui/connection/connectiondialog.cpp:468
 #, kde-format
 msgid "Enter the host name of the server."
 msgstr "Inserisci il nome host del server."
 
-#: src/ui/connection/connectiondialog.cpp:471
+#: src/ui/connection/connectiondialog.cpp:473
 #, kde-format
 msgid "Choose the database file."
 msgstr "Scegli il file di database."
 
-#: src/ui/connection/connectiondialog.cpp:475
+#: src/ui/connection/connectiondialog.cpp:477
 #, kde-format
 msgid "The file %1 does not exist."
 msgstr "Il file %1 non esiste."
 
-#: src/ui/connection/connectiondialog.cpp:481
+#: src/ui/connection/connectiondialog.cpp:483
 #, kde-format
 msgid "Enter host and user name of the SSH server."
 msgstr "Inserisci host e nome utente del server SSH."
 
-#: src/ui/connection/connectiondialog.cpp:485
+#: src/ui/connection/connectiondialog.cpp:487
 #, kde-format
 msgid "Choose the private key file for SSH."
 msgstr "Scegli il file della chiave privata SSH."
 
-#: src/ui/connection/connectiondialog.cpp:509
+#: src/ui/connection/connectiondialog.cpp:511
 #, kde-format
 msgid "The file does not exist yet: it will be created when you save."
 msgstr "Il file non esiste ancora: verrà creato al salvataggio."
 
-#: src/ui/connection/connectiondialog.cpp:512
-#: src/ui/mainwindow/mainwindow.cpp:744 src/ui/navigator/navigator.cpp:201
+#: src/ui/connection/connectiondialog.cpp:514
+#: src/ui/mainwindow/mainwindow.cpp:764 src/ui/navigator/navigator.cpp:203
 #, kde-format
 msgid "Connecting…"
 msgstr "Connessione in corso…"
 
-#: src/ui/connection/connectiondialog.cpp:525
+#: src/ui/connection/connectiondialog.cpp:527
 #, kde-format
 msgid "<b>Connection successful.</b>"
 msgstr "<b>Connessione riuscita.</b>"
 
-#: src/ui/connection/connectiondialog.cpp:527
+#: src/ui/connection/connectiondialog.cpp:529
 #, kde-format
 msgid "encrypted: %1"
 msgstr "cifrata: %1"
 
-#: src/ui/connection/connectiondialog.cpp:529
+#: src/ui/connection/connectiondialog.cpp:531
 #, kde-format
 msgid "not encrypted"
 msgstr "non cifrata"
 
-#: src/ui/connection/connectiondialog.cpp:532
-#: src/ui/navigator/navigator.cpp:192
+#: src/ui/connection/connectiondialog.cpp:534
+#: src/ui/navigator/navigator.cpp:194
 #, kde-format
 msgid "via SSH %1"
 msgstr "tramite SSH %1"
 
-#: src/ui/connection/connectiondialog.cpp:536
+#: src/ui/connection/connectiondialog.cpp:538
 #: src/ui/connection/connectionmanager.cpp:278
 #, kde-format
 msgid "Connection cancelled."
 msgstr "Connessione annullata."
 
-#: src/ui/connection/connectiondialog.cpp:551
+#: src/ui/connection/connectiondialog.cpp:553
 #, kde-format
 msgid "Loading the database list…"
 msgstr "Caricamento dell'elenco dei database…"
 
-#: src/ui/connection/connectiondialog.cpp:578
+#: src/ui/connection/connectiondialog.cpp:580
 #, kde-format
 msgid "%1 database found."
 msgid_plural "%1 databases found."
 msgstr[0] "%1 database trovato."
 msgstr[1] "%1 database trovati."
 
-#: src/ui/connection/connectiondialog.cpp:596
+#: src/ui/connection/connectiondialog.cpp:598
 #, kde-format
 msgid ""
 "Cannot create the database file:\n"
@@ -904,25 +909,25 @@ msgstr "Considera affidabile e connetti"
 msgid "The connection is closed."
 msgstr "La connessione è chiusa."
 
-#: src/ui/connection/connectionui.cpp:32
+#: src/ui/connection/connectionui.cpp:25
 #, kde-format
 msgctxt "connection environment"
 msgid "None"
 msgstr "Nessuno"
 
-#: src/ui/connection/connectionui.cpp:34
+#: src/ui/connection/connectionui.cpp:27
 #, kde-format
 msgctxt "connection environment"
 msgid "Development"
 msgstr "Sviluppo"
 
-#: src/ui/connection/connectionui.cpp:36
+#: src/ui/connection/connectionui.cpp:29
 #, kde-format
 msgctxt "connection environment"
 msgid "Test"
 msgstr "Test"
 
-#: src/ui/connection/connectionui.cpp:38
+#: src/ui/connection/connectionui.cpp:31
 #, kde-format
 msgctxt "connection environment"
 msgid "Production"
@@ -935,7 +940,8 @@ msgid_plural "Loading… %1 records"
 msgstr[0] "Caricamento… %1 record"
 msgstr[1] "Caricamento… %1 record"
 
-#: src/ui/data/dataview.cpp:145 src/ui/query/queryview.cpp:1095
+#: src/ui/data/dataview.cpp:145 src/ui/query/queryview.cpp:1104
+#: src/ui/settings/settingsdialog.cpp:80
 #, kde-format
 msgid "%1 record"
 msgid_plural "%1 records"
@@ -993,7 +999,7 @@ msgstr "Elimina record"
 msgid "Mark the selected records for deletion, or restore them (Ctrl+Del)"
 msgstr "Segna i record selezionati da eliminare, o li ripristina (Ctrl+Canc)"
 
-#: src/ui/data/dataview.cpp:189 src/ui/mainwindow/mainwindow.cpp:248
+#: src/ui/data/dataview.cpp:189 src/ui/mainwindow/mainwindow.cpp:252
 #, kde-format
 msgid "Refresh"
 msgstr "Aggiorna"
@@ -1100,7 +1106,7 @@ msgid "Next Record"
 msgstr "Record successivo"
 
 #: src/ui/data/dataview.cpp:287 src/ui/query/queryview.cpp:206
-#: src/ui/query/queryview.cpp:453
+#: src/ui/query/queryview.cpp:462
 #, kde-format
 msgid "Copy"
 msgstr "Copia"
@@ -1243,7 +1249,7 @@ msgctxt "@title:window"
 msgid "Delete Records"
 msgstr "Elimina record"
 
-#: src/ui/data/dataview.cpp:1331 src/ui/query/queryview.cpp:1176
+#: src/ui/data/dataview.cpp:1331 src/ui/query/queryview.cpp:1185
 #, kde-format
 msgid "Copy As"
 msgstr "Copia come"
@@ -1268,7 +1274,7 @@ msgstr "Valori separati da tabulazione (solo dati)"
 msgid "Tab-Separated Values (Field Names Only)"
 msgstr "Valori separati da tabulazione (solo nomi dei campi)"
 
-#: src/ui/data/dataview.cpp:1345 src/ui/query/queryview.cpp:1181
+#: src/ui/data/dataview.cpp:1345 src/ui/query/queryview.cpp:1190
 #, kde-format
 msgid "Tab-Separated Values (Field Names and Data)"
 msgstr "Valori separati da tabulazione (nomi dei campi e dati)"
@@ -1605,126 +1611,126 @@ msgstr "JSON non valido: %1 (posizione %2)"
 msgid "JSON valid"
 msgstr "JSON valido"
 
-#: src/ui/info/infopane.cpp:64
+#: src/ui/info/infopane.cpp:77
 #, kde-format
 msgctxt "information pane tab"
 msgid "General"
 msgstr "Generale"
 
-#: src/ui/info/infopane.cpp:65
+#: src/ui/info/infopane.cpp:78
 #, kde-format
 msgctxt "information pane tab"
 msgid "DDL"
 msgstr "DDL"
 
-#: src/ui/info/infopane.cpp:90
+#: src/ui/info/infopane.cpp:129
 #, kde-format
 msgid "-- Select a table, view, function or other object to see its DDL."
 msgstr ""
 "-- Seleziona una tabella, una vista, una funzione o un altro oggetto per "
 "vederne il DDL."
 
-#: src/ui/info/infopane.cpp:95
+#: src/ui/info/infopane.cpp:134
 #, kde-format
 msgid "-- Loading…"
 msgstr "-- Caricamento…"
 
-#: src/ui/mainwindow/mainwindow.cpp:120
+#: src/ui/mainwindow/mainwindow.cpp:123
 #, kde-format
 msgid "Cannot connect to %1"
 msgstr "Impossibile connettersi a %1"
 
-#: src/ui/mainwindow/mainwindow.cpp:176
+#: src/ui/mainwindow/mainwindow.cpp:179
 #, kde-format
 msgid "Objects"
 msgstr "Oggetti"
 
-#: src/ui/mainwindow/mainwindow.cpp:204
+#: src/ui/mainwindow/mainwindow.cpp:207
 #, kde-format
 msgid "New Connection"
 msgstr "Nuova connessione"
 
-#: src/ui/mainwindow/mainwindow.cpp:211
+#: src/ui/mainwindow/mainwindow.cpp:214
 #, kde-format
 msgctxt "@action new connection of type"
 msgid "%1…"
 msgstr "%1…"
 
-#: src/ui/mainwindow/mainwindow.cpp:217
+#: src/ui/mainwindow/mainwindow.cpp:220
 #, kde-format
 msgid "New Query"
 msgstr "Nuova query"
 
-#: src/ui/mainwindow/mainwindow.cpp:222
+#: src/ui/mainwindow/mainwindow.cpp:225
 #, kde-format
 msgid "Execute SQL File…"
 msgstr "Esegui file SQL…"
 
-#: src/ui/mainwindow/mainwindow.cpp:226
+#: src/ui/mainwindow/mainwindow.cpp:229
 #, kde-format
 msgid "Import Connections…"
 msgstr "Importa connessioni…"
 
-#: src/ui/mainwindow/mainwindow.cpp:230
+#: src/ui/mainwindow/mainwindow.cpp:233
 #, kde-format
 msgid "Export Connections…"
 msgstr "Esporta connessioni…"
 
-#: src/ui/mainwindow/mainwindow.cpp:243
+#: src/ui/mainwindow/mainwindow.cpp:247
 msgid "Open Connection"
 msgstr "Apri connessione"
 
-#: src/ui/mainwindow/mainwindow.cpp:244 src/ui/mainwindow/mainwindow.cpp:722
+#: src/ui/mainwindow/mainwindow.cpp:248 src/ui/mainwindow/mainwindow.cpp:742
 #, kde-format
 msgid "Close Connection"
 msgstr "Chiudi connessione"
 
-#: src/ui/mainwindow/mainwindow.cpp:245
+#: src/ui/mainwindow/mainwindow.cpp:249
 msgid "Edit Connection…"
 msgstr "Modifica connessione…"
 
-#: src/ui/mainwindow/mainwindow.cpp:246
+#: src/ui/mainwindow/mainwindow.cpp:250
 msgid "Duplicate Connection"
 msgstr "Duplica connessione"
 
-#: src/ui/mainwindow/mainwindow.cpp:247 src/ui/mainwindow/mainwindow.cpp:411
+#: src/ui/mainwindow/mainwindow.cpp:251 src/ui/mainwindow/mainwindow.cpp:431
 #, kde-format
 msgid "Delete Connection"
 msgstr "Elimina connessione"
 
-#: src/ui/mainwindow/mainwindow.cpp:267
+#: src/ui/mainwindow/mainwindow.cpp:271
 #, kde-format
 msgid "Navigation Pane"
 msgstr "Pannello di navigazione"
 
-#: src/ui/mainwindow/mainwindow.cpp:272
+#: src/ui/mainwindow/mainwindow.cpp:276
 #, kde-format
 msgid "Information Pane"
 msgstr "Pannello informazioni"
 
-#: src/ui/mainwindow/mainwindow.cpp:313
+#: src/ui/mainwindow/mainwindow.cpp:317
 msgid "Find in Database…"
 msgstr "Trova nel database…"
 
-#: src/ui/mainwindow/mainwindow.cpp:314
+#: src/ui/mainwindow/mainwindow.cpp:318
 msgid "Console"
 msgstr "Console"
 
-#: src/ui/mainwindow/mainwindow.cpp:315
+#: src/ui/mainwindow/mainwindow.cpp:319
 msgid "Server Monitor"
 msgstr "Monitor del server"
 
-#: src/ui/mainwindow/mainwindow.cpp:316
+#: src/ui/mainwindow/mainwindow.cpp:320
 msgid "History Log"
 msgstr "Cronologia"
 
-#: src/ui/mainwindow/mainwindow.cpp:327 src/ui/objects/objectlist.cpp:159
+#: src/ui/mainwindow/mainwindow.cpp:347 src/ui/objects/objectlist.cpp:159
 #, kde-format
 msgid "Not implemented yet."
 msgstr "Non ancora implementato."
 
-#: src/ui/mainwindow/mainwindow.cpp:346 src/ui/mainwindow/mainwindow.cpp:376
-#: src/ui/mainwindow/mainwindow.cpp:393
+#: src/ui/mainwindow/mainwindow.cpp:366 src/ui/mainwindow/mainwindow.cpp:396
+#: src/ui/mainwindow/mainwindow.cpp:413
 #, kde-format
 msgid ""
 "Cannot save the connection:\n"
@@ -1733,28 +1739,28 @@ msgstr ""
 "Impossibile salvare la connessione:\n"
 "%1"
 
-#: src/ui/mainwindow/mainwindow.cpp:362
+#: src/ui/mainwindow/mainwindow.cpp:382
 #, kde-format
 msgid "The connection \"%1\" is open. It must be closed to edit it."
 msgstr "La connessione \"%1\" è aperta. Per modificarla bisogna chiuderla."
 
-#: src/ui/mainwindow/mainwindow.cpp:363
+#: src/ui/mainwindow/mainwindow.cpp:383
 #, kde-format
 msgid "Edit Connection"
 msgstr "Modifica connessione"
 
-#: src/ui/mainwindow/mainwindow.cpp:364
+#: src/ui/mainwindow/mainwindow.cpp:384
 #, kde-format
 msgid "Close and Edit"
 msgstr "Chiudi e modifica"
 
-#: src/ui/mainwindow/mainwindow.cpp:388
+#: src/ui/mainwindow/mainwindow.cpp:408
 #, kde-format
 msgctxt "name of a duplicated connection"
 msgid "%1 (copy)"
 msgstr "%1 (copia)"
 
-#: src/ui/mainwindow/mainwindow.cpp:408
+#: src/ui/mainwindow/mainwindow.cpp:428
 #, kde-format
 msgid ""
 "Delete the connection \"%1\"?\n"
@@ -1767,7 +1773,7 @@ msgstr ""
 "Le password salvate vengono rimosse dal portachiavi. Il database non viene "
 "toccato."
 
-#: src/ui/mainwindow/mainwindow.cpp:437
+#: src/ui/mainwindow/mainwindow.cpp:457
 #, kde-format
 msgid ""
 "Cannot save the connection list:\n"
@@ -1776,22 +1782,22 @@ msgstr ""
 "Impossibile salvare l'elenco delle connessioni:\n"
 "%1"
 
-#: src/ui/mainwindow/mainwindow.cpp:537
+#: src/ui/mainwindow/mainwindow.cpp:557
 #, kde-format
 msgid "Select a connection first."
 msgstr "Seleziona prima una connessione."
 
-#: src/ui/mainwindow/mainwindow.cpp:663
+#: src/ui/mainwindow/mainwindow.cpp:683
 #, kde-format
 msgid "Import Connections"
 msgstr "Importa connessioni"
 
-#: src/ui/mainwindow/mainwindow.cpp:663 src/ui/mainwindow/mainwindow.cpp:688
+#: src/ui/mainwindow/mainwindow.cpp:683 src/ui/mainwindow/mainwindow.cpp:708
 #, kde-format
 msgid "SQLNav connections (*.json)"
 msgstr "Connessioni di SQLNav (*.json)"
 
-#: src/ui/mainwindow/mainwindow.cpp:670
+#: src/ui/mainwindow/mainwindow.cpp:690
 #, kde-format
 msgid ""
 "Cannot import the connections:\n"
@@ -1800,7 +1806,7 @@ msgstr ""
 "Impossibile importare le connessioni:\n"
 "%1"
 
-#: src/ui/mainwindow/mainwindow.cpp:674
+#: src/ui/mainwindow/mainwindow.cpp:694
 #, kde-format
 msgid ""
 "%1 connection imported. Passwords are not included: enter them by editing "
@@ -1815,17 +1821,17 @@ msgstr[1] ""
 "%1 connessioni importate. Le password non sono incluse: inseriscile "
 "modificando ogni connessione."
 
-#: src/ui/mainwindow/mainwindow.cpp:682
+#: src/ui/mainwindow/mainwindow.cpp:702
 #, kde-format
 msgid "There are no connections to export."
 msgstr "Non ci sono connessioni da esportare."
 
-#: src/ui/mainwindow/mainwindow.cpp:686
+#: src/ui/mainwindow/mainwindow.cpp:706
 #, kde-format
 msgid "Export Connections"
 msgstr "Esporta connessioni"
 
-#: src/ui/mainwindow/mainwindow.cpp:694
+#: src/ui/mainwindow/mainwindow.cpp:714
 #, kde-format
 msgid ""
 "Cannot export the connections:\n"
@@ -1834,164 +1840,164 @@ msgstr ""
 "Impossibile esportare le connessioni:\n"
 "%1"
 
-#: src/ui/mainwindow/mainwindow.cpp:697
+#: src/ui/mainwindow/mainwindow.cpp:717
 #, kde-format
 msgid "Connections exported to %1 (without passwords)."
 msgstr "Connessioni esportate in %1 (senza password)."
 
-#: src/ui/mainwindow/mainwindow.cpp:722
+#: src/ui/mainwindow/mainwindow.cpp:742
 #, kde-format
 msgid "Cancel Connection"
 msgstr "Annulla connessione"
 
-#: src/ui/mainwindow/mainwindow.cpp:735
+#: src/ui/mainwindow/mainwindow.cpp:755
 #, kde-format
 msgid "Select an object to see its properties."
 msgstr "Seleziona un oggetto per vederne le proprietà."
 
-#: src/ui/mainwindow/mainwindow.cpp:741
+#: src/ui/mainwindow/mainwindow.cpp:761
 #, kde-format
 msgid "Closed"
 msgstr "Chiusa"
 
-#: src/ui/mainwindow/mainwindow.cpp:747
+#: src/ui/mainwindow/mainwindow.cpp:767
 #, kde-format
 msgid "Open"
 msgstr "Aperta"
 
-#: src/ui/mainwindow/mainwindow.cpp:752 src/ui/mainwindow/mainwindow.cpp:802
-#: src/ui/mainwindow/mainwindow.cpp:838
+#: src/ui/mainwindow/mainwindow.cpp:772 src/ui/mainwindow/mainwindow.cpp:822
+#: src/ui/mainwindow/mainwindow.cpp:858
 #, kde-format
 msgid "Type"
 msgstr "Tipo"
 
-#: src/ui/mainwindow/mainwindow.cpp:753
+#: src/ui/mainwindow/mainwindow.cpp:773
 #, kde-format
 msgid "State"
 msgstr "Stato"
 
-#: src/ui/mainwindow/mainwindow.cpp:756
+#: src/ui/mainwindow/mainwindow.cpp:776
 #, kde-format
 msgid "Environment"
 msgstr "Ambiente"
 
-#: src/ui/mainwindow/mainwindow.cpp:759
+#: src/ui/mainwindow/mainwindow.cpp:779
 #, kde-format
 msgid "Host"
 msgstr "Host"
 
-#: src/ui/mainwindow/mainwindow.cpp:760
+#: src/ui/mainwindow/mainwindow.cpp:780
 #, kde-format
 msgid "User"
 msgstr "Utente"
 
-#: src/ui/mainwindow/mainwindow.cpp:762
+#: src/ui/mainwindow/mainwindow.cpp:782
 #, kde-format
 msgid "SSH tunnel"
 msgstr "Tunnel SSH"
 
-#: src/ui/mainwindow/mainwindow.cpp:765
+#: src/ui/mainwindow/mainwindow.cpp:785
 #, kde-format
 msgid "File"
 msgstr "File"
 
-#: src/ui/mainwindow/mainwindow.cpp:768
+#: src/ui/mainwindow/mainwindow.cpp:788
 #, kde-format
 msgid "Server version"
 msgstr "Versione del server"
 
-#: src/ui/mainwindow/mainwindow.cpp:770
+#: src/ui/mainwindow/mainwindow.cpp:790
 #, kde-format
 msgid "Encryption"
 msgstr "Cifratura"
 
-#: src/ui/mainwindow/mainwindow.cpp:802
+#: src/ui/mainwindow/mainwindow.cpp:822
 #, kde-format
 msgctxt "object type"
 msgid "Database"
 msgstr "Database"
 
-#: src/ui/mainwindow/mainwindow.cpp:802 src/ui/mainwindow/mainwindow.cpp:841
+#: src/ui/mainwindow/mainwindow.cpp:822 src/ui/mainwindow/mainwindow.cpp:861
 #, kde-format
 msgctxt "object type"
 msgid "Schema"
 msgstr "Schema"
 
-#: src/ui/mainwindow/mainwindow.cpp:804 src/ui/mainwindow/mainwindow.cpp:839
+#: src/ui/mainwindow/mainwindow.cpp:824 src/ui/mainwindow/mainwindow.cpp:859
 #, kde-format
 msgid "Database"
 msgstr "Database"
 
-#: src/ui/mainwindow/mainwindow.cpp:807
+#: src/ui/mainwindow/mainwindow.cpp:827
 #, kde-format
 msgctxt "object property"
 msgid "Connection"
 msgstr "Connessione"
 
-#: src/ui/mainwindow/mainwindow.cpp:811
+#: src/ui/mainwindow/mainwindow.cpp:831
 #, kde-format
 msgctxt "object property"
 msgid "Schemas"
 msgstr "Schemi"
 
-#: src/ui/mainwindow/mainwindow.cpp:895
+#: src/ui/mainwindow/mainwindow.cpp:915
 #, kde-format
 msgid "No connections. Use File ▸ New Connection to add one."
 msgstr "Nessuna connessione. Usa File ▸ Nuova connessione per aggiungerne una."
 
-#: src/ui/mainwindow/mainwindow.cpp:897
+#: src/ui/mainwindow/mainwindow.cpp:917
 #, kde-format
 msgid "%1 connection"
 msgid_plural "%1 connections"
 msgstr[0] "%1 connessione"
 msgstr[1] "%1 connessioni"
 
-#: src/ui/mainwindow/mainwindow.cpp:897
+#: src/ui/mainwindow/mainwindow.cpp:917
 #, kde-format
 msgid "%1 open"
 msgid_plural "%1 open"
 msgstr[0] "%1 aperta"
 msgstr[1] "%1 aperte"
 
-#: src/ui/mainwindow/mainwindow.cpp:901
+#: src/ui/mainwindow/mainwindow.cpp:921
 #, kde-format
 msgid "Connecting to %1… (Connection ▸ Cancel Connection to stop)"
 msgstr "Connessione a %1… (Connessione ▸ Annulla connessione per interrompere)"
 
-#: src/ui/mainwindow/mainwindow.cpp:915
+#: src/ui/mainwindow/mainwindow.cpp:935
 #, kde-format
 msgid "Open Table"
 msgstr "Apri tabella"
 
-#: src/ui/mainwindow/mainwindow.cpp:915
+#: src/ui/mainwindow/mainwindow.cpp:935
 #, kde-format
 msgid "Open View"
 msgstr "Apri vista"
 
-#: src/ui/navigator/navigator.cpp:111 src/ui/objects/objectlist.cpp:43
+#: src/ui/navigator/navigator.cpp:113 src/ui/objects/objectlist.cpp:43
 #, kde-format
 msgid "Search…"
 msgstr "Cerca…"
 
-#: src/ui/navigator/navigator.cpp:180
+#: src/ui/navigator/navigator.cpp:182
 #, kde-format
 msgctxt "connection name while connecting"
 msgid "%1 (connecting…)"
 msgstr "%1 (connessione in corso…)"
 
-#: src/ui/navigator/navigator.cpp:198
+#: src/ui/navigator/navigator.cpp:200
 #, kde-format
 msgid "Environment: %1"
 msgstr "Ambiente: %1"
 
-#: src/ui/navigator/navigator.cpp:212 src/ui/navigator/navigator.cpp:311
-#: src/ui/navigator/navigator.cpp:336 src/ui/navigator/navigator.cpp:353
+#: src/ui/navigator/navigator.cpp:214 src/ui/navigator/navigator.cpp:313
+#: src/ui/navigator/navigator.cpp:338 src/ui/navigator/navigator.cpp:355
 #: src/ui/objects/objectlist.cpp:178
 #, kde-format
 msgid "Loading…"
 msgstr "Caricamento…"
 
-#: src/ui/navigator/navigator.cpp:404
+#: src/ui/navigator/navigator.cpp:406
 #, kde-format
 msgctxt "trigger or index on table"
 msgid "%1 on %2"
@@ -2092,233 +2098,318 @@ msgstr "Continua in caso di errore"
 msgid "Snippets and History"
 msgstr "Snippet e cronologia"
 
-#: src/ui/query/queryview.cpp:257
+#: src/ui/query/queryview.cpp:260
 #, kde-format
 msgid "Configure Editor…"
 msgstr "Configura editor…"
 
-#: src/ui/query/queryview.cpp:323
+#: src/ui/query/queryview.cpp:332
 #, kde-format
 msgid "Messages"
 msgstr "Messaggi"
 
-#: src/ui/query/queryview.cpp:334
+#: src/ui/query/queryview.cpp:342
 #, kde-format
 msgid "Snippets"
 msgstr "Snippet"
 
-#: src/ui/query/queryview.cpp:335
-#, kde-format
-msgid "History"
-msgstr "Cronologia"
-
-#: src/ui/query/queryview.cpp:372
+#: src/ui/query/queryview.cpp:381
 #, kde-format
 msgid "Search snippets…"
 msgstr "Cerca snippet…"
 
-#: src/ui/query/queryview.cpp:403
+#: src/ui/query/queryview.cpp:412
 #, kde-format
 msgid "Insert"
 msgstr "Inserisci"
 
-#: src/ui/query/queryview.cpp:406
+#: src/ui/query/queryview.cpp:415
 #, kde-format
 msgid "Delete Snippet"
 msgstr "Elimina snippet"
 
-#: src/ui/query/queryview.cpp:411
+#: src/ui/query/queryview.cpp:420
 #, kde-format
 msgid "New Snippet…"
 msgstr "Nuovo snippet…"
 
-#: src/ui/query/queryview.cpp:424
+#: src/ui/query/queryview.cpp:433
 #, kde-format
 msgid "Search history…"
 msgstr "Cerca nella cronologia…"
 
-#: src/ui/query/queryview.cpp:429
+#: src/ui/query/queryview.cpp:438
 #, kde-format
 msgid "Time"
 msgstr "Ora"
 
-#: src/ui/query/queryview.cpp:429
+#: src/ui/query/queryview.cpp:438
 #, kde-format
 msgid "SQL"
 msgstr "SQL"
 
-#: src/ui/query/queryview.cpp:450
+#: src/ui/query/queryview.cpp:459
 #, kde-format
 msgid "Insert in Editor"
 msgstr "Inserisci nell'editor"
 
-#: src/ui/query/queryview.cpp:458
+#: src/ui/query/queryview.cpp:467
 #, kde-format
 msgid "Clear History…"
 msgstr "Svuota cronologia…"
 
-#: src/ui/query/queryview.cpp:460
+#: src/ui/query/queryview.cpp:469
 #, kde-format
 msgid "Delete the whole query history? This cannot be undone."
-msgstr "Eliminare tutta la cronologia delle query? L'operazione non si può annullare."
+msgstr ""
+"Eliminare tutta la cronologia delle query? L'operazione non si può annullare."
 
-#: src/ui/query/queryview.cpp:461
+#: src/ui/query/queryview.cpp:470
 #, kde-format
 msgid "Clear History"
 msgstr "Svuota cronologia"
 
-#: src/ui/query/queryview.cpp:512
+#: src/ui/query/queryview.cpp:521
 #, kde-format
 msgid "Query %1"
 msgstr "Query %1"
 
-#: src/ui/query/queryview.cpp:550
+#: src/ui/query/queryview.cpp:559
 #, kde-format
 msgid "The query “%1” has unsaved changes. Do you want to save them?"
 msgstr "La query «%1» ha modifiche non salvate. Salvarle?"
 
-#: src/ui/query/queryview.cpp:551
+#: src/ui/query/queryview.cpp:560
 #, kde-format
 msgid "Close Query"
 msgstr "Chiudi query"
 
-#: src/ui/query/queryview.cpp:855
+#: src/ui/query/queryview.cpp:864
 #, kde-format
 msgid ""
 "The connection is closed: open it from the navigation pane to run queries."
-msgstr "La connessione è chiusa: aprila dal pannello di navigazione per eseguire le query."
+msgstr ""
+"La connessione è chiusa: aprila dal pannello di navigazione per eseguire le "
+"query."
 
-#: src/ui/query/queryview.cpp:865
+#: src/ui/query/queryview.cpp:874
 #, kde-format
 msgid "Running…"
 msgstr "Esecuzione in corso…"
 
-#: src/ui/query/queryview.cpp:956
+#: src/ui/query/queryview.cpp:965
 #, kde-format
 msgid "[Error] %1"
 msgstr "[Errore] %1"
 
-#: src/ui/query/queryview.cpp:960
+#: src/ui/query/queryview.cpp:969
 #, kde-format
 msgid "Execution stopped."
 msgstr "Esecuzione interrotta."
 
-#: src/ui/query/queryview.cpp:963
+#: src/ui/query/queryview.cpp:972
 #, kde-format
 msgid "%1 statement completed, %2 with errors (%3)"
 msgid_plural "%1 statements completed, %2 with errors (%3)"
 msgstr[0] "%1 istruzione completata, %2 con errori (%3)"
 msgstr[1] "%1 istruzioni completate, %2 con errori (%3)"
 
-#: src/ui/query/queryview.cpp:970
+#: src/ui/query/queryview.cpp:979
 #, kde-format
 msgid "%1 statement completed (%2)"
 msgid_plural "%1 statements completed (%2)"
 msgstr[0] "%1 istruzione completata (%2)"
 msgstr[1] "%1 istruzioni completate (%2)"
 
-#: src/ui/query/queryview.cpp:1019
+#: src/ui/query/queryview.cpp:1028
 #, kde-format
 msgid "Result %1"
 msgstr "Risultato %1"
 
-#: src/ui/query/queryview.cpp:1069
+#: src/ui/query/queryview.cpp:1078
 #, kde-format
 msgid "OK, %1 record"
 msgid_plural "OK, %1 records"
 msgstr[0] "OK, %1 record"
 msgstr[1] "OK, %1 record"
 
-#: src/ui/query/queryview.cpp:1071
+#: src/ui/query/queryview.cpp:1080
 #, kde-format
 msgid "Affected rows: %1"
 msgstr "Righe interessate: %1"
 
-#: src/ui/query/queryview.cpp:1073
+#: src/ui/query/queryview.cpp:1082
 #, kde-format
 msgid "OK"
 msgstr "OK"
 
-#: src/ui/query/queryview.cpp:1076
+#: src/ui/query/queryview.cpp:1085
 #, kde-format
 msgid "Only the first %1 records are shown."
 msgstr "Sono mostrati solo i primi %1 record."
 
-#: src/ui/query/queryview.cpp:1084
+#: src/ui/query/queryview.cpp:1093
 #, kde-format
 msgid "Error: %1"
 msgstr "Errore: %1"
 
-#: src/ui/query/queryview.cpp:1086 src/ui/query/queryview.cpp:1095
+#: src/ui/query/queryview.cpp:1095 src/ui/query/queryview.cpp:1104
 #, kde-format
 msgid "Time: %1"
 msgstr "Tempo: %1"
 
-#: src/ui/query/queryview.cpp:1097
+#: src/ui/query/queryview.cpp:1106
 #, kde-format
 msgid "(limited)"
 msgstr "(limitato)"
 
-#: src/ui/query/queryview.cpp:1177
+#: src/ui/query/queryview.cpp:1186
 #, kde-format
 msgid "Tab-Separated Values (Field Names)"
 msgstr "Valori separati da tabulazione (solo nomi dei campi)"
 
-#: src/ui/query/queryview.cpp:1185
+#: src/ui/query/queryview.cpp:1194
 #, kde-format
 msgid "JSON"
 msgstr "JSON"
 
-#: src/ui/query/queryview.cpp:1190
+#: src/ui/query/queryview.cpp:1199
 #, kde-format
 msgid "Copy SQL"
 msgstr "Copia SQL"
 
-#: src/ui/query/queryview.cpp:1226
+#: src/ui/query/queryview.cpp:1235
 #, kde-format
 msgid "All Labels"
 msgstr "Tutte le etichette"
 
-#: src/ui/query/queryview.cpp:1261
+#: src/ui/query/queryview.cpp:1270
 #, kde-format
 msgid "New Snippet"
 msgstr "Nuovo snippet"
 
-#: src/ui/query/queryview.cpp:1268
+#: src/ui/query/queryview.cpp:1277
 #, kde-format
 msgid "Name:"
 msgstr "Nome:"
 
-#: src/ui/query/queryview.cpp:1269
+#: src/ui/query/queryview.cpp:1278
 #, kde-format
 msgid "Label:"
 msgstr "Etichetta:"
 
-#: src/ui/query/queryview.cpp:1270
+#: src/ui/query/queryview.cpp:1279
 #, kde-format
 msgid "SQL:"
 msgstr "SQL:"
 
-#: src/ui/query/queryview.cpp:1271
+#: src/ui/query/queryview.cpp:1280
 #, kde-format
 msgid ""
 "Use ${name} for a field to fill in and ${cursor} for the final cursor "
 "position."
-msgstr "Usa ${nome} per un campo da compilare e ${cursor} per la posizione finale del cursore."
+msgstr ""
+"Usa ${nome} per un campo da compilare e ${cursor} per la posizione finale "
+"del cursore."
 
-#: src/ui/query/queryview.cpp:1296
+#: src/ui/query/queryview.cpp:1305
 #, kde-format
 msgid "Cannot save the snippet: %1"
-"Impossibile salvare la connessione:\n"
-"%1"
 msgstr "Impossibile salvare lo snippet: %1"
 
-#: src/ui/query/queryview.cpp:1311
+#: src/ui/query/queryview.cpp:1320
 #, kde-format
 msgid "Cannot save the snippets: %1"
-"Impossibile salvare la connessione:\n"
-"%1"
 msgstr "Impossibile salvare gli snippet: %1"
+
+#: src/ui/settings/settingsdialog.cpp:47
+#, kde-format
+msgid "Configure SQLNav"
+msgstr "Configura SQLNav"
+
+#: src/ui/settings/settingsdialog.cpp:54
+#, kde-format
+msgid "Color mode:"
+msgstr "Modalità colori:"
+
+#: src/ui/settings/settingsdialog.cpp:60
+#, kde-format
+msgid "Follow the system color scheme"
+msgstr "Segui lo schema di colori del sistema"
+
+#: src/ui/settings/settingsdialog.cpp:61
+#, kde-format
+msgid "Light"
+msgstr "Chiara"
+
+#: src/ui/settings/settingsdialog.cpp:62
+#, kde-format
+msgid "Dark"
+msgstr "Scura"
+
+#: src/ui/settings/settingsdialog.cpp:69
+#, kde-format
+msgid ""
+"With “Follow the system” SQLNav uses the colors chosen in System Settings "
+"and follows their changes. Light and Dark use the Breeze color schemes."
+msgstr "Con «Segui il sistema» SQLNav usa i colori scelti nelle Impostazioni di sistema e ne segue i cambiamenti. Chiara e Scura usano gli schemi di colori Breeze."
+
+#: src/ui/settings/settingsdialog.cpp:72
+#, kde-format
+msgid "Appearance"
+msgstr "Aspetto"
+
+#: src/ui/settings/settingsdialog.cpp:80
+#, kde-format
+msgid "All records"
+msgstr "Tutti i record"
+
+#: src/ui/settings/settingsdialog.cpp:82
+#, kde-format
+msgid "Records per page:"
+msgstr "Record per pagina:"
+
+#: src/ui/settings/settingsdialog.cpp:83
+#, kde-format
+msgid "Show the SQL preview before applying changes"
+msgstr "Mostra l'anteprima SQL prima di applicare le modifiche"
+
+#: src/ui/settings/settingsdialog.cpp:85
+#, kde-format
+msgid "Save on record change"
+msgstr "Salva al cambio record"
+
+#: src/ui/settings/settingsdialog.cpp:87
+#, kde-format
+msgid "These settings apply to the data tabs opened from now on."
+msgstr "Queste impostazioni valgono per le schede dati aperte da ora in poi."
+
+#: src/ui/settings/settingsdialog.cpp:88
+#, kde-format
+msgid "Data Grid"
+msgstr "Griglia dati"
+
+#: src/ui/settings/settingsdialog.cpp:98
+#, kde-format
+msgid "Maximum records per result:"
+msgstr "Record massimi per risultato:"
+
+#: src/ui/settings/settingsdialog.cpp:99
+#, kde-format
+msgid "Continue on error"
+msgstr "Continua in caso di errore"
+
+#: src/ui/settings/settingsdialog.cpp:101
+#, kde-format
+msgid ""
+"Records beyond the limit are read but not kept, so the statement is not "
+"interrupted."
+msgstr "I record oltre il limite vengono letti ma non conservati, così l'istruzione non viene interrotta."
+
+#: src/ui/settings/settingsdialog.cpp:102
+#, kde-format
+msgid "SQL Editor"
+msgstr "Editor SQL"
 
 #. i18n: file: data/sqlnavui.rc:20
 #: data/sqlnavui.rc:2

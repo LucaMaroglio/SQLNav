@@ -3,6 +3,7 @@
 
 #include "core/buildinfo.h"
 #include "sqlnav-version.h"
+#include "ui/appearance.h"
 #include "ui/icons.h"
 #include "ui/localization.h"
 #include "ui/mainwindow/mainwindow.h"
@@ -36,7 +37,8 @@ int main(int argc, char *argv[])
     }
     KAboutData::setApplicationData(about);
     SQLNav::Ui::registerIcons();
-    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("it.lucamaroglio.sqlnav"), SQLNav::Ui::icon(QStringLiteral("sqlnav"))));
+    SQLNav::Ui::applyColorMode();
+    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("it.lucamaroglio.sqlnav"), QIcon(QStringLiteral(":/sqlnav-app/icon.svg"))));
 
     QCommandLineParser parser;
     about.setupCommandLine(&parser);

@@ -1,4 +1,6 @@
 add_library(sqlnav_ui STATIC
+    appearance.cpp
+    appearance.h
     catalog/catalogui.cpp
     catalog/catalogui.h
     connection/connectiondialog.cpp
@@ -29,6 +31,8 @@ add_library(sqlnav_ui STATIC
     navigator/navigator.h
     objects/objectlist.cpp
     query/queryview.cpp
+    settings/settingsdialog.cpp
+    settings/settingsdialog.h
     query/queryview.h
     query/sqlcompletionmodel.cpp
     query/sqlcompletionmodel.h
@@ -55,6 +59,13 @@ qt_add_resources(sqlnav_ui "sqlnav_icons"
     FILES ${SQLNAV_ICON_FILES}
 )
 
+# Icona e logo dell'applicazione: ":/sqlnav-app/icon.svg", ":/sqlnav-app/logo.png".
+qt_add_resources(sqlnav_ui "sqlnav_app"
+    PREFIX "/sqlnav-app"
+    BASE "${CMAKE_SOURCE_DIR}/icons"
+    FILES "${CMAKE_SOURCE_DIR}/icons/icon.svg" "${CMAKE_SOURCE_DIR}/icons/logo.png"
+)
+
 target_link_libraries(sqlnav_ui
     PUBLIC
         sqlnav_core
@@ -62,6 +73,8 @@ target_link_libraries(sqlnav_ui
         KF6::XmlGui
     PRIVATE
         Qt6::Concurrent
+        Qt6::Svg
+        KF6::ColorScheme
         KF6::WidgetsAddons
         KF6::I18n
         KF6::ConfigCore

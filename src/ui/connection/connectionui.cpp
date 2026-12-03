@@ -14,15 +14,8 @@ using namespace SQLNav::Core;
 
 QIcon engineIcon(Engine engine, bool open)
 {
-    const QIcon base = icon(QStringLiteral("sqlnav-conn-") + engineId(engine));
-    if (open) {
-        return base;
-    }
-    QIcon closed;
-    for (int size : {16, 22, 32, 48}) {
-        closed.addPixmap(base.pixmap(size, size, QIcon::Disabled));
-    }
-    return closed;
+    // Connessione chiusa: la stessa icona nello stato disabilitato (grigio).
+    return icon(QStringLiteral("sqlnav-conn-") + engineId(engine), !open);
 }
 
 QString environmentName(Environment env)
