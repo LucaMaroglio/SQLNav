@@ -254,8 +254,11 @@ bool MySqlConnection::execute(const QString &sql, QueryResult *result, DbError *
     return true;
 }
 
-bool MySqlConnection::query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error)
+bool MySqlConnection::query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error, qint64 *affectedRows)
 {
+    if (affectedRows) {
+        *affectedRows = -1;
+    }
     if (!m_mysql) {
         if (error) {
             error->message = QStringLiteral("not connected");
@@ -320,6 +323,8 @@ bool MySqlConnection::query(const QString &sql, int blockSize, const RowBlockHan
     } else if (mysql_field_count(m_mysql) != 0) {
         fillError(error);
         ok = false;
+    } else if (affectedRows) {
+        *affectedRows = qint64(mysql_affected_rows(m_mysql));
     }
     // Eventuali risultati successivi (non dovrebbero esserci: una sola istruzione).
     while (mysql_more_results(m_mysql) && mysql_next_result(m_mysql) == 0) {

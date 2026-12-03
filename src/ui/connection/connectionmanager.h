@@ -139,6 +139,18 @@ public:
     /// Annulla l'istruzione in corso sulla connessione (thread-safe lato core).
     void cancelRunning(const QUuid &id);
 
+    /// Come run(), ma sulla connessione dedicata `key` (una per scheda query,
+    /// vedi Session::dedicated). I lavori sulla stessa chiave si serializzano.
+    void runDedicated(const QUuid &id,
+                      const QString &key,
+                      const QString &database,
+                      QObject *context,
+                      std::function<void(Core::Connection *connection, Core::DbError *error)> work,
+                      std::function<void(const Core::DbError &error)> done);
+    void cancelDedicated(const QUuid &id, const QString &key);
+    /// Chiude la connessione dedicata in un thread di lavoro.
+    void releaseDedicated(const QUuid &id, const QString &key);
+
 Q_SIGNALS:
     void stateChanged(const QUuid &id);
     void openFailed(const QUuid &id, const QString &message);

@@ -27,6 +27,7 @@ class DataView;
 class InfoPane;
 class Navigator;
 class ObjectList;
+class QueryView;
 
 /// Finestra principale: navigatore | area a schede | pannello informazioni.
 /// Menu e toolbar sono definiti in data/sqlnavui.rc (KXmlGui).
@@ -72,9 +73,14 @@ private:
     void objectActivated(const QUuid &id, const Core::ObjectRef &object);
     /// Apre (o porta in primo piano) la scheda dati di una tabella o vista.
     void openData(const QUuid &id, const Core::ObjectRef &object);
+    /// Nuova scheda query sulla connessione/database selezionati nel navigatore.
+    void newQuery();
+    QueryView *openQuery(const QUuid &id, const QString &database);
     void closeTab(int index);
     DataView *currentDataView() const;
     QList<DataView *> dataViews() const;
+    QueryView *currentQueryView() const;
+    QList<QueryView *> queryViews() const;
     void copy();
 
     ConnectionManager *m_manager = nullptr;

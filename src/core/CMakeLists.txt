@@ -6,6 +6,9 @@ add_library(sqlnav_core STATIC
     catalog/postgrescatalog.cpp
     catalog/sqlitecatalog.cpp
     data/tablequery.cpp
+    sql/queryhistory.cpp
+    sql/snippets.cpp
+    sql/sqlscript.cpp
     connection/connectionprofile.cpp
     connection/connectionstore.cpp
     connection/secretstore.cpp

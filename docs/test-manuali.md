@@ -115,3 +115,41 @@ Per tornare ai dati di partenza dopo la prova:
     conferma ed elimina subito. Una riga nuova si inserisce lasciandola.
     Con l'interruttore disattivo si torna al comportamento dei punti 5–6.
 
+## 3. Editor SQL (fase 4)
+
+Da fare **solo sui DB di prova**. Gli script che modificano dati vanno
+provati su tabelle create apposta (es. `CREATE TABLE prova_query …`), da
+eliminare alla fine con `DROP TABLE prova_query` (comando distruttivo, ma
+solo sulla tabella di prova).
+
+1. Selezionare un database di prova nel navigatore e premere **Nuova query**
+   (Ctrl+Y): si apre `Query 1@database (connessione)`, con le combo già
+   impostate.
+2. Scrivere due o tre `SELECT` separate da `;` e premere **Esegui** (Ctrl+R):
+   una scheda *Risultato N* per ogni SELECT; *Messaggi* riporta istruzione,
+   esito, record e tempo; la barra di stato il riepilogo.
+3. Cursore su una istruzione ▸ Ctrl+Invio: si esegue solo quella. Selezionare
+   del testo ▸ *Esegui selezione* (Ctrl+Maiusc+R).
+4. Errore voluto (`SELECT * FROM tabella_inesistente;` tra due SELECT):
+   l'esecuzione si ferma e *Messaggi* mostra l'errore. Con *Esegui ▾ ▸
+   Continua in caso di errore* prosegue.
+5. Query lunga: su PostgreSQL `SELECT pg_sleep(30);`, su MySQL/MariaDB
+   `SELECT SLEEP(30);` ▸ **Interrompi**: si ferma subito. Durante l'attesa il
+   navigatore e le schede dati restano utilizzabili.
+6. **Explain** (Ctrl+Maiusc+X) su una SELECT con JOIN: il piano compare come
+   risultato.
+7. Completamento: scrivere `SELECT o.` con `FROM ordini o` nella stessa
+   istruzione: dopo il punto compaiono le colonne di `ordini` con il tipo.
+   Ctrl+Spazio riapre il popup.
+8. **Formatta SQL** (Ctrl+Maiusc+F) su una query su una riga, poi **Comprimi
+   SQL**; Ctrl+Z annulla ciascuna in un passo.
+9. Pannello **Snippet**: doppio clic su *SELECT … JOIN*: il modello si
+   inserisce con i campi da compilare (Tab per passare al successivo). Menu
+   ▸ *Nuovo snippet…* con un testo selezionato; riaprendo una query lo
+   snippet c'è ancora.
+10. Pannello **Cronologia**: le istruzioni eseguite, con esito; doppio clic
+    le reinserisce nell'editor.
+11. Isolamento: in una query `CREATE TEMPORARY TABLE t_tmp (x INT);`, in
+    un'altra `SELECT * FROM t_tmp;` ▸ errore "tabella inesistente".
+12. *Salva* (Ctrl+S) su un file `.sql`, chiudere la scheda, *Apri file SQL…*
+    (Ctrl+O). Chiudere una query modificata: SQLNav chiede se salvarla.

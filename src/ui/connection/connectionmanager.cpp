@@ -608,6 +608,57 @@ void ConnectionManager::run(const QUuid &id,
     }));
 }
 
+void ConnectionManager::runDedicated(const QUuid &id,
+                                     const QString &key,
+                                     const QString &database,
+                                     QObject *context,
+                                     std::function<void(Connection *, DbError *)> work,
+                                     std::function<void(const DbError &)> done)
+{
+    auto session = m_sessions.value(id);
+    if (!session || !isOpen(id)) {
+        DbError error;
+        error.message = i18n("The connection is closed.");
+        done(error);
+        return;
+    }
+    auto *watcher = new QFutureWatcher<DbError>(this);
+    QPointer<QObject> guard(context);
+    connect(watcher, &QFutureWatcherBase::finished, this, [watcher, guard, done]() {
+        const DbError error = watcher->result();
+        watcher->deleteLater();
+        if (guard) {
+            done(error);
+        }
+    });
+    watcher->setFuture(QtConcurrent::run([session, key, database, work]() {
+        DbError error;
+        auto handle = session->dedicated(key, database, &error);
+        if (!handle.connection && (error.isEmpty() || error.message == QLatin1String("not connected"))) {
+            error.message = i18n("The connection is closed.");
+        }
+        work(handle.connection, &error);
+        return error;
+    }));
+}
+
+void ConnectionManager::cancelDedicated(const QUuid &id, const QString &key)
+{
+    if (auto session = m_sessions.value(id)) {
+        session->cancelDedicated(key);
+    }
+}
+
+void ConnectionManager::releaseDedicated(const QUuid &id, const QString &key)
+{
+    if (auto session = m_sessions.value(id)) {
+        session->cancelDedicated(key);
+        (void)QtConcurrent::run([session, key]() {
+            session->releaseDedicated(key);
+        });
+    }
+}
+
 void ConnectionManager::cancelRunning(const QUuid &id)
 {
     if (auto session = m_sessions.value(id)) {

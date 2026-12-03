@@ -196,8 +196,11 @@ void affinity(const QString &declared, ColumnMeta *meta)
 }
 } // namespace
 
-bool SqliteConnection::query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error)
+bool SqliteConnection::query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error, qint64 *affectedRows)
 {
+    if (affectedRows) {
+        *affectedRows = -1;
+    }
     sqlite3 *db = m_db;
     if (!db) {
         if (error) {
@@ -249,6 +252,8 @@ bool SqliteConnection::query(const QString &sql, int blockSize, const RowBlockHa
             ok = false;
         } else if (cols > 0 && (!block.isEmpty() || !delivered)) {
             onBlock(columns, std::move(block));
+        } else if (cols == 0 && affectedRows && sqlite3_stmt_readonly(stmt) == 0) {
+            *affectedRows = sqlite3_changes64(db);
         }
     }
     sqlite3_finalize(stmt);

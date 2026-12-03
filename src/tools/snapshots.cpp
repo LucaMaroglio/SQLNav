@@ -23,10 +23,15 @@
 #include "ui/localization.h"
 #include "ui/mainwindow/mainwindow.h"
 #include "ui/navigator/navigator.h"
+#include "ui/query/queryview.h"
+#include "ui/query/sqlcompletionmodel.h"
 
 #include <KAboutData>
 #include <KActionCollection>
 #include <KLocalizedString>
+#include <KTextEditor/CodeCompletionModel>
+#include <KTextEditor/Document>
+#include <KTextEditor/View>
 
 #include <QAbstractItemModel>
 #include <QAction>
@@ -35,6 +40,8 @@
 #include <QImage>
 #include <QLinearGradient>
 #include <QPainter>
+#include <QPlainTextEdit>
+#include <QTabBar>
 #include <QTableView>
 #include <QDir>
 #include <QTabWidget>
@@ -94,6 +101,17 @@ Ui::DataView *currentDataView(QWidget *window)
 {
     for (auto *tabs : window->findChildren<QTabWidget *>()) {
         if (auto *view = qobject_cast<Ui::DataView *>(tabs->currentWidget())) {
+            return view;
+        }
+    }
+    return nullptr;
+}
+
+/// Scheda query corrente della finestra.
+Ui::QueryView *currentQueryView(QWidget *window)
+{
+    for (auto *tabs : window->findChildren<QTabWidget *>()) {
+        if (auto *view = qobject_cast<Ui::QueryView *>(tabs->currentWidget())) {
             return view;
         }
     }
@@ -415,6 +433,85 @@ int main(int argc, char *argv[])
     });
     steps->append([window, out] {
         save(window, out, QStringLiteral("29-postgres-senza-chiave"));
+    });
+
+    // --- Fase 4: editor SQL ---------------------------------------------------
+    const auto newQuery = [window] {
+        window->actionCollection()->action(QStringLiteral("new_query"))->trigger();
+    };
+    steps->append([select, newQuery] {
+        select({QStringLiteral("MariaDB 11.4"), QStringLiteral("sqlnav_test")});
+        newQuery();
+    });
+    steps->append([window] {
+        auto *q = currentQueryView(window);
+        q->setText(QStringLiteral("-- Ordini per cliente\n"
+                                  "SELECT c.ragione_sociale, c.citta, COUNT(o.id) AS ordini, SUM(o.totale) AS totale\n"
+                                  "FROM clienti c\n"
+                                  "LEFT JOIN ordini o ON o.cliente_id = c.id\n"
+                                  "GROUP BY c.id\n"
+                                  "ORDER BY totale DESC;\n\n"
+                                  "SELECT stato, COUNT(*) AS n FROM ordini GROUP BY stato;\n\n"
+                                  "UPDATE prodotti SET prezzo = prezzo WHERE id = 1;\n"));
+        q->runAll();
+    });
+    steps->append([window, out] {
+        save(window, out, QStringLiteral("30-query-risultati"));
+    });
+    steps->append([window, out] {
+        auto *q = currentQueryView(window);
+        q->findChild<QPlainTextEdit *>(QStringLiteral("messages"))->parentWidget()->parentWidget()->findChild<QTabBar *>()->setCurrentIndex(0);
+        QApplication::processEvents();
+        save(window, out, QStringLiteral("31-query-messaggi"));
+    });
+    // Completamento dopo "o.": prima si leggono le colonne, poi si apre il popup.
+    steps->append([window] {
+        auto *q = currentQueryView(window);
+        q->setText(QStringLiteral("SELECT o.\nFROM ordini o\nJOIN clienti c ON c.id = o.cliente_id"));
+        q->editor()->setCursorPosition(KTextEditor::Cursor(0, 9));
+        q->completionModel()->completionInvoked(q->editor(), KTextEditor::Range(0, 9, 0, 9), KTextEditor::CodeCompletionModel::UserInvocation);
+    });
+    steps->append([window] {
+        auto *q = currentQueryView(window);
+        q->editor()->setFocus();
+        q->editor()->startCompletion(KTextEditor::Range(0, 9, 0, 9), q->completionModel());
+    });
+    steps->append([window, out] {
+        save(window, out, QStringLiteral("32-query-completamento"));
+        currentQueryView(window)->editor()->abortCompletion();
+    });
+    steps->append([window, out] {
+        auto *q = currentQueryView(window);
+        q->setText(QStringLiteral("select c.citta, count(*) as clienti, sum(o.totale) as totale from clienti c join ordini o on o.cliente_id = c.id "
+                                  "where o.stato in ('spedito', 'consegnato') and o.totale > 10 group by c.citta having count(*) > 1 order by totale desc"));
+        q->formatSql();
+        q->findChild<QTabWidget *>()->setCurrentIndex(1); // cronologia nel pannello laterale
+        QApplication::processEvents();
+        for (auto *tabs : q->findChildren<QTabWidget *>()) {
+            if (tabs->count() == 2 && tabs->tabText(1) == i18n("History")) {
+                tabs->setCurrentIndex(1);
+            }
+        }
+        save(window, out, QStringLiteral("33-query-formattata-cronologia"));
+    });
+    steps->append([select, newQuery] {
+        select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test")});
+        newQuery();
+    });
+    steps->append([window] {
+        auto *q = currentQueryView(window);
+        q->setText(QStringLiteral("SELECT p.nome, c.nome AS categoria, p.prezzo\nFROM anagrafiche.prodotti p\n"
+                                  "JOIN anagrafiche.categorie c ON c.id = p.categoria_id\nWHERE p.prezzo > 10\nORDER BY p.prezzo DESC;"));
+        q->explain();
+    });
+    steps->append([window, out] {
+        save(window, out, QStringLiteral("34-query-explain-postgres"));
+    });
+    steps->append([window] {
+        // Nessuna richiesta di salvataggio alla chiusura.
+        for (auto *q : window->findChildren<Ui::QueryView *>()) {
+            q->document()->setModified(false);
+        }
     });
 
     // Dialogo di connessione con tunnel SSH, una immagine per scheda.

@@ -85,6 +85,11 @@ Session::OpenResult Session::open(const Secrets &secrets, bool acceptUnknownHost
     m_connection = std::move(conn);
     m_params = params;
     m_params.sqliteCreate = false;
+    {
+        std::lock_guard cancelGuard(m_cancelMutex);
+        m_dedicatedParams = m_params;
+        m_dedicatedAllowed = true;
+    }
     result.ok = true;
     return result;
 }
@@ -97,6 +102,16 @@ void Session::close()
 
 void Session::closeAll()
 {
+    std::map<QString, std::shared_ptr<Dedicated>> dedicated;
+    {
+        std::lock_guard guard(m_cancelMutex);
+        dedicated.swap(m_dedicated);
+        m_dedicatedAllowed = false;
+        m_dedicatedParams = ConnectParams();
+    }
+    for (auto &[key, d] : dedicated) {
+        closeDedicated(d);
+    }
     {
         std::lock_guard guard(m_cancelMutex);
         for (auto &[name, conn] : m_extra) {
@@ -170,6 +185,127 @@ void Session::cancel()
     for (auto &[name, conn] : m_extra) {
         conn->cancel();
     }
+}
+
+void Session::closeDedicated(const std::shared_ptr<Dedicated> &d)
+{
+    {
+        std::lock_guard guard(m_cancelMutex);
+        if (d->running) {
+            d->running->cancel();
+        }
+    }
+    std::lock_guard lock(d->mutex);
+    {
+        std::lock_guard guard(m_cancelMutex);
+        d->running = nullptr;
+        d->database.clear();
+    }
+    d->closed = true;
+    if (d->connection) {
+        d->connection->close();
+        d->connection.reset();
+    }
+}
+
+Session::DedicatedHandle Session::dedicated(const QString &key, const QString &database, DbError *error)
+{
+    DedicatedHandle handle;
+    std::shared_ptr<Dedicated> d;
+    ConnectParams params;
+    {
+        std::lock_guard guard(m_cancelMutex);
+        if (!m_dedicatedAllowed) {
+            if (error) {
+                error->message = QStringLiteral("not connected");
+            }
+            return handle;
+        }
+        auto &slot = m_dedicated[key];
+        if (!slot) {
+            slot = std::make_shared<Dedicated>();
+        }
+        d = slot;
+        params = m_dedicatedParams;
+    }
+    handle.lock = std::unique_lock(d->mutex);
+    handle.keepAlive = d;
+    if (d->closed) {
+        if (error) {
+            error->message = QStringLiteral("not connected");
+        }
+        return handle;
+    }
+    QString current;
+    {
+        // Durante (ri)apertura e cambio database cancel() non ha bersaglio.
+        std::lock_guard guard(m_cancelMutex);
+        current = d->database;
+        d->running = nullptr;
+    }
+    const bool isOpen = d->connection && d->connection->isOpen();
+    const Engine engine = m_profile.engine;
+    // PostgreSQL non cambia database su una connessione aperta: si riapre.
+    if (isOpen && engine == Engine::PostgreSQL && !database.isEmpty() && database != current) {
+        d->connection->close();
+        d->connection.reset();
+    }
+    if (!d->connection || !d->connection->isOpen()) {
+        if (engine != Engine::SQLite && !database.isEmpty()) {
+            params.database = database;
+        }
+        auto conn = createConnection(engine);
+        if (!conn->open(params, error)) {
+            d->connection.reset();
+            return handle;
+        }
+        d->connection = std::move(conn);
+        current = engine == Engine::SQLite ? QString() : params.database;
+    } else if (isMySqlFamily(engine) && !database.isEmpty() && database != current) {
+        QueryResult ignored;
+        if (!d->connection->execute(QStringLiteral("USE ") + d->connection->quoteIdentifier(database), &ignored, error)) {
+            return handle;
+        }
+        current = database;
+    }
+    {
+        std::lock_guard guard(m_cancelMutex);
+        d->running = d->connection.get();
+        d->database = current;
+    }
+    handle.connection = d->connection.get();
+    return handle;
+}
+
+void Session::cancelDedicated(const QString &key)
+{
+    std::lock_guard guard(m_cancelMutex);
+    auto it = m_dedicated.find(key);
+    if (it != m_dedicated.end() && it->second->running) {
+        it->second->running->cancel();
+    }
+}
+
+void Session::releaseDedicated(const QString &key)
+{
+    std::shared_ptr<Dedicated> d;
+    {
+        std::lock_guard guard(m_cancelMutex);
+        auto it = m_dedicated.find(key);
+        if (it == m_dedicated.end()) {
+            return;
+        }
+        d = it->second;
+        m_dedicated.erase(it);
+    }
+    closeDedicated(d);
+}
+
+QString Session::dedicatedDatabase(const QString &key)
+{
+    std::lock_guard guard(m_cancelMutex);
+    auto it = m_dedicated.find(key);
+    return it != m_dedicated.end() ? it->second->database : QString();
 }
 
 } // namespace SQLNav::Core

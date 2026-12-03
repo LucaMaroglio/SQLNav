@@ -6,6 +6,7 @@
 #include "ui/connection/connectionmanager.h"
 #include "ui/data/filterpanel.h"
 #include "ui/data/formview.h"
+#include "ui/data/gridcopy.h"
 #include "ui/data/tabledatamodel.h"
 #include "ui/data/valueeditor.h"
 #include "ui/highlight.h"
@@ -27,9 +28,6 @@
 #include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QHeaderView>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -70,22 +68,6 @@ KConfigGroup recordsConfig()
 bool isNullValue(const QVariant &v)
 {
     return !v.isValid() || v.isNull();
-}
-
-/// Valore come testo per TSV: NULL vuoto, binari in esadecimale, tab e a capo come spazi.
-QString tsvValue(const QVariant &v)
-{
-    if (isNullValue(v)) {
-        return {};
-    }
-    if (v.typeId() == QMetaType::QByteArray) {
-        return QStringLiteral("0x") + QString::fromLatin1(v.toByteArray().toHex());
-    }
-    QString s = v.toString();
-    s.replace(QLatin1Char('\t'), QLatin1Char(' '));
-    s.replace(QLatin1String("\r\n"), QStringLiteral(" "));
-    s.replace(QLatin1Char('\n'), QLatin1Char(' '));
-    return s;
 }
 
 QToolButton *barButton(QAction *action)
@@ -1286,50 +1268,12 @@ void DataView::copyAs(int format)
     }
     case CopyTsvData:
     case CopyTsvNames:
-    case CopyTsvBoth: {
-        QStringList lines;
-        if (format != CopyTsvData) {
-            QStringList names;
-            for (int c : std::as_const(columns)) {
-                names.append(cols.at(c).name);
-            }
-            lines.append(names.join(QLatin1Char('\t')));
-        }
-        if (format != CopyTsvNames) {
-            for (int row : std::as_const(rows)) {
-                QStringList values;
-                for (int c : std::as_const(columns)) {
-                    values.append(tsvValue(m_model->value(row, c)));
-                }
-                lines.append(values.join(QLatin1Char('\t')));
-            }
-        }
-        out = lines.join(QLatin1Char('\n'));
+    case CopyTsvBoth:
+        out = gridToTsv(m_model, rows, columns, format != CopyTsvData, format != CopyTsvNames);
         break;
-    }
-    case CopyJson: {
-        QJsonArray array;
-        for (int row : std::as_const(rows)) {
-            QJsonObject obj;
-            for (int c : std::as_const(columns)) {
-                const QVariant v = m_model->value(row, c);
-                if (isNullValue(v)) {
-                    obj.insert(cols.at(c).name, QJsonValue::Null);
-                } else if (v.typeId() == QMetaType::QByteArray) {
-                    obj.insert(cols.at(c).name, QString::fromLatin1(v.toByteArray().toBase64()));
-                } else if (cols.at(c).numeric) {
-                    bool ok = false;
-                    const double d = v.toString().toDouble(&ok);
-                    obj.insert(cols.at(c).name, ok ? QJsonValue(d) : QJsonValue(v.toString()));
-                } else {
-                    obj.insert(cols.at(c).name, v.toString());
-                }
-            }
-            array.append(obj);
-        }
-        out = QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Indented)).trimmed();
+    case CopyJson:
+        out = gridToJson(m_model, rows, columns);
         break;
-    }
     }
     QApplication::clipboard()->setText(out);
 }

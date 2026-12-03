@@ -91,7 +91,9 @@ public:
     /// Esegue una singola istruzione e ne consegna le righe a blocchi di
     /// blockSize righe, senza tenere in memoria l'intero risultato. Se il
     /// chiamante interrompe la lettura, restituisce comunque true.
-    virtual bool query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error) = 0;
+    /// affectedRows (facoltativo): righe interessate dalle istruzioni senza
+    /// risultato (INSERT, UPDATE…), -1 se non applicabile.
+    virtual bool query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error, qint64 *affectedRows = nullptr) = 0;
 
     /// Regole SQL del motore (con le impostazioni correnti della sessione).
     virtual SqlDialect dialect() const

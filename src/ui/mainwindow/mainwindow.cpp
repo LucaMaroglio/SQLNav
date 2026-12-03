@@ -11,6 +11,7 @@
 #include "ui/info/infopane.h"
 #include "ui/navigator/navigator.h"
 #include "ui/objects/objectlist.h"
+#include "ui/query/queryview.h"
 
 #include <KActionCollection>
 #include <KActionMenu>
@@ -139,6 +140,14 @@ ConnectionManager *MainWindow::connectionManager() const
 
 bool MainWindow::queryClose()
 {
+    for (QueryView *view : queryViews()) {
+        if (view->isModified()) {
+            m_tabs->setCurrentWidget(view);
+            if (!view->confirmClose()) {
+                return false;
+            }
+        }
+    }
     for (DataView *view : dataViews()) {
         if (view->hasChanges()) {
             m_tabs->setCurrentWidget(view);
@@ -204,7 +213,7 @@ void MainWindow::setupActions()
         newConnection->addAction(a);
     }
 
-    QAction *newQuery = ac->addAction(QStringLiteral("new_query"), this, &MainWindow::notImplemented);
+    QAction *newQuery = ac->addAction(QStringLiteral("new_query"), this, &MainWindow::newQuery);
     newQuery->setText(i18n("New Query"));
     newQuery->setIcon(icon(QStringLiteral("sqlnav-new-query")));
     KActionCollection::setDefaultShortcut(newQuery, QKeySequence(Qt::CTRL | Qt::Key_Y));
@@ -404,11 +413,23 @@ void MainWindow::deleteConnection()
         != KMessageBox::Continue) {
         return;
     }
-    // Le schede dati della connessione si chiudono (modifiche non applicate comprese).
-    for (DataView *view : dataViews()) {
-        if (view->connectionId() == id) {
-            m_tabs->removeTab(m_tabs->indexOf(view));
-            view->deleteLater();
+    // Le query modificate chiedono prima se salvare.
+    for (QueryView *view : queryViews()) {
+        if (view->connectionId() == id && view->isModified()) {
+            m_tabs->setCurrentWidget(view);
+            if (!view->confirmClose()) {
+                return;
+            }
+        }
+    }
+    // Le schede della connessione si chiudono (modifiche non applicate comprese).
+    for (int i = m_tabs->count() - 1; i >= 0; --i) {
+        QWidget *w = m_tabs->widget(i);
+        auto *data = qobject_cast<DataView *>(w);
+        auto *query = qobject_cast<QueryView *>(w);
+        if ((data && data->connectionId() == id) || (query && query->connectionId() == id)) {
+            m_tabs->removeTab(i);
+            w->deleteLater();
         }
     }
     QString error;
@@ -491,14 +512,99 @@ void MainWindow::openData(const QUuid &id, const ObjectRef &object)
     view->reload();
 }
 
+void MainWindow::newQuery()
+{
+    QUuid id = m_navigator->currentConnection();
+    QString database = m_navigator->currentDatabase();
+    if (id.isNull()) {
+        // Nessuna selezione: la connessione della scheda corrente o la prima aperta.
+        if (DataView *view = currentDataView()) {
+            id = view->connectionId();
+            database = view->object().database;
+        } else if (QueryView *view = currentQueryView()) {
+            id = view->connectionId();
+            database = view->database();
+        } else {
+            for (const auto &p : m_manager->store()->profiles()) {
+                if (m_manager->isOpen(p.id)) {
+                    id = p.id;
+                    break;
+                }
+            }
+        }
+    }
+    if (id.isNull()) {
+        statusBar()->showMessage(i18n("Select a connection first."), 4000);
+        return;
+    }
+    if (database.isEmpty()) {
+        if (const ConnectionProfile *p = m_manager->store()->find(id)) {
+            database = p->initialDatabase;
+        }
+        if (m_manager->engine(id) == Engine::SQLite) {
+            database = QStringLiteral("main");
+        }
+    }
+    if (m_manager->info(id).state == ConnectionManager::State::Closed) {
+        m_manager->open(id, this);
+    }
+    openQuery(id, database);
+}
+
+QueryView *MainWindow::openQuery(const QUuid &id, const QString &database)
+{
+    auto *view = new QueryView(m_manager, id, database, m_tabs);
+    const int index = m_tabs->addTab(view, icon(QStringLiteral("sqlnav-query")), view->title());
+    m_tabs->setTabToolTip(index, view->title());
+    connect(view, &QueryView::titleChanged, this, [this, view] {
+        const int i = m_tabs->indexOf(view);
+        if (i >= 0) {
+            m_tabs->setTabText(i, view->title());
+            m_tabs->setTabToolTip(i, view->title());
+        }
+    });
+    connect(view, &QueryView::statusChanged, this, [this, view] {
+        if (m_tabs->currentWidget() == view) {
+            updateStatusBar();
+        }
+    });
+    m_tabs->setCurrentIndex(index);
+    view->setFocus();
+    return view;
+}
+
 void MainWindow::closeTab(int index)
 {
-    auto *view = qobject_cast<DataView *>(m_tabs->widget(index));
-    if (!view || !view->confirmDiscard()) {
+    QWidget *w = m_tabs->widget(index);
+    if (auto *view = qobject_cast<DataView *>(w)) {
+        if (!view->confirmDiscard()) {
+            return;
+        }
+    } else if (auto *query = qobject_cast<QueryView *>(w)) {
+        if (!query->confirmClose()) {
+            return;
+        }
+    } else {
         return;
     }
     m_tabs->removeTab(index);
-    view->deleteLater();
+    w->deleteLater();
+}
+
+QueryView *MainWindow::currentQueryView() const
+{
+    return qobject_cast<QueryView *>(m_tabs->currentWidget());
+}
+
+QList<QueryView *> MainWindow::queryViews() const
+{
+    QList<QueryView *> views;
+    for (int i = 0; i < m_tabs->count(); ++i) {
+        if (auto *view = qobject_cast<QueryView *>(m_tabs->widget(i))) {
+            views.append(view);
+        }
+    }
+    return views;
 }
 
 DataView *MainWindow::currentDataView() const
@@ -771,6 +877,10 @@ void MainWindow::updateStatusBar()
         m_statusLabel->setText(view->statusText());
         return;
     }
+    if (QueryView *view = currentQueryView(); view && !view->statusText().isEmpty()) {
+        m_statusLabel->setText(view->statusText());
+        return;
+    }
     const auto &profiles = m_manager->store()->profiles();
     int open = 0;
     QStringList opening;
@@ -809,6 +919,8 @@ void MainWindow::showNavigatorMenu(const QPoint &globalPos)
                            });
             menu.addSeparator();
         }
+        menu.addAction(ac->action(QStringLiteral("new_query")));
+        menu.addSeparator();
         menu.addAction(ac->action(QStringLiteral("refresh_connection")));
         menu.exec(globalPos);
         return;
@@ -822,6 +934,7 @@ void MainWindow::showNavigatorMenu(const QPoint &globalPos)
             menu.addAction(ac->action(QString::fromLatin1(name)));
         }
         menu.addSeparator();
+        menu.addAction(ac->action(QStringLiteral("new_query")));
         menu.addAction(ac->action(QStringLiteral("refresh_connection")));
         menu.addSeparator();
     }

@@ -460,6 +460,84 @@ private Q_SLOTS:
         QVERIFY2(r.ok, qPrintable(r.error.message));
         QCOMPARE(scalar(m_conn, QStringLiteral("SELECT group_concat(a, '') FROM senza_pk")).toString(), QStringLiteral("xzy"));
     }
+
+    // --- Editor SQL: righe interessate e connessioni dedicate -----------------
+
+    void affectedRows_data()
+    {
+        allEngines();
+    }
+    void affectedRows()
+    {
+        QFETCH(Engine, engine);
+        OPEN_OR_SKIP(engine);
+        const QString table = TableQuery::tableName(m_conn->dialect(), tableRef(engine));
+        qint64 affected = 0;
+        DbError e;
+        int calls = 0;
+        const auto count = [&](const QList<ColumnMeta> &, QList<QVariantList> &&) {
+            ++calls;
+            return true;
+        };
+        QVERIFY2(m_conn->query(QStringLiteral("UPDATE %1 SET valore = 9 WHERE id <= 5").arg(table), 100, count, &e, &affected), qPrintable(e.message));
+        QCOMPARE(affected, qint64(5));
+        QCOMPARE(calls, 0);
+        QVERIFY(m_conn->query(QStringLiteral("SELECT id FROM %1 WHERE id = 1").arg(table), 100, count, &e, &affected));
+        QCOMPARE(affected, qint64(-1));
+        QCOMPARE(calls, 1);
+        dropTable(engine);
+    }
+
+    void dedicatedConnections_data()
+    {
+        allEngines();
+    }
+    void dedicatedConnections()
+    {
+        QFETCH(Engine, engine);
+        if (engine != Engine::SQLite) {
+            SKIP_WITHOUT_TEST_DB();
+        }
+        connect(engine);
+        QVERIFY(m_conn);
+        DbError e;
+        // Database del navigatore e database alternativo visibile all'utente di prova.
+        const QString mainDb = engine == Engine::SQLite ? QString() : QStringLiteral("sqlnav_test");
+        const QString otherDb = isMySqlFamily(engine) ? QStringLiteral("information_schema") : engine == Engine::PostgreSQL ? QStringLiteral("postgres") : QString();
+        const QString currentDbSql = isMySqlFamily(engine) ? QStringLiteral("SELECT DATABASE()")
+            : engine == Engine::PostgreSQL                 ? QStringLiteral("SELECT current_database()")
+                                                           : QStringLiteral("SELECT 'main'");
+        {
+            auto h = m_session->dedicated(QStringLiteral("a"), mainDb, &e);
+            QVERIFY2(h.connection, qPrintable(e.message));
+            QVERIFY(h.connection != m_conn);
+            if (!mainDb.isEmpty()) {
+                QCOMPARE(scalar(h.connection, currentDbSql).toString(), mainDb);
+            }
+            // Le tabelle temporanee sono per connessione: invisibili alla principale.
+            QVERIFY2(h.connection->execute(QStringLiteral("CREATE TEMPORARY TABLE sqlnav_tmp_q (x INT)"), nullptr, &e), qPrintable(e.message));
+        }
+        DbError ignored;
+        QVERIFY(!m_conn->execute(QStringLiteral("SELECT * FROM sqlnav_tmp_q"), nullptr, &ignored));
+        if (!otherDb.isEmpty()) {
+            auto h = m_session->dedicated(QStringLiteral("a"), otherDb, &e);
+            QVERIFY2(h.connection, qPrintable(e.message));
+            QCOMPARE(scalar(h.connection, currentDbSql).toString(), otherDb);
+            QCOMPARE(m_session->dedicatedDatabase(QStringLiteral("a")), otherDb);
+        }
+        // Una seconda chiave è una connessione distinta; release la chiude.
+        {
+            auto h = m_session->dedicated(QStringLiteral("b"), mainDb, &e);
+            QVERIFY(h.connection);
+        }
+        m_session->releaseDedicated(QStringLiteral("b"));
+        QVERIFY(m_session->dedicatedDatabase(QStringLiteral("b")).isEmpty());
+        // Chiusa la sessione, le connessioni dedicate non si riaprono.
+        m_session->close();
+        auto h = m_session->dedicated(QStringLiteral("a"), mainDb, &e);
+        QVERIFY(!h.connection);
+        QVERIFY(!e.isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(TableDataTest)

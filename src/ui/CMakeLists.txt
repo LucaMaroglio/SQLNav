@@ -13,6 +13,8 @@ add_library(sqlnav_ui STATIC
     data/filterpanel.h
     data/formview.cpp
     data/formview.h
+    data/gridcopy.cpp
+    data/gridcopy.h
     data/tabledatamodel.cpp
     data/tabledatamodel.h
     data/valueeditor.cpp
@@ -26,6 +28,10 @@ add_library(sqlnav_ui STATIC
     navigator/navigator.cpp
     navigator/navigator.h
     objects/objectlist.cpp
+    query/queryview.cpp
+    query/queryview.h
+    query/sqlcompletionmodel.cpp
+    query/sqlcompletionmodel.h
     objects/objectlist.h
     info/infopane.cpp
     info/infopane.h
@@ -62,6 +68,7 @@ target_link_libraries(sqlnav_ui
         KF6::CoreAddons
         KF6::IconThemes
         KF6::SyntaxHighlighting
+        KF6::TextEditor
 )
 
 # Usato da initLocalization() per trovare i cataloghi .mo nella cartella di build.

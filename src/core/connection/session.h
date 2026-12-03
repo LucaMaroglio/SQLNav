@@ -57,7 +57,32 @@ public:
     Connection *connectionFor(const QString &database, DbError *error);
 
     /// Annulla l'istruzione in corso (thread-safe, non prende il lock).
+    /// Non tocca le connessioni dedicate.
     void cancel();
+
+    // --- Connessioni dedicate (schede query) -------------------------------
+    //
+    // Ogni scheda query ha una connessione propria, aperta al primo uso con
+    // gli stessi parametri e lo stesso tunnel: USE, search_path, variabili e
+    // transazioni restano isolati e la scheda non blocca il navigatore.
+
+    /// Accesso esclusivo a una connessione dedicata; il lock dura quanto l'oggetto.
+    struct DedicatedHandle {
+        std::shared_ptr<void> keepAlive; // distrutto dopo il lock
+        std::unique_lock<std::mutex> lock;
+        Connection *connection = nullptr;
+    };
+    /// Apre (se serve) la connessione `key` e la porta sul database indicato
+    /// (MySQL: USE; PostgreSQL: riapertura sul database; SQLite: ignorato).
+    /// Bloccante: da un thread di lavoro. connection è nullptr in caso di errore.
+    DedicatedHandle dedicated(const QString &key, const QString &database, DbError *error);
+    /// Annulla l'istruzione in corso sulla connessione `key`. Thread-safe.
+    void cancelDedicated(const QString &key);
+    /// Chiude la connessione `key` (attende la fine dell'istruzione in corso,
+    /// dopo averla annullata). Bloccante.
+    void releaseDedicated(const QString &key);
+    /// Database corrente della connessione dedicata (vuoto se non aperta).
+    QString dedicatedDatabase(const QString &key);
 
     /// Parametri effettivi a partire dal profilo (host/porta sostituiti dal tunnel se attivo).
     static ConnectParams makeParams(const ConnectionProfile &profile, const Secrets &secrets, int tunnelPort = 0);
@@ -75,6 +100,19 @@ private:
     // perché cancel() non prende m_mutex.
     std::mutex m_cancelMutex;
     std::map<QString, std::unique_ptr<Connection>> m_extra;
+
+    struct Dedicated {
+        std::mutex mutex;
+        std::unique_ptr<Connection> connection; // protetta da mutex
+        Connection *running = nullptr; // per cancel(), protetta da m_cancelMutex
+        QString database; // protetta da m_cancelMutex
+        bool closed = false; // sessione chiusa: non riaprire
+    };
+    // Protetti da m_cancelMutex.
+    std::map<QString, std::shared_ptr<Dedicated>> m_dedicated;
+    ConnectParams m_dedicatedParams;
+    bool m_dedicatedAllowed = false;
+    void closeDedicated(const std::shared_ptr<Dedicated> &d);
 };
 
 } // namespace SQLNav::Core

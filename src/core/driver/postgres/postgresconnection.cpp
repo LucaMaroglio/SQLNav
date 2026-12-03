@@ -229,8 +229,11 @@ bool PostgresConnection::execute(const QString &sql, QueryResult *result, DbErro
     return true;
 }
 
-bool PostgresConnection::query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error)
+bool PostgresConnection::query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error, qint64 *affectedRows)
 {
+    if (affectedRows) {
+        *affectedRows = -1;
+    }
     if (!m_conn) {
         if (error) {
             error->message = QStringLiteral("not connected");
@@ -288,7 +291,12 @@ bool PostgresConnection::query(const QString &sql, int blockSize, const RowBlock
                     cancelled = true;
                 }
             }
-        } else if (status != PGRES_COMMAND_OK && status != PGRES_EMPTY_QUERY) {
+        } else if (status == PGRES_COMMAND_OK) {
+            const char *tuples = PQcmdTuples(res);
+            if (affectedRows && tuples && *tuples) {
+                *affectedRows = QByteArray(tuples).toLongLong();
+            }
+        } else if (status != PGRES_EMPTY_QUERY) {
             fillFromResult(res, m_conn, error);
             ok = false;
             more = false;

@@ -3,6 +3,7 @@ ecm_add_tests(
     core/catalogtest.cpp
     core/connectionprofiletest.cpp
     core/drivertest.cpp
+    core/sqlscripttest.cpp
     core/sshtunneltest.cpp
     core/tabledatatest.cpp
     LINK_LIBRARIES sqlnav_core Qt6::Test
@@ -28,3 +29,10 @@ ecm_add_tests(
     LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::ConfigCore KF6::WidgetsAddons
 )
 set_tests_properties(datagridtest PROPERTIES TIMEOUT 60)
+
+# Scheda Query (editor SQL) su un file SQLite temporaneo.
+ecm_add_tests(
+    ui/queryviewtest.cpp
+    LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::ConfigCore KF6::I18n KF6::TextEditor KF6::XmlGui
+)
+set_tests_properties(queryviewtest PROPERTIES TIMEOUT 120)
