@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=SQLNav
+GenericName=Database Client
+GenericName[it]=Client per database
+Comment=Manage MySQL, MariaDB, PostgreSQL and SQLite databases
+Comment[it]=Gestisci database MySQL, MariaDB, PostgreSQL e SQLite
+Exec=sqlnav %U
+Icon=server-database
+Terminal=false
+Categories=Qt;KDE;Development;Database;
+Keywords=sql;database;mysql;mariadb;postgresql;sqlite;dump;

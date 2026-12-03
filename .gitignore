@@ -1,0 +1,49 @@
+# Build
+/build*/
+/out/
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+cmake_install.cmake
+compile_commands.json
+install_manifest.txt
+Testing/
+_deps/
+.cache/
+.ninja_deps
+.ninja_log
+build.ninja
+
+# Artefatti C++
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.moc
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+*_autogen/
+
+# IDE ed editor
+.vscode/
+.idea/
+*.user
+*.kdev4
+.kdev4/
+*~
+*.swp
+.*.kate-swp
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Flatpak
+.flatpak-builder/
+repo/
+
+# Dati locali dei container di test
+dev/.env
+dev/data/
