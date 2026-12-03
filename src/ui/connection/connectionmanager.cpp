@@ -259,6 +259,7 @@ void ConnectionManager::close(const QUuid &id)
     if (auto session = m_sessions.take(id)) {
         session->close();
     }
+    clearCatalog(id);
     Info &info = m_info[id];
     info.databases.clear();
     info.serverVersion.clear();
@@ -282,6 +283,7 @@ void ConnectionManager::refresh(const QUuid &id)
         return;
     }
     const ConnectionProfile copy = *profile;
+    clearCatalog(id);
     auto *watcher = new QFutureWatcher<QStringList>(this);
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, id, copy]() {
         const QStringList dbs = watcher->result();
@@ -330,6 +332,210 @@ bool ConnectionManager::saveProfile(const ConnectionProfile &profile, const Secr
         m_secrets->remove(secretKeySsh(profile.id), report);
     }
     return true;
+}
+
+// --- Catalogo ----------------------------------------------------------------
+
+QString ConnectionManager::catalogKey(const QUuid &id, const QString &database, const QString &schema, bool schemaList)
+{
+    return id.toString(QUuid::WithoutBraces) + QLatin1Char('\x1f') + database + QLatin1Char('\x1f') + (schemaList ? QStringLiteral("\x1e") : schema);
+}
+
+void ConnectionManager::clearCatalog(const QUuid &id)
+{
+    ++m_generation[id];
+    const QString prefix = id.toString(QUuid::WithoutBraces) + QLatin1Char('\x1f');
+    for (auto it = m_catalog.begin(); it != m_catalog.end();) {
+        it = it.key().startsWith(prefix) ? m_catalog.erase(it) : std::next(it);
+    }
+}
+
+bool ConnectionManager::hasSchemas(const QUuid &id) const
+{
+    const ConnectionProfile *p = m_store->find(id);
+    return p && Catalog::create(p->engine)->hasSchemas();
+}
+
+QList<ObjectKind> ConnectionManager::objectKinds(const QUuid &id) const
+{
+    const ConnectionProfile *p = m_store->find(id);
+    return p ? Catalog::create(p->engine)->kinds() : QList<ObjectKind>();
+}
+
+ConnectionManager::LoadState ConnectionManager::objectsState(const QUuid &id, const QString &database, const QString &schema) const
+{
+    return m_catalog.value(catalogKey(id, database, schema, false)).state;
+}
+
+ConnectionManager::LoadState ConnectionManager::schemasState(const QUuid &id, const QString &database) const
+{
+    return m_catalog.value(catalogKey(id, database, QString(), true)).state;
+}
+
+QList<ObjectInfo> ConnectionManager::objects(const QUuid &id, const QString &database, const QString &schema) const
+{
+    return m_catalog.value(catalogKey(id, database, schema, false)).objects;
+}
+
+QStringList ConnectionManager::schemas(const QUuid &id, const QString &database) const
+{
+    return m_catalog.value(catalogKey(id, database, QString(), true)).schemas;
+}
+
+QString ConnectionManager::catalogError(const QUuid &id, const QString &database, const QString &schema) const
+{
+    const bool schemaList = hasSchemas(id) && schema.isEmpty();
+    return m_catalog.value(catalogKey(id, database, schema, schemaList)).error;
+}
+
+void ConnectionManager::loadObjects(const QUuid &id, const QString &database, const QString &schema, bool force)
+{
+    auto session = m_sessions.value(id);
+    if (!session || !isOpen(id)) {
+        return;
+    }
+    const QString key = catalogKey(id, database, schema, false);
+    CatalogEntry &entry = m_catalog[key];
+    if (entry.state == LoadState::Loading || (!force && entry.state == LoadState::Loaded)) {
+        return;
+    }
+    entry.state = LoadState::Loading;
+    entry.error.clear();
+    Q_EMIT objectsChanged(id, database, schema);
+
+    struct Result {
+        QList<ObjectInfo> objects;
+        DbError error;
+    };
+    const quint64 generation = m_generation.value(id);
+    const Engine engine = session->profile().engine;
+    auto *watcher = new QFutureWatcher<Result>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, id, database, schema, key, generation]() {
+        const Result r = watcher->result();
+        watcher->deleteLater();
+        if (m_generation.value(id) != generation) {
+            return; // connessione chiusa o aggiornata nel frattempo
+        }
+        CatalogEntry &e = m_catalog[key];
+        e.state = r.error.isEmpty() ? LoadState::Loaded : LoadState::Failed;
+        e.error = r.error.message;
+        e.objects = r.objects;
+        Q_EMIT objectsChanged(id, database, schema);
+    });
+    watcher->setFuture(QtConcurrent::run([session, engine, database, schema]() {
+        Result r;
+        auto lock = session->lock();
+        Connection *c = session->connectionFor(database, &r.error);
+        if (c) {
+            r.objects = Catalog::create(engine)->objects(c, database, schema, &r.error);
+        } else if (r.error.isEmpty()) {
+            r.error.message = i18n("The connection is closed.");
+        }
+        return r;
+    }));
+}
+
+void ConnectionManager::loadSchemas(const QUuid &id, const QString &database, bool force)
+{
+    auto session = m_sessions.value(id);
+    if (!session || !isOpen(id)) {
+        return;
+    }
+    const QString key = catalogKey(id, database, QString(), true);
+    CatalogEntry &entry = m_catalog[key];
+    if (entry.state == LoadState::Loading || (!force && entry.state == LoadState::Loaded)) {
+        return;
+    }
+    entry.state = LoadState::Loading;
+    entry.error.clear();
+    Q_EMIT schemasChanged(id, database);
+
+    struct Result {
+        QStringList schemas;
+        DbError error;
+    };
+    const quint64 generation = m_generation.value(id);
+    const Engine engine = session->profile().engine;
+    auto *watcher = new QFutureWatcher<Result>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, id, database, key, generation]() {
+        const Result r = watcher->result();
+        watcher->deleteLater();
+        if (m_generation.value(id) != generation) {
+            return;
+        }
+        CatalogEntry &e = m_catalog[key];
+        e.state = r.error.isEmpty() ? LoadState::Loaded : LoadState::Failed;
+        e.error = r.error.message;
+        e.schemas = r.schemas;
+        Q_EMIT schemasChanged(id, database);
+    });
+    watcher->setFuture(QtConcurrent::run([session, engine, database]() {
+        Result r;
+        auto lock = session->lock();
+        Connection *c = session->connectionFor(database, &r.error);
+        if (c) {
+            r.schemas = Catalog::create(engine)->schemas(c, &r.error);
+        } else if (r.error.isEmpty()) {
+            r.error.message = i18n("The connection is closed.");
+        }
+        return r;
+    }));
+}
+
+void ConnectionManager::refreshDatabase(const QUuid &id, const QString &database)
+{
+    const QString prefix = id.toString(QUuid::WithoutBraces) + QLatin1Char('\x1f') + database + QLatin1Char('\x1f');
+    QStringList objectSchemas;
+    bool schemaList = false;
+    for (auto it = m_catalog.cbegin(); it != m_catalog.cend(); ++it) {
+        if (!it.key().startsWith(prefix) || it->state == LoadState::Loading) {
+            continue;
+        }
+        const QString rest = it.key().mid(prefix.size());
+        if (rest == QStringLiteral("\x1e")) {
+            schemaList = true;
+        } else {
+            objectSchemas.append(rest);
+        }
+    }
+    if (schemaList) {
+        loadSchemas(id, database, true);
+    }
+    for (const QString &schema : std::as_const(objectSchemas)) {
+        loadObjects(id, database, schema, true);
+    }
+}
+
+void ConnectionManager::fetchDdl(const QUuid &id, const ObjectRef &object, QObject *context, std::function<void(const QString &, const QString &)> done)
+{
+    auto session = m_sessions.value(id);
+    if (!session || !isOpen(id)) {
+        done(QString(), i18n("The connection is closed."));
+        return;
+    }
+    using Result = std::pair<QString, QString>;
+    const Engine engine = session->profile().engine;
+    auto *watcher = new QFutureWatcher<Result>(this);
+    QPointer<QObject> guard(context);
+    connect(watcher, &QFutureWatcherBase::finished, this, [watcher, guard, done]() {
+        const Result r = watcher->result();
+        watcher->deleteLater();
+        if (guard) {
+            done(r.first, r.second);
+        }
+    });
+    watcher->setFuture(QtConcurrent::run([session, engine, object]() {
+        DbError error;
+        auto lock = session->lock();
+        Connection *c = session->connectionFor(object.database, &error);
+        QString ddl;
+        if (c) {
+            ddl = Catalog::create(engine)->ddl(c, object, &error);
+        } else if (error.isEmpty()) {
+            error.message = i18n("The connection is closed.");
+        }
+        return Result{ddl, error.message};
+    }));
 }
 
 } // namespace SQLNav::Ui

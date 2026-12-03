@@ -1,4 +1,6 @@
 add_library(sqlnav_ui STATIC
+    catalog/catalogui.cpp
+    catalog/catalogui.h
     connection/connectiondialog.cpp
     connection/connectiondialog.h
     connection/connectionmanager.cpp
@@ -7,8 +9,14 @@ add_library(sqlnav_ui STATIC
     connection/connectionui.h
     icons.cpp
     icons.h
+    localization.cpp
+    localization.h
     navigator/navigator.cpp
     navigator/navigator.h
+    objects/objectlist.cpp
+    objects/objectlist.h
+    info/infopane.cpp
+    info/infopane.h
     mainwindow/mainwindow.cpp
     mainwindow/mainwindow.h
 )
@@ -41,4 +49,9 @@ target_link_libraries(sqlnav_ui
         KF6::ConfigCore
         KF6::CoreAddons
         KF6::IconThemes
+        KF6::SyntaxHighlighting
 )
+
+# Usato da initLocalization() per trovare i cataloghi .mo nella cartella di build.
+set_source_files_properties(localization.cpp PROPERTIES COMPILE_DEFINITIONS SQLNAV_BUILD_DIR="${CMAKE_BINARY_DIR}")
+target_compile_definitions(sqlnav_ui PRIVATE TRANSLATION_DOMAIN="sqlnav")

@@ -79,6 +79,11 @@ public:
 
     /// Annulla l'istruzione in corso. Thread-safe.
     virtual void cancel() = 0;
+
+    /// Identificatore quotato per il dialetto (`nome`, "nome").
+    virtual QString quoteIdentifier(const QString &name) const = 0;
+    /// Letterale stringa quotato per il dialetto, con l'escape corretto per la connessione.
+    virtual QString quoteLiteral(const QString &value) const = 0;
 };
 
 std::unique_ptr<Connection> createConnection(Engine engine);

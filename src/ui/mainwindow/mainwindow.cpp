@@ -7,7 +7,9 @@
 #include "ui/connection/connectionmanager.h"
 #include "ui/connection/connectionui.h"
 #include "ui/icons.h"
+#include "ui/info/infopane.h"
 #include "ui/navigator/navigator.h"
+#include "ui/objects/objectlist.h"
 
 #include <KActionCollection>
 #include <KActionMenu>
@@ -39,19 +41,31 @@ using namespace SQLNav::Core;
 
 namespace
 {
-QLabel *placeholderLabel(const QString &text, QWidget *parent)
-{
-    auto *label = new QLabel(text, parent);
-    label->setAlignment(Qt::AlignCenter);
-    label->setWordWrap(true);
-    label->setEnabled(false); // testo in grigio
-    return label;
-}
-
 QString row(const QString &label, const QString &value)
 {
-    return QStringLiteral("<tr><td style='padding-right:8px; color:palette(placeholder-text)'>%1</td><td>%2</td></tr>").arg(label.toHtmlEscaped(), value.toHtmlEscaped());
+    // Spazio a larghezza zero dopo "_" e "," per permettere l'a capo nei valori lunghi.
+    QString v = value.toHtmlEscaped();
+    v.replace(QLatin1Char('_'), QStringLiteral("_&#8203;")).replace(QLatin1Char(','), QStringLiteral(",&#8203;"));
+    return QStringLiteral("<tr><td style='padding-right:8px; color:palette(placeholder-text)' valign='top'>%1</td><td>%2</td></tr>").arg(label.toHtmlEscaped(), v);
 }
+
+QString placeholderHtml(const QString &text)
+{
+    return QStringLiteral("<p style='color:palette(placeholder-text)'>%1</p>").arg(text.toHtmlEscaped());
+}
+
+/// Azioni della toolbar per le categorie di oggetti.
+const struct {
+    const char *action;
+    ObjectCategory category;
+} kCategoryActions[] = {
+    {"category_tables", ObjectCategory::Tables},
+    {"category_views", ObjectCategory::Views},
+    {"category_functions", ObjectCategory::Functions},
+    {"category_users", ObjectCategory::Users},
+    {"category_others", ObjectCategory::Others},
+    {"category_queries", ObjectCategory::Queries},
+};
 } // namespace
 
 MainWindow::MainWindow(ConnectionManager *manager, QWidget *parent)
@@ -64,10 +78,28 @@ MainWindow::MainWindow(ConnectionManager *manager, QWidget *parent)
 
     m_statusLabel = new QLabel(this);
     statusBar()->addWidget(m_statusLabel, 1);
+    m_objectsLabel = new QLabel(this);
+    statusBar()->addPermanentWidget(m_objectsLabel);
 
     connect(m_navigator, &Navigator::selectionChanged, this, [this] {
+        m_infoFromList = false;
         updateActions();
+        syncObjectList();
         updateInfoPane();
+    });
+    connect(m_navigator, &Navigator::objectActivated, this, &MainWindow::objectActivated);
+    connect(m_objectList, &ObjectList::currentObjectChanged, this, [this] {
+        m_infoFromList = m_objectList->currentObject().has_value();
+        updateInfoPane();
+    });
+    connect(m_objectList, &ObjectList::objectActivated, this, &MainWindow::objectActivated);
+    connect(m_objectList, &ObjectList::summaryChanged, this, [this] {
+        m_objectsLabel->setText(m_objectList->summary());
+    });
+    connect(m_manager, &ConnectionManager::objectsChanged, this, [this](const QUuid &id) {
+        if (id == m_navigator->currentConnection() && !m_infoFromList && !m_navigator->currentObject()) {
+            updateInfoPane(); // conteggi degli oggetti del database selezionato
+        }
     });
     connect(m_navigator, &Navigator::connectionActivated, this, [this](const QUuid &id) {
         if (m_manager->info(id).state == ConnectionManager::State::Closed) {
@@ -121,23 +153,13 @@ void MainWindow::setupCentralWidget()
     m_tabs->setDocumentMode(true);
     m_tabs->setTabsClosable(true);
     m_tabs->setMovable(true);
-    m_tabs->addTab(placeholderLabel(i18n("Open a connection to list its objects."), m_tabs),
-                   QIcon::fromTheme(QStringLiteral("view-list-details")),
-                   i18n("Objects"));
+    m_objectList = new ObjectList(m_manager, m_tabs);
+    m_tabs->addTab(m_objectList, QIcon::fromTheme(QStringLiteral("view-list-details")), i18n("Objects"));
     m_tabs->tabBar()->setTabButton(0, QTabBar::RightSide, nullptr);
     m_tabs->tabBar()->setTabButton(0, QTabBar::LeftSide, nullptr);
 
     // Pannello informazioni (destra).
-    auto *scroll = new QScrollArea(m_splitter);
-    scroll->setWidgetResizable(true);
-    scroll->setFrameShape(QFrame::NoFrame);
-    m_infoLabel = new QLabel(scroll);
-    m_infoLabel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    m_infoLabel->setWordWrap(true);
-    m_infoLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    m_infoLabel->setContentsMargins(8, 8, 8, 8);
-    scroll->setWidget(m_infoLabel);
-    m_infoPane = scroll;
+    m_infoPane = new InfoPane(m_splitter);
 
     m_splitter->addWidget(m_navigator);
     m_splitter->addWidget(m_tabs);
@@ -145,7 +167,7 @@ void MainWindow::setupCentralWidget()
     m_splitter->setStretchFactor(0, 0);
     m_splitter->setStretchFactor(1, 1);
     m_splitter->setStretchFactor(2, 0);
-    m_splitter->setSizes({260, 760, 260});
+    m_splitter->setSizes({260, 720, 300});
 
     setCentralWidget(m_splitter);
 }
@@ -249,6 +271,12 @@ void MainWindow::setupActions()
         a->setIcon(icon(QString::fromLatin1(cat.icon)));
         a->setCheckable(true);
         a->setActionGroup(categories);
+    }
+    for (const auto &c : kCategoryActions) {
+        const ObjectCategory category = c.category;
+        connect(ac->action(QString::fromLatin1(c.action)), &QAction::triggered, this, [this, category] {
+            setCategory(category);
+        });
     }
     ac->action(QStringLiteral("category_tables"))->setChecked(true);
 
@@ -382,7 +410,49 @@ void MainWindow::closeConnection()
 
 void MainWindow::refreshConnection()
 {
-    m_manager->refresh(m_navigator->currentConnection());
+    const QUuid id = m_navigator->currentConnection();
+    const QString db = m_navigator->currentDatabase();
+    if (m_navigator->currentKind() == Navigator::Kind::Connection || db.isEmpty()) {
+        m_manager->refresh(id); // elenco dei database e catalogo da capo
+    } else {
+        m_manager->refreshDatabase(id, db);
+    }
+    m_shownObject.reset(); // rilegge anche il DDL mostrato
+    updateInfoPane();
+}
+
+void MainWindow::objectActivated(const QUuid &, const ObjectRef &)
+{
+    // L'apertura di tabelle e viste nella griglia dati arriva con la fase 3.
+    notImplemented();
+}
+
+// --- Scheda Oggetti e pannello informazioni -------------------------------------
+
+void MainWindow::setCategory(ObjectCategory category)
+{
+    const ObjectCategory toolbar = category == ObjectCategory::Triggers ? ObjectCategory::Others : category;
+    for (const auto &c : kCategoryActions) {
+        if (c.category == toolbar) {
+            actionCollection()->action(QString::fromLatin1(c.action))->setChecked(true);
+        }
+    }
+    m_objectList->setCategory(toolbar);
+}
+
+void MainWindow::syncObjectList()
+{
+    const QUuid id = m_navigator->currentConnection();
+    const QString db = m_navigator->currentDatabase();
+    const QString schema = m_navigator->currentSchema();
+    const bool needSchema = !id.isNull() && !db.isEmpty() && schema.isEmpty() && m_manager->hasSchemas(id);
+    m_objectList->setContainer(id, db, schema, needSchema);
+    if (const auto category = m_navigator->currentCategory()) {
+        setCategory(*category);
+    }
+    if (const auto object = m_navigator->currentObject()) {
+        m_objectList->selectObject(*object);
+    }
 }
 
 void MainWindow::importConnections()
@@ -449,13 +519,11 @@ void MainWindow::updateActions()
     }
 }
 
-void MainWindow::updateInfoPane()
+QString MainWindow::connectionInfoHtml(const QUuid &id) const
 {
-    const QUuid id = m_navigator->currentConnection();
     const ConnectionProfile *p = m_manager->store()->find(id);
     if (!p) {
-        m_infoLabel->setText(QStringLiteral("<p style='color:palette(placeholder-text)'>%1</p>").arg(i18n("Select an object to see its properties.")));
-        return;
+        return placeholderHtml(i18n("Select an object to see its properties."));
     }
     const auto info = m_manager->info(id);
     QString state;
@@ -490,20 +558,108 @@ void MainWindow::updateInfoPane()
     if (info.state == ConnectionManager::State::Open) {
         html += row(i18n("Server version"), info.serverVersion);
         if (isNetworkEngine(p->engine)) {
-            // Spazio a larghezza zero dopo "_" per permettere l'a capo nel nome del cipher.
-            QString tls = info.tls.isEmpty() ? i18n("None") : info.tls;
-            html += row(i18n("Encryption"), tls).replace(QLatin1Char('_'), QStringLiteral("_&#8203;"));
+            html += row(i18n("Encryption"), info.tls.isEmpty() ? i18n("None") : info.tls);
         }
         html += row(i18n("Databases"), QString::number(info.databases.size()));
-    }
-    if (!m_navigator->currentDatabase().isEmpty()) {
-        html += row(i18n("Database"), m_navigator->currentDatabase());
     }
     html += QStringLiteral("</table>");
     if (info.state == ConnectionManager::State::Closed && !info.lastError.isEmpty()) {
         html += QStringLiteral("<p style='color:#da4453'>%1</p>").arg(info.lastError.toHtmlEscaped());
     }
-    m_infoLabel->setText(html);
+    return html;
+}
+
+void MainWindow::updateInfoPane()
+{
+    const QUuid id = m_navigator->currentConnection();
+    const auto object = m_infoFromList ? m_objectList->currentObject() : m_navigator->currentObject();
+    if (object && !id.isNull()) {
+        showObjectInfo(id, *object);
+        return;
+    }
+    m_shownObject.reset();
+    ++m_ddlRequest; // scarta un DDL ancora in arrivo
+    m_infoPane->clearDdl();
+
+    const QString db = m_navigator->currentDatabase();
+    if (db.isEmpty() || !m_manager->isOpen(id)) {
+        m_infoPane->setGeneral(connectionInfoHtml(id));
+        return;
+    }
+    // Database o schema: nome, connessione e conteggio degli oggetti caricati.
+    const QString schema = m_navigator->currentSchema();
+    const ConnectionProfile *p = m_manager->store()->find(id);
+    QString html = QStringLiteral("<h3>%1</h3><table>").arg((schema.isEmpty() ? db : schema).toHtmlEscaped());
+    html += row(i18n("Type"), schema.isEmpty() ? i18nc("object type", "Database") : i18nc("object type", "Schema"));
+    if (!schema.isEmpty()) {
+        html += row(i18n("Database"), db);
+    }
+    if (p) {
+        html += row(i18nc("object property", "Connection"), p->name);
+    }
+    const bool needSchema = schema.isEmpty() && m_manager->hasSchemas(id);
+    if (needSchema && m_manager->schemasState(id, db) == ConnectionManager::LoadState::Loaded) {
+        html += row(i18nc("object property", "Schemas"), QString::number(m_manager->schemas(id, db).size()));
+    }
+    if (!needSchema && m_manager->objectsState(id, db, schema) == ConnectionManager::LoadState::Loaded) {
+        QMap<int, int> counts;
+        for (const ObjectInfo &o : m_manager->objects(id, db, schema)) {
+            ++counts[int(o.ref.kind)];
+        }
+        for (ObjectKind kind : m_manager->objectKinds(id)) {
+            html += row(objectKindName(kind), QString::number(counts.value(int(kind))));
+        }
+    }
+    html += QStringLiteral("</table>");
+    m_infoPane->setGeneral(html);
+}
+
+void MainWindow::showObjectInfo(const QUuid &id, const ObjectRef &object)
+{
+    // Proprietà dalla cache del catalogo.
+    ObjectInfo info;
+    info.ref = object;
+    for (const ObjectInfo &o : m_manager->objects(id, object.database, object.schema)) {
+        if (o.ref == object) {
+            info = o;
+            break;
+        }
+    }
+    QString html = QStringLiteral("<h3>%1</h3><table>").arg(object.displayName().toHtmlEscaped());
+    html += row(i18n("Type"), objectKindName(object.kind));
+    html += row(i18n("Database"), object.database);
+    if (!object.schema.isEmpty()) {
+        html += row(i18nc("object type", "Schema"), object.schema);
+    }
+    for (const auto &[key, value] : std::as_const(info.properties)) {
+        const QString text = formatProperty(key, value);
+        if (!text.isEmpty() && key != QLatin1String("arguments")) {
+            html += row(propertyLabel(key), text);
+        }
+    }
+    html += QStringLiteral("</table>");
+    m_infoPane->setGeneral(html);
+
+    // DDL: solo se l'oggetto è cambiato.
+    if (m_shownObject && *m_shownObject == object && m_shownId == id) {
+        return;
+    }
+    m_shownId = id;
+    m_shownObject = object;
+    const quint64 request = ++m_ddlRequest;
+    const ConnectionProfile *p = m_manager->store()->find(id);
+    const Engine engine = p ? p->engine : Engine::SQLite;
+    m_infoPane->setDdlLoading();
+    m_manager->fetchDdl(id, object, this, [this, request, engine](const QString &ddl, const QString &error) {
+        if (request != m_ddlRequest) {
+            return; // nel frattempo è stato selezionato altro
+        }
+        if (!error.isEmpty()) {
+            m_infoPane->setDdlError(error);
+        } else {
+            m_infoPane->setDdl(ddl, engine);
+        }
+    });
 }
 
 void MainWindow::updateStatusBar()
@@ -526,6 +682,12 @@ void MainWindow::showNavigatorMenu(const QPoint &globalPos)
 {
     KActionCollection *ac = actionCollection();
     QMenu menu(this);
+    const auto kind = m_navigator->currentKind();
+    if (kind != Navigator::Kind::Connection && !m_navigator->currentDatabase().isEmpty()) {
+        menu.addAction(ac->action(QStringLiteral("refresh_connection")));
+        menu.exec(globalPos);
+        return;
+    }
     if (!m_navigator->currentConnection().isNull()) {
         for (const char *name : {"open_connection", "close_connection"}) {
             menu.addAction(ac->action(QString::fromLatin1(name)));

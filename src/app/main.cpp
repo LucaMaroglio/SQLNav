@@ -4,6 +4,7 @@
 #include "core/buildinfo.h"
 #include "sqlnav-version.h"
 #include "ui/icons.h"
+#include "ui/localization.h"
 #include "ui/mainwindow/mainwindow.h"
 
 #include <KAboutData>
@@ -16,7 +17,7 @@
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
-    KLocalizedString::setApplicationDomain("sqlnav");
+    SQLNav::Ui::initLocalization();
 
     KAboutData about(QStringLiteral("sqlnav"),
                      i18n("SQLNav"),

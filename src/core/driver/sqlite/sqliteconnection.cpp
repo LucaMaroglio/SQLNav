@@ -183,4 +183,18 @@ void SqliteConnection::cancel()
     }
 }
 
+QString SqliteConnection::quoteIdentifier(const QString &name) const
+{
+    QString escaped = name;
+    escaped.replace(QLatin1Char('"'), QStringLiteral("\"\""));
+    return QLatin1Char('"') + escaped + QLatin1Char('"');
+}
+
+QString SqliteConnection::quoteLiteral(const QString &value) const
+{
+    QString escaped = value;
+    escaped.replace(QLatin1Char('\''), QStringLiteral("''"));
+    return QLatin1Char('\'') + escaped + QLatin1Char('\'');
+}
+
 } // namespace SQLNav::Core

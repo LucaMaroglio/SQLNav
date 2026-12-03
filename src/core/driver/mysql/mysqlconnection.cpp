@@ -259,4 +259,26 @@ void MySqlConnection::cancel()
     mysql_close(service);
 }
 
+QString MySqlConnection::quoteIdentifier(const QString &name) const
+{
+    QString escaped = name;
+    escaped.replace(QLatin1Char('`'), QStringLiteral("``"));
+    return QLatin1Char('`') + escaped + QLatin1Char('`');
+}
+
+QString MySqlConnection::quoteLiteral(const QString &value) const
+{
+    const QByteArray in = value.toUtf8();
+    if (m_mysql) {
+        // Rispetta NO_BACKSLASH_ESCAPES e il set di caratteri della connessione.
+        QByteArray out(in.size() * 2 + 1, Qt::Uninitialized);
+        const unsigned long n = mysql_real_escape_string(m_mysql, out.data(), in.constData(), static_cast<unsigned long>(in.size()));
+        out.truncate(qsizetype(n));
+        return QLatin1Char('\'') + QString::fromUtf8(out) + QLatin1Char('\'');
+    }
+    QString escaped = value;
+    escaped.replace(QLatin1Char('\\'), QStringLiteral("\\\\")).replace(QLatin1Char('\''), QStringLiteral("''"));
+    return QLatin1Char('\'') + escaped + QLatin1Char('\'');
+}
+
 } // namespace SQLNav::Core

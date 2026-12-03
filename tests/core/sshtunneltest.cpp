@@ -146,6 +146,31 @@ private Q_SLOTS:
         c2->close();
         t.stop();
     }
+
+    /// PostgreSQL via SSH: le connessioni agli altri database usano lo stesso tunnel.
+    void postgresSecondDatabaseThroughTunnel()
+    {
+        SKIP_WITHOUT_TEST_DB();
+        trustHost();
+        const auto [remoteHost, remotePort] = TestEnv::remoteFromSsh(Engine::PostgreSQL);
+        ConnectionProfile p = TestEnv::profile(Engine::PostgreSQL);
+        p.host = remoteHost;
+        p.port = remotePort;
+        p.ssh = TestEnv::ssh();
+        Session s(p);
+        s.setKnownHostsFile(knownHosts());
+        const auto opened = s.open({TestEnv::password(), TestEnv::sshPassword()});
+        QVERIFY2(opened.ok, qPrintable(opened.error));
+        auto lock = s.lock();
+        DbError err;
+        Connection *other = s.connectionFor(QStringLiteral("postgres"), &err);
+        QVERIFY2(other, qPrintable(err.message));
+        QVERIFY(other != s.connection());
+        QueryResult r;
+        QVERIFY2(other->execute(QStringLiteral("SELECT current_database(), inet_server_port()"), &r, &err), qPrintable(err.message));
+        QCOMPARE(r.rows.value(0).value(0).toString(), QStringLiteral("postgres"));
+        QCOMPARE(r.rows.value(0).value(1).toString(), QStringLiteral("5432")); // porta vista dal server: via tunnel
+    }
 };
 
 QTEST_GUILESS_MAIN(SshTunnelTest)

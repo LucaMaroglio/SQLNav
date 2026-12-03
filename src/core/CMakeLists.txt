@@ -1,6 +1,10 @@
 # Nucleo: nessuna dipendenza da Qt Widgets.
 add_library(sqlnav_core STATIC
     buildinfo.cpp
+    catalog/catalog.cpp
+    catalog/mysqlcatalog.cpp
+    catalog/postgrescatalog.cpp
+    catalog/sqlitecatalog.cpp
     connection/connectionprofile.cpp
     connection/connectionstore.cpp
     connection/secretstore.cpp
@@ -30,3 +34,6 @@ target_link_libraries(sqlnav_core
         ZLIB::ZLIB
         Qt6Keychain::Qt6Keychain
 )
+
+# i18n() nelle librerie usa il dominio "sqlnav" anche senza setApplicationDomain (es. nei test).
+target_compile_definitions(sqlnav_core PRIVATE TRANSLATION_DOMAIN="sqlnav")

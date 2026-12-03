@@ -1,0 +1,307 @@
+// SPDX-FileCopyrightText: 2026 Luca Maroglio
+// SPDX-License-Identifier: GPL-3.0-only
+
+#include "ui/objects/objectlist.h"
+
+#include "ui/connection/connectionmanager.h"
+
+#include <KLocalizedString>
+
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QSortFilterProxyModel>
+#include <QStackedWidget>
+#include <QStandardItemModel>
+#include <QTreeView>
+#include <QVBoxLayout>
+
+namespace SQLNav::Ui
+{
+
+using namespace SQLNav::Core;
+
+namespace
+{
+constexpr int IndexRole = Qt::UserRole + 1; // posizione in m_shown
+constexpr int SortRole = Qt::UserRole + 2;
+} // namespace
+
+ObjectList::ObjectList(ConnectionManager *manager, QWidget *parent)
+    : QWidget(parent)
+    , m_manager(manager)
+    , m_path(new QLabel(this))
+    , m_search(new QLineEdit(this))
+    , m_stack(new QStackedWidget(this))
+    , m_message(new QLabel(this))
+    , m_view(new QTreeView(this))
+    , m_model(new QStandardItemModel(this))
+    , m_proxy(new QSortFilterProxyModel(this))
+{
+    m_path->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_search->setPlaceholderText(i18n("Search…"));
+    m_search->setClearButtonEnabled(true);
+    m_search->setMaximumWidth(260);
+
+    auto *bar = new QHBoxLayout;
+    bar->setContentsMargins(6, 4, 6, 4);
+    bar->addWidget(m_path, 1);
+    bar->addWidget(m_search);
+
+    m_proxy->setSourceModel(m_model);
+    m_proxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
+    m_proxy->setFilterKeyColumn(0);
+    m_proxy->setSortRole(SortRole);
+    m_proxy->setSortCaseSensitivity(Qt::CaseInsensitive);
+    m_proxy->setSortLocaleAware(true);
+    connect(m_search, &QLineEdit::textChanged, m_proxy, &QSortFilterProxyModel::setFilterFixedString);
+
+    m_view->setModel(m_proxy);
+    m_view->setRootIsDecorated(false);
+    m_view->setUniformRowHeights(true);
+    m_view->setAlternatingRowColors(true);
+    m_view->setSortingEnabled(true);
+    m_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_view->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_view->setFrameShape(QFrame::NoFrame);
+    m_view->header()->setStretchLastSection(true);
+    m_view->header()->setSortIndicator(0, Qt::AscendingOrder);
+
+    m_message->setAlignment(Qt::AlignCenter);
+    m_message->setWordWrap(true);
+    m_message->setEnabled(false);
+    m_message->setTextInteractionFlags(Qt::TextSelectableByMouse);
+
+    m_stack->addWidget(m_message);
+    m_stack->addWidget(m_view);
+
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    layout->addLayout(bar);
+    layout->addWidget(m_stack, 1);
+
+    connect(m_view->selectionModel(), &QItemSelectionModel::currentChanged, this, &ObjectList::currentObjectChanged);
+    connect(m_view, &QTreeView::activated, this, [this] {
+        if (const auto obj = currentObject()) {
+            Q_EMIT objectActivated(m_id, *obj);
+        }
+    });
+    connect(m_manager, &ConnectionManager::objectsChanged, this, [this](const QUuid &id, const QString &db, const QString &schema) {
+        if (id == m_id && db == m_database && schema == m_schema) {
+            reload();
+        }
+    });
+    connect(m_manager, &ConnectionManager::stateChanged, this, [this](const QUuid &id) {
+        if (id == m_id) {
+            reload();
+        }
+    });
+    reload();
+}
+
+void ObjectList::setContainer(const QUuid &id, const QString &database, const QString &schema, bool needSchema)
+{
+    if (id == m_id && database == m_database && schema == m_schema && needSchema == m_needSchema) {
+        return;
+    }
+    m_id = id;
+    m_database = database;
+    m_schema = schema;
+    m_needSchema = needSchema;
+    if (!id.isNull() && !database.isEmpty() && !needSchema) {
+        m_manager->loadObjects(id, database, schema); // no-op se già in cache
+    }
+    reload();
+}
+
+void ObjectList::setCategory(ObjectCategory category)
+{
+    if (category == ObjectCategory::Triggers) {
+        category = ObjectCategory::Others;
+    }
+    if (category != m_category) {
+        m_category = category;
+        reload();
+    }
+}
+
+ObjectCategory ObjectList::category() const
+{
+    return m_category;
+}
+
+void ObjectList::showMessage(const QString &text)
+{
+    m_model->clear();
+    m_shown.clear();
+    m_message->setText(text);
+    m_stack->setCurrentWidget(m_message);
+    Q_EMIT currentObjectChanged();
+    Q_EMIT summaryChanged();
+}
+
+void ObjectList::reload()
+{
+    // Percorso mostrato sopra la lista.
+    QStringList path;
+    if (!m_database.isEmpty()) {
+        path.append(m_database);
+    }
+    if (!m_schema.isEmpty()) {
+        path.append(m_schema);
+    }
+    path.append(categoryName(m_category));
+    m_path->setText(path.join(QStringLiteral(" › ")));
+
+    if (m_category == ObjectCategory::Users || m_category == ObjectCategory::Queries) {
+        showMessage(i18n("Not implemented yet."));
+        return;
+    }
+    if (m_id.isNull() || !m_manager->isOpen(m_id)) {
+        showMessage(i18n("Open a connection to list its objects."));
+        return;
+    }
+    if (m_database.isEmpty()) {
+        showMessage(i18n("Select a database to list its objects."));
+        return;
+    }
+    if (m_needSchema) {
+        showMessage(i18n("Select a schema to list its objects."));
+        return;
+    }
+    switch (m_manager->objectsState(m_id, m_database, m_schema)) {
+    case ConnectionManager::LoadState::NotLoaded:
+    case ConnectionManager::LoadState::Loading:
+        if (m_stack->currentWidget() != m_view || m_shown.isEmpty()) {
+            showMessage(i18n("Loading…"));
+        }
+        return;
+    case ConnectionManager::LoadState::Failed:
+        showMessage(m_manager->catalogError(m_id, m_database, m_schema));
+        return;
+    case ConnectionManager::LoadState::Loaded:
+        break;
+    }
+
+    const auto previous = currentObject();
+    QList<ObjectInfo> shown;
+    for (const ObjectInfo &o : m_manager->objects(m_id, m_database, m_schema)) {
+        if (categoryContains(m_category, o.ref.kind)) {
+            shown.append(o);
+        }
+    }
+
+    // Colonne: nome + proprietà presenti in almeno un oggetto. "Tipo" solo se
+    // la categoria contiene più tipi.
+    QSet<ObjectKind> kinds;
+    for (const ObjectInfo &o : std::as_const(shown)) {
+        kinds.insert(o.ref.kind);
+    }
+    QStringList columns;
+    for (const QString &key : listColumns(m_category)) {
+        if (key == QLatin1String("type")) {
+            if (kinds.size() > 1) {
+                columns.append(key);
+            }
+            continue;
+        }
+        const bool present = std::any_of(shown.cbegin(), shown.cend(), [&key](const ObjectInfo &o) {
+            return !o.property(key).isNull() && !o.property(key).toString().isEmpty();
+        });
+        if (present) {
+            columns.append(key);
+        }
+    }
+
+    m_model->clear();
+    QStringList headers{i18nc("object property", "Name")};
+    for (const QString &key : std::as_const(columns)) {
+        headers.append(propertyLabel(key));
+    }
+    m_model->setHorizontalHeaderLabels(headers);
+    for (qsizetype i = 0; i < shown.size(); ++i) {
+        const ObjectInfo &o = shown.at(i);
+        QList<QStandardItem *> row;
+        auto *name = new QStandardItem(objectKindIcon(o.ref.kind), o.ref.displayName());
+        name->setData(int(i), IndexRole);
+        name->setData(o.ref.displayName(), SortRole);
+        row.append(name);
+        for (const QString &key : std::as_const(columns)) {
+            auto *cell = new QStandardItem;
+            if (key == QLatin1String("type")) {
+                cell->setText(objectKindName(o.ref.kind));
+                cell->setData(cell->text(), SortRole);
+            } else {
+                const QVariant v = o.property(key);
+                cell->setText(formatProperty(key, v).simplified());
+                if (isNumericProperty(key)) {
+                    cell->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+                    cell->setData(v.isNull() ? QVariant(-1.0) : QVariant(v.toDouble()), SortRole);
+                } else {
+                    cell->setData(cell->text(), SortRole);
+                }
+            }
+            row.append(cell);
+        }
+        m_model->appendRow(row);
+    }
+    m_shown = shown;
+    // Riapplica l'ordinamento scelto dall'utente (l'indicatore non cambia, quindi
+    // QTreeView non riordina da solo dopo il reset del modello).
+    const int sortColumn = m_view->header()->sortIndicatorSection();
+    m_proxy->sort(sortColumn >= 0 && sortColumn < m_model->columnCount() ? sortColumn : 0, m_view->header()->sortIndicatorOrder());
+    for (int c = 0; c < m_model->columnCount(); ++c) {
+        m_view->resizeColumnToContents(c);
+        m_view->setColumnWidth(c, std::min(m_view->columnWidth(c) + 12, 320));
+    }
+    m_stack->setCurrentWidget(m_view);
+    if (shown.isEmpty()) {
+        showMessage(i18n("No objects of this kind."));
+        return;
+    }
+    if (previous) {
+        selectObject(*previous);
+    }
+    Q_EMIT currentObjectChanged();
+    Q_EMIT summaryChanged();
+}
+
+void ObjectList::selectObject(const ObjectRef &object)
+{
+    for (int r = 0; r < m_model->rowCount(); ++r) {
+        const int i = m_model->item(r, 0)->data(IndexRole).toInt();
+        if (m_shown.value(i).ref == object) {
+            const QModelIndex idx = m_proxy->mapFromSource(m_model->index(r, 0));
+            if (m_view->currentIndex() != idx) {
+                m_view->setCurrentIndex(idx);
+            }
+            m_view->scrollTo(idx);
+            return;
+        }
+    }
+}
+
+std::optional<ObjectRef> ObjectList::currentObject() const
+{
+    const QModelIndex idx = m_proxy->mapToSource(m_view->currentIndex());
+    if (!idx.isValid() || m_stack->currentWidget() != m_view) {
+        return std::nullopt;
+    }
+    const int i = m_model->item(idx.row(), 0)->data(IndexRole).toInt();
+    if (i < 0 || i >= m_shown.size()) {
+        return std::nullopt;
+    }
+    return m_shown.at(i).ref;
+}
+
+QString ObjectList::summary() const
+{
+    if (m_stack->currentWidget() != m_view) {
+        return {};
+    }
+    return i18ncp("objects shown in the list, %2 = category", "%1 object in %2", "%1 objects in %2", m_shown.size(), categoryName(m_category));
+}
+
+} // namespace SQLNav::Ui

@@ -1,0 +1,1276 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the SQLNav package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: SQLNav\n"
+"Report-Msgid-Bugs-To: https://git.zenity.it/luca/SQLNav/issues\n"
+"POT-Creation-Date: 2026-12-03 11:17+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: src/app/main.cpp:23
+#, kde-format
+msgid "SQLNav"
+msgstr ""
+
+#: src/app/main.cpp:25
+#, kde-format
+msgid "Database client for MySQL, MariaDB, PostgreSQL and SQLite"
+msgstr ""
+
+#: src/app/main.cpp:27
+#, kde-format
+msgid "© 2026 Luca Maroglio"
+msgstr ""
+
+#: src/core/catalog/mysqlcatalog.cpp:54
+#, kde-format
+msgid ""
+"The server does not show the definition of %1 to this user. The user must be "
+"the definer of the object or have the privilege to read it (SHOW_ROUTINE on "
+"MySQL 8)."
+msgstr ""
+
+#: src/core/connection/connectionstore.cpp:206
+#, kde-format
+msgid "The file is not a SQLNav connections file."
+msgstr ""
+
+#: src/core/connection/connectionstore.cpp:212
+#, kde-format
+msgid "This connections file was created by a newer version of SQLNav."
+msgstr ""
+
+#: src/core/connection/sshtunnel.cpp:211
+#, kde-format
+msgid "Cannot create the SSH session."
+msgstr ""
+
+#: src/core/connection/sshtunnel.cpp:230
+#, kde-format
+msgid "SSH connection to %1:%2 failed: %3"
+msgstr ""
+
+#: src/core/connection/sshtunnel.cpp:254
+#, kde-format
+msgid "The SSH host key of %1 is not known."
+msgstr ""
+
+#: src/core/connection/sshtunnel.cpp:259
+#, kde-format
+msgid "Cannot save the host key in %1: %2"
+msgstr ""
+
+#: src/core/connection/sshtunnel.cpp:266
+#, kde-format
+msgid ""
+"WARNING: the SSH host key of %1 has changed. The connection was refused: "
+"verify the key with the server administrator before updating known_hosts."
+msgstr ""
+
+#: src/core/connection/sshtunnel.cpp:273
+#, kde-format
+msgid "Cannot check the SSH host key: %1"
+msgstr ""
+
+#: src/core/connection/sshtunnel.cpp:293
+#, kde-format
+msgid "Cannot read the private key %1 (wrong passphrase?)."
+msgstr ""
+
+#: src/core/connection/sshtunnel.cpp:304
+#, kde-format
+msgid "SSH authentication failed for user %1: %2"
+msgstr ""
+
+#: src/core/connection/sshtunnel.cpp:316
+#, kde-format
+msgid "Cannot open the local port for the SSH tunnel."
+msgstr ""
+
+#: src/tools/snapshots.cpp:166 src/tools/snapshots.cpp:169
+#: src/tools/snapshots.cpp:175 src/tools/snapshots.cpp:212
+#: src/tools/snapshots.cpp:215 src/ui/catalog/catalogui.cpp:66
+#: src/ui/mainwindow/mainwindow.cpp:261
+#, kde-format
+msgid "Tables"
+msgstr ""
+
+#: src/tools/snapshots.cpp:190 src/tools/snapshots.cpp:193
+#: src/tools/snapshots.cpp:226 src/tools/snapshots.cpp:229
+#: src/ui/catalog/catalogui.cpp:70 src/ui/mainwindow/mainwindow.cpp:263
+#, kde-format
+msgid "Functions"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:68 src/ui/mainwindow/mainwindow.cpp:262
+#, kde-format
+msgid "Views"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:72
+#, kde-format
+msgid "Triggers"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:74 src/ui/mainwindow/mainwindow.cpp:265
+#, kde-format
+msgid "Others"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:76 src/ui/mainwindow/mainwindow.cpp:264
+#, kde-format
+msgid "Users"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:78 src/ui/mainwindow/mainwindow.cpp:266
+#, kde-format
+msgid "Queries"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:108
+#, kde-format
+msgctxt "object type"
+msgid "Table"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:110
+#, kde-format
+msgctxt "object type"
+msgid "View"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:112
+#, kde-format
+msgctxt "object type"
+msgid "Materialized View"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:114
+#, kde-format
+msgctxt "object type"
+msgid "Function"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:116
+#, kde-format
+msgctxt "object type"
+msgid "Procedure"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:118
+#, kde-format
+msgctxt "object type"
+msgid "Trigger"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:120
+#, kde-format
+msgctxt "object type"
+msgid "Index"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:122
+#, kde-format
+msgctxt "object type"
+msgid "Sequence"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:153
+msgctxt "object property"
+msgid "Type"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:154
+msgctxt "object property"
+msgid "Rows"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:155
+msgctxt "object property"
+msgid "Engine"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:156
+msgctxt "object property"
+msgid "Data Length"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:157
+msgctxt "object property"
+msgid "Index Length"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:158
+msgctxt "object property"
+msgid "Size"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:159
+msgctxt "object property"
+msgid "Auto Increment"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:160
+msgctxt "object property"
+msgid "Created"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:161
+msgctxt "object property"
+msgid "Modified"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:162
+msgctxt "object property"
+msgid "Collation"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:163
+msgctxt "object property"
+msgid "Comment"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:164
+msgctxt "object property"
+msgid "Owner"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:165
+msgctxt "object property"
+msgid "Root Page"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:166
+msgctxt "object property"
+msgid "Has Indexes"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:167
+msgctxt "object property"
+msgid "Has Triggers"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:168
+msgctxt "object property"
+msgid "Without Rowid"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:169
+msgctxt "object property"
+msgid "Partitioned"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:170
+msgctxt "object property"
+msgid "Partition"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:171
+msgctxt "object property"
+msgid "Definer"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:172
+msgctxt "object property"
+msgid "Security"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:173
+msgctxt "object property"
+msgid "Check Option"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:174
+msgctxt "object property"
+msgid "Updatable"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:175
+msgctxt "object property"
+msgid "Returns"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:176
+msgctxt "object property"
+msgid "Language"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:177
+msgctxt "object property"
+msgid "Arguments"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:178
+msgctxt "object property"
+msgid "Table"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:179
+msgctxt "object property"
+msgid "Timing"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:180
+msgctxt "object property"
+msgid "Event"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:181
+msgctxt "object property"
+msgid "Level"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:182
+msgctxt "object property"
+msgid "Function"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:183
+msgctxt "object property"
+msgid "Enabled"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:184
+msgctxt "object property"
+msgid "Unique"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:185
+msgctxt "object property"
+msgid "Primary Key"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:186
+msgctxt "object property"
+msgid "Method"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:187
+msgctxt "object property"
+msgid "Columns"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:188
+msgctxt "object property"
+msgid "Data Type"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:189
+msgctxt "object property"
+msgid "Start"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:190
+msgctxt "object property"
+msgid "Increment"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:191
+msgctxt "object property"
+msgid "Minimum"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:192
+msgctxt "object property"
+msgid "Maximum"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:193
+msgctxt "object property"
+msgid "Cycle"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:220
+#, kde-format
+msgid "Yes"
+msgstr ""
+
+#: src/ui/catalog/catalogui.cpp:220
+#, kde-format
+msgid "No"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:69
+#, kde-format
+msgid "New Connection — %1"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:70
+#, kde-format
+msgid "Edit Connection — %1"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:74
+#, kde-format
+msgid "General"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:75
+#, kde-format
+msgid "Advanced"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:76
+#: src/ui/mainwindow/mainwindow.cpp:563
+#, kde-format
+msgid "Databases"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:77
+#, kde-format
+msgid "SSL/TLS"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:78
+#, kde-format
+msgid "SSH Tunnel"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:86
+#, kde-format
+msgid "Test Connection"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:127
+#, kde-format
+msgid "Browse…"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:165
+#, kde-format
+msgid ""
+"Marks the connection in the navigator, to tell test servers from production "
+"ones at a glance."
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:166
+#, kde-format
+msgid "Connection name:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:167
+#, kde-format
+msgid "Group:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:168
+#, kde-format
+msgid "Environment:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:172
+#, kde-format
+msgid ""
+"For MySQL and MariaDB, \"localhost\" uses the Unix socket; use 127.0.0.1 for "
+"TCP."
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:177
+#, kde-format
+msgid "Save password in the system keychain"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:180
+#, kde-format
+msgid "Host:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:181
+#: src/ui/connection/connectiondialog.cpp:296
+#, kde-format
+msgid "Port:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:182
+#: src/ui/connection/connectiondialog.cpp:297
+#, kde-format
+msgid "User name:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:183
+#: src/ui/connection/connectiondialog.cpp:403
+#, kde-format
+msgid "Password:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:190
+#, kde-format
+msgid "Create a new database file if it does not exist"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:191
+#, kde-format
+msgid "SQLite Database File"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:193
+#, kde-format
+msgid "Database file:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:203
+#, kde-format
+msgid "Open this connection when SQLNav starts"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:206
+#: src/ui/connection/connectiondialog.cpp:209
+#, kde-format
+msgctxt "seconds"
+msgid " s"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:210
+#, kde-format
+msgid "Off"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:211
+#, kde-format
+msgid "Use protocol compression"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:213
+#, kde-format
+msgid "Default socket"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:216
+#, kde-format
+msgid "Connection timeout:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:217
+#, kde-format
+msgid "Keep-alive interval:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:219
+#, kde-format
+msgid "Socket file:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:220
+#, kde-format
+msgid "Character set:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:229
+#, kde-format
+msgid "Show only the selected databases"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:231
+#, kde-format
+msgid "Load List from Server"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:249
+#, kde-format
+msgid "Disabled"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:250
+#, kde-format
+msgid "Preferred (if available, no verification)"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:251
+#, kde-format
+msgid "Required (no verification)"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:252
+#, kde-format
+msgid "Verify CA"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:253
+#, kde-format
+msgid "Verify CA and host name"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:258
+#, kde-format
+msgid "Mode:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:259
+#, kde-format
+msgid "CA certificate:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:259
+#, kde-format
+msgid "CA Certificate"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:260
+#, kde-format
+msgid "Client certificate:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:260
+#, kde-format
+msgid "Client Certificate"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:261
+#, kde-format
+msgid "Client key:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:261
+#, kde-format
+msgid "Client Key"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:262
+#, kde-format
+msgid "Cipher list:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:263
+#, kde-format
+msgid ""
+"With MySQL and MariaDB, both verification modes also check the host name."
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:275
+#, kde-format
+msgid "Connect through an SSH tunnel"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:286
+#, kde-format
+msgid "Password"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:287
+#, kde-format
+msgid "Public key"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:288
+#, kde-format
+msgid "SSH agent"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:290
+#, kde-format
+msgid "Private Key"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:293
+#, kde-format
+msgid "Save in the system keychain"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:294
+#, kde-format
+msgid "Use compression"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:295
+#, kde-format
+msgid "SSH host:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:298
+#, kde-format
+msgid "Authentication:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:299
+#, kde-format
+msgid "Private key:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:303
+#, kde-format
+msgid ""
+"The database host and port in the General tab are resolved by the SSH "
+"server: \"localhost\" there means the SSH server itself."
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:395
+#, kde-format
+msgid "Database:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:395
+#, kde-format
+msgid "Default database:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:396
+#: src/ui/mainwindow/mainwindow.cpp:561
+#, kde-format
+msgid "None"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:403
+#, kde-format
+msgid "Passphrase:"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:462
+#, kde-format
+msgid "Enter a name for the connection."
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:466
+#, kde-format
+msgid "Enter the host name of the server."
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:471
+#, kde-format
+msgid "Choose the database file."
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:475
+#, kde-format
+msgid "The file %1 does not exist."
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:481
+#, kde-format
+msgid "Enter host and user name of the SSH server."
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:485
+#, kde-format
+msgid "Choose the private key file for SSH."
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:509
+#, kde-format
+msgid "The file does not exist yet: it will be created when you save."
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:512
+#: src/ui/mainwindow/mainwindow.cpp:535 src/ui/navigator/navigator.cpp:197
+#, kde-format
+msgid "Connecting…"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:525
+#, kde-format
+msgid "<b>Connection successful.</b>"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:527
+#, kde-format
+msgid "encrypted: %1"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:529
+#, kde-format
+msgid "not encrypted"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:532
+#: src/ui/navigator/navigator.cpp:188
+#, kde-format
+msgid "via SSH %1"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:536
+#, kde-format
+msgid "Connection cancelled."
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:551
+#, kde-format
+msgid "Loading the database list…"
+msgstr ""
+
+#: src/ui/connection/connectiondialog.cpp:578
+#, kde-format
+msgid "%1 database found."
+msgid_plural "%1 databases found."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/connection/connectiondialog.cpp:596
+#, kde-format
+msgid ""
+"Cannot create the database file:\n"
+"%1"
+msgstr ""
+
+#: src/ui/connection/connectionmanager.cpp:135
+#, kde-format
+msgid "Password for <b>%1</b> on %2:"
+msgstr ""
+
+#: src/ui/connection/connectionmanager.cpp:142
+#, kde-format
+msgid "SSH password for <b>%1@%2</b>:"
+msgstr ""
+
+#: src/ui/connection/connectionmanager.cpp:147
+#, kde-format
+msgid "Passphrase of the SSH key <b>%1</b> (leave empty if none):"
+msgstr ""
+
+#: src/ui/connection/connectionmanager.cpp:210
+#, kde-format
+msgid ""
+"<p>The authenticity of the SSH server <b>%1:%2</b> cannot be established.</"
+"p><p>Key fingerprint:<br/><tt>%3</tt></p><p>Verify the fingerprint with the "
+"server administrator. If you trust it, the key will be saved in ~/.ssh/"
+"known_hosts.</p>"
+msgstr ""
+
+#: src/ui/connection/connectionmanager.cpp:217
+#, kde-format
+msgid "Unknown SSH Host Key"
+msgstr ""
+
+#: src/ui/connection/connectionmanager.cpp:218
+#, kde-format
+msgid "Trust and Connect"
+msgstr ""
+
+#: src/ui/connection/connectionmanager.cpp:432
+#: src/ui/connection/connectionmanager.cpp:479
+#: src/ui/connection/connectionmanager.cpp:513
+#: src/ui/connection/connectionmanager.cpp:535
+#, kde-format
+msgid "The connection is closed."
+msgstr ""
+
+#: src/ui/connection/connectionui.cpp:32
+#, kde-format
+msgctxt "connection environment"
+msgid "None"
+msgstr ""
+
+#: src/ui/connection/connectionui.cpp:34
+#, kde-format
+msgctxt "connection environment"
+msgid "Development"
+msgstr ""
+
+#: src/ui/connection/connectionui.cpp:36
+#, kde-format
+msgctxt "connection environment"
+msgid "Test"
+msgstr ""
+
+#: src/ui/connection/connectionui.cpp:38
+#, kde-format
+msgctxt "connection environment"
+msgid "Production"
+msgstr ""
+
+#: src/ui/info/infopane.cpp:64
+#, kde-format
+msgctxt "information pane tab"
+msgid "General"
+msgstr ""
+
+#: src/ui/info/infopane.cpp:65
+#, kde-format
+msgctxt "information pane tab"
+msgid "DDL"
+msgstr ""
+
+#: src/ui/info/infopane.cpp:90
+#, kde-format
+msgid "-- Select a table, view, function or other object to see its DDL."
+msgstr ""
+
+#: src/ui/info/infopane.cpp:95
+#, kde-format
+msgid "-- Loading…"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:117
+#, kde-format
+msgid "Cannot connect to %1"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:157
+#, kde-format
+msgid "Objects"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:180
+#, kde-format
+msgid "New Connection"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:187
+#, kde-format
+msgctxt "@action new connection of type"
+msgid "%1…"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:193
+#, kde-format
+msgid "New Query"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:198
+#, kde-format
+msgid "Execute SQL File…"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:202
+#, kde-format
+msgid "Import Connections…"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:206
+#, kde-format
+msgid "Export Connections…"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:219
+msgid "Open Connection"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:220
+msgid "Close Connection"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:221
+msgid "Edit Connection…"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:222
+msgid "Duplicate Connection"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:223 src/ui/mainwindow/mainwindow.cpp:387
+#, kde-format
+msgid "Delete Connection"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:224
+msgid "Refresh"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:243
+#, kde-format
+msgid "Navigation Pane"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:248
+#, kde-format
+msgid "Information Pane"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:289
+msgid "Find in Database…"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:290
+msgid "Console"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:291
+msgid "Server Monitor"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:292
+msgid "History Log"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:303 src/ui/objects/objectlist.cpp:159
+#, kde-format
+msgid "Not implemented yet."
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:322 src/ui/mainwindow/mainwindow.cpp:352
+#: src/ui/mainwindow/mainwindow.cpp:369
+#, kde-format
+msgid ""
+"Cannot save the connection:\n"
+"%1"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:338
+#, kde-format
+msgid "The connection \"%1\" is open. It must be closed to edit it."
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:339
+#, kde-format
+msgid "Edit Connection"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:340
+#, kde-format
+msgid "Close and Edit"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:364
+#, kde-format
+msgctxt "name of a duplicated connection"
+msgid "%1 (copy)"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:384
+#, kde-format
+msgid ""
+"Delete the connection \"%1\"?\n"
+"\n"
+"The saved passwords are removed from the keychain. The database itself is "
+"not touched."
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:394
+#, kde-format
+msgid ""
+"Cannot save the connection list:\n"
+"%1"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:460
+#, kde-format
+msgid "Import Connections"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:460 src/ui/mainwindow/mainwindow.cpp:485
+#, kde-format
+msgid "SQLNav connections (*.json)"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:467
+#, kde-format
+msgid ""
+"Cannot import the connections:\n"
+"%1"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:471
+#, kde-format
+msgid ""
+"%1 connection imported. Passwords are not included: enter them by editing "
+"each connection."
+msgid_plural ""
+"%1 connections imported. Passwords are not included: enter them by editing "
+"each connection."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/mainwindow/mainwindow.cpp:479
+#, kde-format
+msgid "There are no connections to export."
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:483
+#, kde-format
+msgid "Export Connections"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:491
+#, kde-format
+msgid ""
+"Cannot export the connections:\n"
+"%1"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:494
+#, kde-format
+msgid "Connections exported to %1 (without passwords)."
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:526
+#, kde-format
+msgid "Select an object to see its properties."
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:532
+#, kde-format
+msgid "Closed"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:538
+#, kde-format
+msgid "Open"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:543 src/ui/mainwindow/mainwindow.cpp:593
+#: src/ui/mainwindow/mainwindow.cpp:629
+#, kde-format
+msgid "Type"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:544
+#, kde-format
+msgid "State"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:547
+#, kde-format
+msgid "Environment"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:550
+#, kde-format
+msgid "Host"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:551
+#, kde-format
+msgid "User"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:553
+#, kde-format
+msgid "SSH tunnel"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:556
+#, kde-format
+msgid "File"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:559
+#, kde-format
+msgid "Server version"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:561
+#, kde-format
+msgid "Encryption"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:593
+#, kde-format
+msgctxt "object type"
+msgid "Database"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:593 src/ui/mainwindow/mainwindow.cpp:632
+#, kde-format
+msgctxt "object type"
+msgid "Schema"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:595 src/ui/mainwindow/mainwindow.cpp:630
+#, kde-format
+msgid "Database"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:598
+#, kde-format
+msgctxt "object property"
+msgid "Connection"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:602
+#, kde-format
+msgctxt "object property"
+msgid "Schemas"
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:675
+#, kde-format
+msgid "No connections. Use File ▸ New Connection to add one."
+msgstr ""
+
+#: src/ui/mainwindow/mainwindow.cpp:677
+#, kde-format
+msgid "%1 connection"
+msgid_plural "%1 connections"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/mainwindow/mainwindow.cpp:677
+#, kde-format
+msgid "%1 open"
+msgid_plural "%1 open"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/navigator/navigator.cpp:111 src/ui/objects/objectlist.cpp:43
+#, kde-format
+msgid "Search…"
+msgstr ""
+
+#: src/ui/navigator/navigator.cpp:194
+#, kde-format
+msgid "Environment: %1"
+msgstr ""
+
+#: src/ui/navigator/navigator.cpp:208 src/ui/navigator/navigator.cpp:307
+#: src/ui/navigator/navigator.cpp:332 src/ui/navigator/navigator.cpp:349
+#: src/ui/objects/objectlist.cpp:178
+#, kde-format
+msgid "Loading…"
+msgstr ""
+
+#: src/ui/navigator/navigator.cpp:400
+#, kde-format
+msgctxt "trigger or index on table"
+msgid "%1 on %2"
+msgstr ""
+
+#: src/ui/objects/objectlist.cpp:163
+#, kde-format
+msgid "Open a connection to list its objects."
+msgstr ""
+
+#: src/ui/objects/objectlist.cpp:167
+#, kde-format
+msgid "Select a database to list its objects."
+msgstr ""
+
+#: src/ui/objects/objectlist.cpp:171
+#, kde-format
+msgid "Select a schema to list its objects."
+msgstr ""
+
+#: src/ui/objects/objectlist.cpp:219
+#, kde-format
+msgctxt "object property"
+msgid "Name"
+msgstr ""
+
+#: src/ui/objects/objectlist.cpp:258
+#, kde-format
+msgid "No objects of this kind."
+msgstr ""
+
+#: src/ui/objects/objectlist.cpp:301
+#, kde-format
+msgctxt "objects shown in the list, %2 = category"
+msgid "%1 object in %2"
+msgid_plural "%1 objects in %2"
+msgstr[0] ""
+msgstr[1] ""
+
+#. i18n: file: data/sqlnavui.rc:20
+#: data/sqlnavui.rc:2
+#, kde-format
+msgid "&Connection"
+msgstr ""
+
+#. i18n: file: data/sqlnavui.rc:42
+#: data/sqlnavui.rc:4
+#, kde-format
+msgid "&Tools"
+msgstr ""
+
+#. i18n: file: data/sqlnavui.rc:51
+#: data/sqlnavui.rc:6
+#, kde-format
+msgid "Main Toolbar"
+msgstr ""

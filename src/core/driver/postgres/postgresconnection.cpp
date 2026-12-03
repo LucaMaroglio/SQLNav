@@ -220,4 +220,27 @@ void PostgresConnection::cancel()
     }
 }
 
+QString PostgresConnection::quoteIdentifier(const QString &name) const
+{
+    QString escaped = name;
+    escaped.replace(QLatin1Char('"'), QStringLiteral("\"\""));
+    return QLatin1Char('"') + escaped + QLatin1Char('"');
+}
+
+QString PostgresConnection::quoteLiteral(const QString &value) const
+{
+    const QByteArray in = value.toUtf8();
+    if (m_conn) {
+        // Gestisce standard_conforming_strings (usa E'...' se servono backslash).
+        if (char *out = PQescapeLiteral(m_conn, in.constData(), size_t(in.size()))) {
+            const QString result = QString::fromUtf8(out);
+            PQfreemem(out);
+            return result;
+        }
+    }
+    QString escaped = value;
+    escaped.replace(QLatin1Char('\''), QStringLiteral("''"));
+    return QLatin1Char('\'') + escaped + QLatin1Char('\'');
+}
+
 } // namespace SQLNav::Core

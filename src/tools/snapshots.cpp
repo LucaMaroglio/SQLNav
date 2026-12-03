@@ -15,9 +15,13 @@
 #include "ui/connection/connectiondialog.h"
 #include "ui/connection/connectionmanager.h"
 #include "ui/icons.h"
+#include "ui/info/infopane.h"
+#include "ui/localization.h"
 #include "ui/mainwindow/mainwindow.h"
+#include "ui/navigator/navigator.h"
 
 #include <KAboutData>
+#include <KActionCollection>
 #include <KLocalizedString>
 
 #include <QAbstractItemModel>
@@ -26,6 +30,8 @@
 #include <QTabWidget>
 #include <QTimer>
 #include <QTreeView>
+
+#include <functional>
 
 using namespace SQLNav;
 
@@ -52,6 +58,38 @@ void save(QWidget *w, const QString &dir, const QString &name)
     w->grab().save(path);
     qInfo("%s", qPrintable(path));
 }
+
+/// Nodo del navigatore dato il percorso dei testi; espande i nodi intermedi.
+QModelIndex walk(QTreeView *tree, const QStringList &path, bool expandLast)
+{
+    QModelIndex parent;
+    QAbstractItemModel *model = tree->model();
+    for (qsizetype i = 0; i < path.size(); ++i) {
+        const auto hits = model->match(model->index(0, 0, parent), Qt::DisplayRole, path.at(i), 1, Qt::MatchExactly | (i == 0 ? Qt::MatchRecursive : Qt::MatchFlags()));
+        if (hits.isEmpty()) {
+            qWarning("nodo non trovato: %s", qPrintable(path.mid(0, i + 1).join(QStringLiteral(" / "))));
+            return {};
+        }
+        parent = hits.first();
+        if (i + 1 < path.size() || expandLast) {
+            tree->expand(parent);
+        }
+    }
+    return parent;
+}
+
+/// Esegue i passi in sequenza, con una pausa dopo ciascuno (caricamenti asincroni).
+void runSteps(QObject *context, std::shared_ptr<QList<std::function<void()>>> steps, int delayMs)
+{
+    if (steps->isEmpty()) {
+        return;
+    }
+    auto step = steps->takeFirst();
+    step();
+    QTimer::singleShot(delayMs, context, [context, steps, delayMs] {
+        runSteps(context, steps, delayMs);
+    });
+}
 } // namespace
 
 int main(int argc, char *argv[])
@@ -68,7 +106,7 @@ int main(int argc, char *argv[])
     qputenv("XDG_DATA_HOME", (out + QStringLiteral("/xdg/data")).toLocal8Bit());
 
     QApplication app(argc, argv);
-    KLocalizedString::setApplicationDomain("sqlnav");
+    Ui::initLocalization();
     KAboutData about(QStringLiteral("sqlnav"), QStringLiteral("SQLNav"), QStringLiteral("dev"));
     KAboutData::setApplicationData(about);
     Ui::registerIcons();
@@ -109,18 +147,100 @@ int main(int argc, char *argv[])
     window->resize(1280, 760);
     window->show();
 
-    // Dopo le connessioni automatiche: seleziona MariaDB e salva le immagini.
-    QTimer::singleShot(4000, window, [window, out, &app] {
-        if (auto *tree = window->findChild<QTreeView *>()) {
-            const auto hits = tree->model()->match(tree->model()->index(0, 0), Qt::DisplayRole, QStringLiteral("MariaDB 11.4"), 1, Qt::MatchRecursive);
-            if (!hits.isEmpty()) {
-                tree->setCurrentIndex(hits.first());
-            }
+    // Dopo le connessioni automatiche: esplora l'albero e salva le immagini.
+    auto *tree = window->findChild<Ui::Navigator *>()->view();
+    auto *infoTabs = window->findChild<Ui::InfoPane *>()->findChild<QTabWidget *>();
+    auto select = [tree](const QStringList &path, bool expand = false) {
+        const QModelIndex idx = walk(tree, path, expand);
+        if (idx.isValid()) {
+            tree->setCurrentIndex(idx);
+            tree->scrollTo(idx);
         }
-        QApplication::processEvents();
+    };
+    auto steps = std::make_shared<QList<std::function<void()>>>();
+    // MariaDB: espande il database (carica gli oggetti) e seleziona la tabella ordini.
+    steps->append([select] {
+        select({QStringLiteral("MariaDB 11.4"), QStringLiteral("sqlnav_test")}, true);
+    });
+    steps->append([select] {
+        select({QStringLiteral("MariaDB 11.4"), QStringLiteral("sqlnav_test"), i18n("Tables")}, true);
+    });
+    steps->append([select] {
+        select({QStringLiteral("MariaDB 11.4"), QStringLiteral("sqlnav_test"), i18n("Tables")});
+    });
+    steps->append([window, out] {
         save(window, out, QStringLiteral("01-finestra"));
-
-        // Dialogo di connessione con tunnel SSH, una immagine per scheda.
+    });
+    steps->append([select] {
+        select({QStringLiteral("MariaDB 11.4"), QStringLiteral("sqlnav_test"), i18n("Tables"), QStringLiteral("ordini")});
+    });
+    steps->append([window, out, infoTabs] {
+        infoTabs->setCurrentIndex(1);
+        QApplication::processEvents();
+        save(window, out, QStringLiteral("02-mariadb-ddl"));
+    });
+    // PostgreSQL: database → schema vendite → funzioni.
+    steps->append([select] {
+        select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test")}, true);
+    });
+    steps->append([select] {
+        select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("vendite")}, true);
+    });
+    steps->append([select] {
+        select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("vendite"), i18n("Functions")}, true);
+    });
+    steps->append([select] {
+        select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("vendite"), i18n("Functions"), QStringLiteral("f_totale_cliente(p_cliente integer)")});
+    });
+    steps->append([window, out] {
+        save(window, out, QStringLiteral("03-postgres-funzione"));
+    });
+    steps->append([select, window] {
+        select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("vendite")});
+        window->actionCollection()->action(QStringLiteral("category_others"))->trigger();
+    });
+    steps->append([window, out, infoTabs] {
+        infoTabs->setCurrentIndex(0);
+        save(window, out, QStringLiteral("04-postgres-altri"));
+    });
+    // SQLite: tabelle con le colonne del riferimento e DDL di una tabella WITHOUT ROWID.
+    steps->append([select, window] {
+        window->actionCollection()->action(QStringLiteral("category_tables"))->trigger();
+        select({QStringLiteral("sqlnav_test.sqlite"), QStringLiteral("main")}, true);
+    });
+    steps->append([select] {
+        select({QStringLiteral("sqlnav_test.sqlite"), QStringLiteral("main"), i18n("Tables")}, true);
+    });
+    steps->append([select] {
+        select({QStringLiteral("sqlnav_test.sqlite"), QStringLiteral("main"), i18n("Tables"), QStringLiteral("righe_ordine")});
+    });
+    steps->append([window, out, infoTabs] {
+        infoTabs->setCurrentIndex(1);
+        save(window, out, QStringLiteral("05-sqlite-ddl"));
+    });
+    // MySQL 8: DDL di una funzione non visibile all'utente di prova.
+    steps->append([select] {
+        select({QStringLiteral("MySQL 8.4"), QStringLiteral("sqlnav_test")}, true);
+    });
+    steps->append([select] {
+        select({QStringLiteral("MySQL 8.4"), QStringLiteral("sqlnav_test"), i18n("Functions")}, true);
+    });
+    steps->append([select] {
+        select({QStringLiteral("MySQL 8.4"), QStringLiteral("sqlnav_test"), i18n("Functions"), QStringLiteral("f_totale_cliente")});
+    });
+    steps->append([window, out] {
+        save(window, out, QStringLiteral("06-mysql-ddl-nascosto"));
+    });
+    // Aggiornamento (F5) della connessione MariaDB: i nodi espansi si ripristinano.
+    steps->append([select, window] {
+        select({QStringLiteral("MariaDB 11.4")});
+        window->actionCollection()->action(QStringLiteral("refresh_connection"))->trigger();
+    });
+    steps->append([window, out] {
+        save(window, out, QStringLiteral("07-dopo-aggiornamento"));
+    });
+    // Dialogo di connessione con tunnel SSH, una immagine per scheda.
+    steps->append([window, out] {
         Core::ConnectionProfile demo = make(QString(), Engine::MariaDB, 3306, Environment::Production, QString(), false);
         demo.name = QStringLiteral("Gestionale");
         demo.host = QStringLiteral("localhost");
@@ -134,7 +254,7 @@ int main(int argc, char *argv[])
         dlg->show();
         QApplication::processEvents();
         auto *tabs = dlg->findChild<QTabWidget *>();
-        const char *names[] = {"02-dialogo-generale", "03-dialogo-avanzate", "04-dialogo-database", "05-dialogo-ssl", "06-dialogo-ssh"};
+        const char *names[] = {"10-dialogo-generale", "11-dialogo-avanzate", "12-dialogo-database", "13-dialogo-ssl", "14-dialogo-ssh"};
         for (int i = 0; i < tabs->count() && i < 5; ++i) {
             tabs->setCurrentIndex(i);
             QApplication::processEvents();
@@ -147,11 +267,15 @@ int main(int argc, char *argv[])
         auto *dlgLite = new Ui::ConnectionDialog(sqlite, true, window->connectionManager(), window);
         dlgLite->show();
         QApplication::processEvents();
-        save(dlgLite, out, QStringLiteral("07-dialogo-sqlite"));
+        save(dlgLite, out, QStringLiteral("15-dialogo-sqlite"));
         dlgLite->close();
-
+    });
+    steps->append([window, &app] {
         window->close();
         app.quit();
+    });
+    QTimer::singleShot(4000, window, [window, steps] {
+        runSteps(window, steps, 1200);
     });
     return app.exec();
 }

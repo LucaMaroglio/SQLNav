@@ -21,6 +21,11 @@ const ConnectionProfile &Session::profile() const
     return m_profile;
 }
 
+void Session::setKnownHostsFile(const QString &path)
+{
+    m_knownHostsFile = path;
+}
+
 ConnectParams Session::makeParams(const ConnectionProfile &p, const Secrets &secrets, int tunnelPort)
 {
     ConnectParams c;
@@ -51,17 +56,13 @@ Session::OpenResult Session::open(const Secrets &secrets, bool acceptUnknownHost
     std::lock_guard guard(m_mutex);
     OpenResult result;
 
-    if (m_connection) {
-        m_connection->close();
-        m_connection.reset();
-    }
-    m_tunnel.reset();
+    closeAll();
 
     int tunnelPort = 0;
     if (m_profile.ssh.enabled && isNetworkEngine(m_profile.engine)) {
         m_tunnel = std::make_unique<SshTunnel>();
         // Il server DB è visto dall'host SSH: "localhost" lì è la macchina remota.
-        const auto t = m_tunnel->start(m_profile.ssh, secrets.sshSecret, m_profile.host, m_profile.effectivePort(), acceptUnknownHostKey);
+        const auto t = m_tunnel->start(m_profile.ssh, secrets.sshSecret, m_profile.host, m_profile.effectivePort(), acceptUnknownHostKey, m_knownHostsFile);
         if (!t.ok) {
             result.error = t.error;
             result.hostKey = t.hostKey;
@@ -82,6 +83,8 @@ Session::OpenResult Session::open(const Secrets &secrets, bool acceptUnknownHost
         return result;
     }
     m_connection = std::move(conn);
+    m_params = params;
+    m_params.sqliteCreate = false;
     result.ok = true;
     return result;
 }
@@ -89,11 +92,58 @@ Session::OpenResult Session::open(const Secrets &secrets, bool acceptUnknownHost
 void Session::close()
 {
     std::lock_guard guard(m_mutex);
+    closeAll();
+}
+
+void Session::closeAll()
+{
+    {
+        std::lock_guard guard(m_cancelMutex);
+        for (auto &[name, conn] : m_extra) {
+            conn->close();
+        }
+        m_extra.clear();
+    }
     if (m_connection) {
         m_connection->close();
         m_connection.reset();
     }
     m_tunnel.reset();
+    m_params = ConnectParams();
+}
+
+Connection *Session::connectionFor(const QString &database, DbError *error)
+{
+    if (!m_connection) {
+        if (error) {
+            error->message = QStringLiteral("not connected");
+        }
+        return nullptr;
+    }
+    const QString mainDb = m_params.database.isEmpty() ? QStringLiteral("postgres") : m_params.database;
+    if (m_profile.engine != Engine::PostgreSQL || database.isEmpty() || database == mainDb) {
+        return m_connection.get();
+    }
+    {
+        std::lock_guard guard(m_cancelMutex);
+        auto it = m_extra.find(database);
+        if (it != m_extra.end()) {
+            if (it->second->isOpen()) {
+                return it->second.get();
+            }
+            m_extra.erase(it);
+        }
+    }
+    ConnectParams params = m_params;
+    params.database = database;
+    auto conn = createConnection(m_profile.engine);
+    if (!conn->open(params, error)) {
+        return nullptr;
+    }
+    std::lock_guard guard(m_cancelMutex);
+    Connection *raw = conn.get();
+    m_extra[database] = std::move(conn);
+    return raw;
 }
 
 bool Session::isOpen() const
@@ -115,6 +165,10 @@ void Session::cancel()
 {
     if (Connection *c = m_connection.get()) {
         c->cancel();
+    }
+    std::lock_guard guard(m_cancelMutex);
+    for (auto &[name, conn] : m_extra) {
+        conn->cancel();
     }
 }
 

@@ -19,6 +19,8 @@
 #include <QTreeView>
 #include <QVBoxLayout>
 
+#include <functional>
+
 namespace SQLNav::Ui
 {
 
@@ -29,6 +31,14 @@ namespace
 constexpr int KindRole = Qt::UserRole + 1;
 constexpr int IdRole = Qt::UserRole + 2;
 constexpr int EnvColorRole = Qt::UserRole + 3;
+constexpr int DatabaseRole = Qt::UserRole + 4;
+constexpr int SchemaRole = Qt::UserRole + 5;
+constexpr int CategoryRole = Qt::UserRole + 6;
+constexpr int ObjectKindRole = Qt::UserRole + 7;
+constexpr int NameRole = Qt::UserRole + 8;
+constexpr int TableRole = Qt::UserRole + 9;
+constexpr int ArgsRole = Qt::UserRole + 10;
+constexpr int SortRole = Qt::UserRole + 11;
 
 /// Disegna una striscia verticale con il colore dell'ambiente a sinistra della connessione.
 class EnvironmentDelegate : public QStyledItemDelegate
@@ -45,13 +55,39 @@ public:
         }
     }
 };
+
+/// Filtro di ricerca: i segnaposto ("Caricamento…") non corrispondono mai.
+class NavigatorFilter : public QSortFilterProxyModel
+{
+public:
+    using QSortFilterProxyModel::QSortFilterProxyModel;
+
+protected:
+    bool filterAcceptsRow(int row, const QModelIndex &parent) const override
+    {
+        const QModelIndex idx = sourceModel()->index(row, 0, parent);
+        if (!filterRegularExpression().pattern().isEmpty() && Navigator::Kind(idx.data(KindRole).toInt()) == Navigator::Kind::Placeholder) {
+            return false;
+        }
+        return QSortFilterProxyModel::filterAcceptsRow(row, parent);
+    }
+};
+
+QStandardItem *makeItem(Navigator::Kind kind, const QUuid &id, const QIcon &icon, const QString &text)
+{
+    auto *item = new QStandardItem(icon, text);
+    item->setData(int(kind), KindRole);
+    item->setData(id.toString(), IdRole);
+    item->setData(text, SortRole);
+    return item;
+}
 } // namespace
 
 Navigator::Navigator(ConnectionManager *manager, QWidget *parent)
     : QWidget(parent)
     , m_manager(manager)
     , m_model(new QStandardItemModel(this))
-    , m_proxy(new QSortFilterProxyModel(this))
+    , m_proxy(new NavigatorFilter(this))
     , m_view(new QTreeView(this))
     , m_search(new QLineEdit(this))
 {
@@ -60,6 +96,7 @@ Navigator::Navigator(ConnectionManager *manager, QWidget *parent)
     m_proxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
     m_proxy->setSortCaseSensitivity(Qt::CaseInsensitive);
     m_proxy->setSortLocaleAware(true);
+    m_proxy->setSortRole(SortRole);
 
     m_view->setModel(m_proxy);
     m_view->setHeaderHidden(true);
@@ -69,6 +106,7 @@ Navigator::Navigator(ConnectionManager *manager, QWidget *parent)
     m_view->setItemDelegate(new EnvironmentDelegate(m_view));
     m_view->setSortingEnabled(true);
     m_view->sortByColumn(0, Qt::AscendingOrder);
+    m_view->setUniformRowHeights(true);
 
     m_search->setPlaceholderText(i18n("Search…"));
     m_search->setClearButtonEnabled(true);
@@ -82,22 +120,53 @@ Navigator::Navigator(ConnectionManager *manager, QWidget *parent)
 
     connect(m_view->selectionModel(), &QItemSelectionModel::currentChanged, this, &Navigator::selectionChanged);
     connect(m_view, &QTreeView::activated, this, [this](const QModelIndex &index) {
-        if (Kind(index.data(KindRole).toInt()) == Kind::Connection) {
-            Q_EMIT connectionActivated(QUuid::fromString(index.data(IdRole).toString()));
+        const Kind kind = Kind(index.data(KindRole).toInt());
+        const QUuid id = QUuid::fromString(index.data(IdRole).toString());
+        if (kind == Kind::Connection) {
+            Q_EMIT connectionActivated(id);
+        } else if (kind == Kind::Object) {
+            if (const auto obj = currentObject()) {
+                Q_EMIT objectActivated(id, *obj);
+            }
         }
     });
     connect(m_view, &QTreeView::customContextMenuRequested, this, [this](const QPoint &pos) {
         Q_EMIT contextMenuRequested(m_view->viewport()->mapToGlobal(pos));
     });
+    connect(m_view, &QTreeView::expanded, this, &Navigator::onExpanded);
+    connect(m_view, &QTreeView::collapsed, this, [this](const QModelIndex &proxyIndex) {
+        m_expanded.remove(pathOf(m_proxy->mapToSource(proxyIndex)));
+    });
 
     connect(m_manager->store(), &ConnectionStore::changed, this, &Navigator::rebuild);
     connect(m_manager, &ConnectionManager::stateChanged, this, &Navigator::updateConnection);
+    connect(m_manager, &ConnectionManager::schemasChanged, this, &Navigator::updateSchemas);
+    connect(m_manager, &ConnectionManager::objectsChanged, this, &Navigator::updateObjects);
     rebuild();
 }
 
 QTreeView *Navigator::view() const
 {
     return m_view;
+}
+
+// --- Costruzione dell'albero -------------------------------------------------
+
+void Navigator::setPlaceholder(QStandardItem *parent, const QString &text, bool error) const
+{
+    parent->removeRows(0, parent->rowCount());
+    auto *item = new QStandardItem(text);
+    item->setData(int(Kind::Placeholder), KindRole);
+    item->setData(parent->data(IdRole), IdRole);
+    item->setFlags(Qt::ItemIsEnabled);
+    item->setToolTip(text);
+    if (error) {
+        item->setForeground(QColor(0xda, 0x44, 0x53));
+        item->setIcon(QIcon::fromTheme(QStringLiteral("dialog-error")));
+    } else {
+        item->setForeground(m_view->palette().placeholderText());
+    }
+    parent->appendRow(item);
 }
 
 void Navigator::decorate(QStandardItem *item, const QUuid &id) const
@@ -108,6 +177,7 @@ void Navigator::decorate(QStandardItem *item, const QUuid &id) const
     }
     const auto info = m_manager->info(id);
     item->setText(p->name);
+    item->setData(p->name, SortRole);
     item->setIcon(engineIcon(p->engine, info.state == ConnectionManager::State::Open));
     item->setData(environmentColor(p->environment), EnvColorRole);
 
@@ -128,13 +198,14 @@ void Navigator::decorate(QStandardItem *item, const QUuid &id) const
     }
     item->setToolTip(tip.join(QStringLiteral("<br/>")));
 
-    // Figli: i database, solo a connessione aperta.
+    // Figli: i database, solo a connessione aperta. Il contenuto si carica
+    // quando il database viene espanso (segnaposto fino ad allora).
     item->removeRows(0, item->rowCount());
     if (info.state == ConnectionManager::State::Open) {
         for (const QString &db : info.databases) {
-            auto *child = new QStandardItem(icon(QStringLiteral("sqlnav-database")), db);
-            child->setData(int(Kind::Database), KindRole);
-            child->setData(id.toString(), IdRole);
+            QStandardItem *child = makeItem(Kind::Database, id, icon(QStringLiteral("sqlnav-database")), db);
+            child->setData(db, DatabaseRole);
+            setPlaceholder(child, i18n("Loading…"), false);
             item->appendRow(child);
         }
     }
@@ -142,14 +213,13 @@ void Navigator::decorate(QStandardItem *item, const QUuid &id) const
 
 void Navigator::rebuild()
 {
+    saveExpanded();
     const QUuid selected = currentConnection();
     m_model->clear();
 
     QMap<QString, QStandardItem *> groups;
     for (const auto &p : m_manager->store()->profiles()) {
-        auto *item = new QStandardItem;
-        item->setData(int(Kind::Connection), KindRole);
-        item->setData(p.id.toString(), IdRole);
+        QStandardItem *item = makeItem(Kind::Connection, p.id, QIcon(), p.name);
         decorate(item, p.id);
         if (p.group.isEmpty()) {
             m_model->appendRow(item);
@@ -157,47 +227,231 @@ void Navigator::rebuild()
         }
         QStandardItem *&group = groups[p.group];
         if (!group) {
-            group = new QStandardItem(QIcon::fromTheme(QStringLiteral("folder")), p.group);
-            group->setData(int(Kind::Group), KindRole);
+            group = makeItem(Kind::Group, QUuid(), QIcon::fromTheme(QStringLiteral("folder")), p.group);
             m_model->appendRow(group);
         }
         group->appendRow(item);
     }
-    m_view->expandAll();
+    // Gruppi espansi; connessioni aperte espanse; il resto come prima.
     for (int i = 0; i < m_model->rowCount(); ++i) {
-        // Le connessioni aperte mostrano i database, quelle chiuse no.
         QStandardItem *top = m_model->item(i);
-        if (Kind(top->data(KindRole).toInt()) == Kind::Connection && top->rowCount() == 0) {
-            m_view->collapse(m_proxy->mapFromSource(top->index()));
+        if (Kind(top->data(KindRole).toInt()) == Kind::Group) {
+            m_view->expand(m_proxy->mapFromSource(top->index()));
         }
     }
+    for (const auto &p : m_manager->store()->profiles()) {
+        if (m_manager->isOpen(p.id)) {
+            if (QStandardItem *item = findConnectionItem(p.id)) {
+                m_view->expand(m_proxy->mapFromSource(item->index()));
+            }
+        }
+    }
+    restoreExpanded(m_model->invisibleRootItem());
     if (!selected.isNull()) {
         selectConnection(selected);
     }
     Q_EMIT selectionChanged();
 }
 
+void Navigator::updateConnection(const QUuid &id)
+{
+    if (QStandardItem *item = findConnectionItem(id)) {
+        saveExpanded();
+        decorate(item, id);
+        if (m_manager->isOpen(id)) {
+            m_view->expand(m_proxy->mapFromSource(item->index()));
+            restoreExpanded(item);
+        }
+    }
+    Q_EMIT selectionChanged();
+}
+
+void Navigator::onExpanded(const QModelIndex &proxyIndex)
+{
+    const QModelIndex src = m_proxy->mapToSource(proxyIndex);
+    m_expanded.insert(pathOf(src));
+    const Kind kind = Kind(src.data(KindRole).toInt());
+    const QUuid id = QUuid::fromString(src.data(IdRole).toString());
+    const QString db = src.data(DatabaseRole).toString();
+    if (kind == Kind::Database) {
+        if (m_manager->hasSchemas(id)) {
+            if (m_manager->schemasState(id, db) == ConnectionManager::LoadState::Loaded) {
+                updateSchemas(id, db);
+            } else {
+                m_manager->loadSchemas(id, db);
+            }
+        } else if (m_manager->objectsState(id, db, QString()) == ConnectionManager::LoadState::Loaded) {
+            updateObjects(id, db, QString());
+        } else {
+            m_manager->loadObjects(id, db, QString());
+        }
+    } else if (kind == Kind::Schema) {
+        const QString schema = src.data(SchemaRole).toString();
+        if (m_manager->objectsState(id, db, schema) == ConnectionManager::LoadState::Loaded) {
+            updateObjects(id, db, schema);
+        } else {
+            m_manager->loadObjects(id, db, schema);
+        }
+    }
+}
+
+void Navigator::updateSchemas(const QUuid &id, const QString &database)
+{
+    QStandardItem *dbItem = findContainer(id, database, QString());
+    if (!dbItem) {
+        return;
+    }
+    switch (m_manager->schemasState(id, database)) {
+    case ConnectionManager::LoadState::NotLoaded:
+    case ConnectionManager::LoadState::Loading:
+        setPlaceholder(dbItem, i18n("Loading…"), false);
+        return;
+    case ConnectionManager::LoadState::Failed:
+        setPlaceholder(dbItem, m_manager->catalogError(id, database), true);
+        return;
+    case ConnectionManager::LoadState::Loaded:
+        break;
+    }
+    // Già popolato con gli stessi schemi: non toccare (conserva l'espansione).
+    QStringList current;
+    for (int i = 0; i < dbItem->rowCount(); ++i) {
+        if (Kind(dbItem->child(i)->data(KindRole).toInt()) == Kind::Schema) {
+            current.append(dbItem->child(i)->data(SchemaRole).toString());
+        }
+    }
+    const QStringList schemas = m_manager->schemas(id, database);
+    if (current == schemas && !schemas.isEmpty()) {
+        return;
+    }
+    saveExpanded();
+    dbItem->removeRows(0, dbItem->rowCount());
+    for (const QString &schema : schemas) {
+        QStandardItem *item = makeItem(Kind::Schema, id, icon(QStringLiteral("sqlnav-schema")), schema);
+        item->setData(database, DatabaseRole);
+        item->setData(schema, SchemaRole);
+        setPlaceholder(item, i18n("Loading…"), false);
+        dbItem->appendRow(item);
+    }
+    restoreExpanded(dbItem);
+}
+
+void Navigator::updateObjects(const QUuid &id, const QString &database, const QString &schema)
+{
+    QStandardItem *container = findContainer(id, database, schema);
+    if (!container) {
+        return;
+    }
+    switch (m_manager->objectsState(id, database, schema)) {
+    case ConnectionManager::LoadState::NotLoaded:
+    case ConnectionManager::LoadState::Loading:
+        // Durante un aggiornamento si lascia il contenuto attuale.
+        if (container->rowCount() == 0 || Kind(container->child(0)->data(KindRole).toInt()) == Kind::Placeholder) {
+            setPlaceholder(container, i18n("Loading…"), false);
+        }
+        return;
+    case ConnectionManager::LoadState::Failed:
+        setPlaceholder(container, m_manager->catalogError(id, database, schema), true);
+        return;
+    case ConnectionManager::LoadState::Loaded:
+        break;
+    }
+
+    // Selezione corrente da ripristinare dopo la ricostruzione.
+    const auto selectedObject = currentObject();
+    const QUuid selectedId = currentConnection();
+    saveExpanded();
+    container->removeRows(0, container->rowCount());
+
+    const QList<ObjectKind> kinds = m_manager->objectKinds(id);
+    QMap<int, QStandardItem *> categories;
+    auto categoryItem = [&](ObjectCategory cat) {
+        QStandardItem *&item = categories[int(cat)];
+        if (!item) {
+            item = makeItem(Kind::Category, id, categoryIcon(cat), categoryName(cat));
+            item->setData(database, DatabaseRole);
+            item->setData(schema, SchemaRole);
+            item->setData(int(cat), CategoryRole);
+            item->setData(QStringLiteral("%1").arg(int(cat), 2, 10, QLatin1Char('0')), SortRole);
+        }
+        return item;
+    };
+    // Le categorie del motore compaiono anche se vuote (come nel riferimento).
+    for (ObjectKind k : kinds) {
+        ObjectCategory cat;
+        if (navigatorCategory(k, &cat)) {
+            categoryItem(cat);
+        }
+    }
+    const auto objects = m_manager->objects(id, database, schema);
+    for (const ObjectInfo &o : objects) {
+        ObjectCategory cat;
+        if (!navigatorCategory(o.ref.kind, &cat)) {
+            continue;
+        }
+        QStandardItem *item = makeItem(Kind::Object, id, objectKindIcon(o.ref.kind), o.ref.displayName());
+        item->setData(database, DatabaseRole);
+        item->setData(schema, SchemaRole);
+        item->setData(int(cat), CategoryRole);
+        item->setData(int(o.ref.kind), ObjectKindRole);
+        item->setData(o.ref.name, NameRole);
+        item->setData(o.ref.table, TableRole);
+        item->setData(o.ref.arguments, ArgsRole);
+        if (!o.ref.table.isEmpty()) {
+            item->setToolTip(i18nc("trigger or index on table", "%1 on %2", o.ref.name, o.ref.table));
+        }
+        categoryItem(cat)->appendRow(item);
+    }
+    for (QStandardItem *cat : std::as_const(categories)) {
+        container->appendRow(cat);
+    }
+    restoreExpanded(container);
+    if (selectedObject && selectedId == id && selectedObject->database == database && selectedObject->schema == schema) {
+        selectObject(id, *selectedObject);
+    }
+}
+
+// --- Ricerca dei nodi --------------------------------------------------------
+
 QStandardItem *Navigator::findConnectionItem(const QUuid &id) const
 {
     const QString key = id.toString();
-    const auto matches = m_model->match(m_model->index(0, 0), IdRole, key, -1, Qt::MatchExactly | Qt::MatchRecursive);
-    for (const QModelIndex &idx : matches) {
-        if (Kind(idx.data(KindRole).toInt()) == Kind::Connection) {
-            return m_model->itemFromIndex(idx);
+    for (int i = 0; i < m_model->rowCount(); ++i) {
+        QStandardItem *top = m_model->item(i);
+        if (Kind(top->data(KindRole).toInt()) == Kind::Connection && top->data(IdRole).toString() == key) {
+            return top;
+        }
+        for (int j = 0; j < top->rowCount(); ++j) {
+            QStandardItem *child = top->child(j);
+            if (Kind(child->data(KindRole).toInt()) == Kind::Connection && child->data(IdRole).toString() == key) {
+                return child;
+            }
         }
     }
     return nullptr;
 }
 
-void Navigator::updateConnection(const QUuid &id)
+QStandardItem *Navigator::findChild(QStandardItem *parent, Kind kind, const QString &name) const
 {
-    if (QStandardItem *item = findConnectionItem(id)) {
-        decorate(item, id);
-        if (m_manager->isOpen(id)) {
-            m_view->expand(m_proxy->mapFromSource(item->index()));
+    if (!parent) {
+        return nullptr;
+    }
+    const int role = kind == Kind::Database ? DatabaseRole : (kind == Kind::Schema ? SchemaRole : Qt::DisplayRole);
+    for (int i = 0; i < parent->rowCount(); ++i) {
+        QStandardItem *child = parent->child(i);
+        if (Kind(child->data(KindRole).toInt()) == kind && child->data(role).toString() == name) {
+            return child;
         }
     }
-    Q_EMIT selectionChanged();
+    return nullptr;
+}
+
+QStandardItem *Navigator::findContainer(const QUuid &id, const QString &database, const QString &schema) const
+{
+    QStandardItem *db = findChild(findConnectionItem(id), Kind::Database, database);
+    if (!db || schema.isEmpty()) {
+        return db;
+    }
+    return findChild(db, Kind::Schema, schema);
 }
 
 void Navigator::selectConnection(const QUuid &id)
@@ -206,6 +460,96 @@ void Navigator::selectConnection(const QUuid &id)
         m_view->setCurrentIndex(m_proxy->mapFromSource(item->index()));
     }
 }
+
+void Navigator::selectObject(const QUuid &id, const ObjectRef &object)
+{
+    ObjectCategory cat;
+    if (!navigatorCategory(object.kind, &cat)) {
+        return;
+    }
+    QStandardItem *container = findContainer(id, object.database, object.schema);
+    if (!container) {
+        return;
+    }
+    for (int i = 0; i < container->rowCount(); ++i) {
+        QStandardItem *catItem = container->child(i);
+        if (Kind(catItem->data(KindRole).toInt()) != Kind::Category || catItem->data(CategoryRole).toInt() != int(cat)) {
+            continue;
+        }
+        for (int j = 0; j < catItem->rowCount(); ++j) {
+            QStandardItem *o = catItem->child(j);
+            if (o->data(ObjectKindRole).toInt() == int(object.kind) && o->data(NameRole).toString() == object.name
+                && o->data(TableRole).toString() == object.table && o->data(ArgsRole).toString() == object.arguments) {
+                const QModelIndex idx = m_proxy->mapFromSource(o->index());
+                m_view->setCurrentIndex(idx);
+                m_view->scrollTo(idx);
+                return;
+            }
+        }
+    }
+}
+
+// --- Stato espanso -------------------------------------------------------------
+
+QString Navigator::pathOf(const QModelIndex &sourceIndex) const
+{
+    QStringList parts;
+    for (QModelIndex i = sourceIndex; i.isValid(); i = i.parent()) {
+        const Kind kind = Kind(i.data(KindRole).toInt());
+        QString key;
+        switch (kind) {
+        case Kind::Connection:
+            key = i.data(IdRole).toString();
+            break;
+        case Kind::Category:
+            key = QString::number(i.data(CategoryRole).toInt());
+            break;
+        default:
+            key = i.data(Qt::DisplayRole).toString();
+            break;
+        }
+        parts.prepend(QString::number(int(kind)) + QLatin1Char(':') + key);
+    }
+    return parts.join(QLatin1Char('/'));
+}
+
+void Navigator::saveExpanded()
+{
+    // m_expanded è aggiornato da expanded/collapsed; qui si registrano anche i
+    // nodi espansi prima di un cambio del filtro di ricerca.
+    std::function<void(const QModelIndex &)> walk = [&](const QModelIndex &proxyParent) {
+        for (int i = 0; i < m_proxy->rowCount(proxyParent); ++i) {
+            const QModelIndex idx = m_proxy->index(i, 0, proxyParent);
+            if (m_view->isExpanded(idx)) {
+                m_expanded.insert(pathOf(m_proxy->mapToSource(idx)));
+                walk(idx);
+            }
+        }
+    };
+    walk(QModelIndex());
+}
+
+void Navigator::restoreExpanded(QStandardItem *from)
+{
+    if (!from) {
+        return;
+    }
+    for (int i = 0; i < from->rowCount(); ++i) {
+        QStandardItem *child = from->child(i);
+        if (child->rowCount() == 0) {
+            continue;
+        }
+        if (m_expanded.contains(pathOf(child->index()))) {
+            const QModelIndex idx = m_proxy->mapFromSource(child->index());
+            if (!m_view->isExpanded(idx)) {
+                m_view->expand(idx); // onExpanded carica il contenuto se serve
+            }
+            restoreExpanded(child);
+        }
+    }
+}
+
+// --- Selezione -----------------------------------------------------------------
 
 QModelIndex Navigator::currentSourceIndex() const
 {
@@ -229,7 +573,37 @@ QUuid Navigator::currentConnection() const
 
 QString Navigator::currentDatabase() const
 {
-    return currentKind() == Kind::Database ? currentSourceIndex().data(Qt::DisplayRole).toString() : QString();
+    return currentSourceIndex().data(DatabaseRole).toString();
+}
+
+QString Navigator::currentSchema() const
+{
+    return currentSourceIndex().data(SchemaRole).toString();
+}
+
+std::optional<ObjectCategory> Navigator::currentCategory() const
+{
+    const Kind kind = currentKind();
+    if (kind != Kind::Category && kind != Kind::Object) {
+        return std::nullopt;
+    }
+    return ObjectCategory(currentSourceIndex().data(CategoryRole).toInt());
+}
+
+std::optional<ObjectRef> Navigator::currentObject() const
+{
+    if (currentKind() != Kind::Object) {
+        return std::nullopt;
+    }
+    const QModelIndex idx = currentSourceIndex();
+    ObjectRef ref;
+    ref.database = idx.data(DatabaseRole).toString();
+    ref.schema = idx.data(SchemaRole).toString();
+    ref.kind = ObjectKind(idx.data(ObjectKindRole).toInt());
+    ref.name = idx.data(NameRole).toString();
+    ref.table = idx.data(TableRole).toString();
+    ref.arguments = idx.data(ArgsRole).toString();
+    return ref;
 }
 
 } // namespace SQLNav::Ui

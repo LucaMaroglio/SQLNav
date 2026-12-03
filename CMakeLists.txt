@@ -65,6 +65,10 @@ add_definitions(
 add_subdirectory(src)
 add_subdirectory(data)
 
+# Traduzioni: po/<lingua>/sqlnav.po -> <build>/locale e share/locale.
+# Aggiornamento dei cataloghi: scripts/update-translations.sh
+ki18n_install(po)
+
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()

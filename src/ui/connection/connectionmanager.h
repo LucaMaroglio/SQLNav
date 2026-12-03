@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "core/catalog/catalog.h"
 #include "core/connection/connectionstore.h"
 #include "core/connection/secretstore.h"
 #include "core/connection/session.h"
@@ -87,11 +88,53 @@ public:
                                  bool sqliteCreate = false,
                                  bool acceptUnknownHostKey = false);
 
+    // --- Catalogo (cache per connessione aperta) ---------------------------
+    /// true se il motore organizza gli oggetti in schemi (PostgreSQL).
+    bool hasSchemas(const QUuid &id) const;
+    /// Tipi di oggetto gestiti dal motore della connessione.
+    QList<Core::ObjectKind> objectKinds(const QUuid &id) const;
+
+    enum class LoadState {
+        NotLoaded,
+        Loading,
+        Loaded,
+        Failed,
+    };
+    /// Stato del caricamento; schema vuoto per MySQL/MariaDB/SQLite.
+    LoadState objectsState(const QUuid &id, const QString &database, const QString &schema) const;
+    LoadState schemasState(const QUuid &id, const QString &database) const;
+    QList<Core::ObjectInfo> objects(const QUuid &id, const QString &database, const QString &schema) const;
+    QStringList schemas(const QUuid &id, const QString &database) const;
+    /// Messaggio dell'ultimo caricamento fallito.
+    QString catalogError(const QUuid &id, const QString &database, const QString &schema = QString()) const;
+
+    /// Avvia il caricamento se non è già in cache (force: rilegge comunque).
+    void loadObjects(const QUuid &id, const QString &database, const QString &schema, bool force = false);
+    void loadSchemas(const QUuid &id, const QString &database, bool force = false);
+    /// Rilegge schemi e oggetti già caricati di un database.
+    void refreshDatabase(const QUuid &id, const QString &database);
+
+    /// Legge il DDL di un oggetto in un thread di lavoro. done riceve DDL o errore;
+    /// non viene chiamata se context è distrutto prima.
+    void fetchDdl(const QUuid &id, const Core::ObjectRef &object, QObject *context, std::function<void(const QString &ddl, const QString &error)> done);
+
 Q_SIGNALS:
     void stateChanged(const QUuid &id);
     void openFailed(const QUuid &id, const QString &message);
+    /// Cambiato lo stato (in caricamento, caricati, errore) degli oggetti di un database/schema.
+    void objectsChanged(const QUuid &id, const QString &database, const QString &schema);
+    void schemasChanged(const QUuid &id, const QString &database);
 
 private:
+    struct CatalogEntry {
+        LoadState state = LoadState::NotLoaded;
+        QString error;
+        QStringList schemas;
+        QList<Core::ObjectInfo> objects;
+    };
+    static QString catalogKey(const QUuid &id, const QString &database, const QString &schema, bool schemaList);
+    void clearCatalog(const QUuid &id);
+
     void setState(const QUuid &id, State state);
     void startOpen(const QUuid &id, const Core::Secrets &secrets, QPointer<QWidget> parent);
 
@@ -99,6 +142,10 @@ private:
     Core::SecretStore *m_secrets;
     QHash<QUuid, std::shared_ptr<Core::Session>> m_sessions;
     QHash<QUuid, Info> m_info;
+    QHash<QString, CatalogEntry> m_catalog;
+    // Incrementata a ogni chiusura/aggiornamento: i risultati dei lavori
+    // avviati prima vengono scartati.
+    QHash<QUuid, quint64> m_generation;
 };
 
 } // namespace SQLNav::Ui

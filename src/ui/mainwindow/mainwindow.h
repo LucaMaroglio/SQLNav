@@ -3,9 +3,15 @@
 
 #pragma once
 
+#include "core/catalog/catalog.h"
 #include "core/driver/engine.h"
+#include "ui/catalog/catalogui.h"
+
+#include <QUuid>
 
 #include <KXmlGuiWindow>
+
+#include <optional>
 
 class QLabel;
 class QSplitter;
@@ -17,7 +23,9 @@ namespace SQLNav::Ui
 {
 
 class ConnectionManager;
+class InfoPane;
 class Navigator;
+class ObjectList;
 
 /// Finestra principale: navigatore | area a schede | pannello informazioni.
 /// Menu e toolbar sono definiti in data/sqlnavui.rc (KXmlGui).
@@ -55,13 +63,28 @@ private:
     void updateStatusBar();
     void showNavigatorMenu(const QPoint &globalPos);
 
+    /// Allinea la scheda Oggetti alla selezione del navigatore.
+    void syncObjectList();
+    void setCategory(ObjectCategory category);
+    void showObjectInfo(const QUuid &id, const Core::ObjectRef &object);
+    QString connectionInfoHtml(const QUuid &id) const;
+    void objectActivated(const QUuid &id, const Core::ObjectRef &object);
+
     ConnectionManager *m_manager = nullptr;
     QSplitter *m_splitter = nullptr;
     Navigator *m_navigator = nullptr;
     QTabWidget *m_tabs = nullptr;
-    QWidget *m_infoPane = nullptr;
-    QLabel *m_infoLabel = nullptr;
+    ObjectList *m_objectList = nullptr;
+    InfoPane *m_infoPane = nullptr;
     QLabel *m_statusLabel = nullptr;
+    QLabel *m_objectsLabel = nullptr;
+
+    // Il pannello informazioni segue l'ultima selezione fatta: navigatore o lista.
+    bool m_infoFromList = false;
+    // Oggetto mostrato nel pannello e numero della richiesta DDL in corso.
+    QUuid m_shownId;
+    std::optional<Core::ObjectRef> m_shownObject;
+    quint64 m_ddlRequest = 0;
 
     KToggleAction *m_showNavigator = nullptr;
     KToggleAction *m_showInfo = nullptr;

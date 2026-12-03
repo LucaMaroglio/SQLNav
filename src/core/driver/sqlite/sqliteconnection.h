@@ -28,6 +28,8 @@ public:
     bool execute(const QString &sql, QueryResult *result, DbError *error) override;
     QStringList databases(DbError *error) override;
     void cancel() override;
+    QString quoteIdentifier(const QString &name) const override;
+    QString quoteLiteral(const QString &value) const override;
 
 private:
     void fillError(DbError *error) const;
