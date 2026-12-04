@@ -354,3 +354,30 @@ MySQL/MariaDB serve una connessione come `root` (l'utente `sqlnav` non legge
    con `SHOW GRANTS FOR 'prova_ui'@'%'`.
 6. **Distruttivo:** *Elimina utente…* su `prova_ui` ▸ conferma: l'utente
    sparisce dall'elenco e dal server.
+
+## 11. Flatpak su Plasma 6 e Plasma 5 (fase 8)
+
+Pacchetto creato con `scripts/flatpak.sh --bundle` (vedi `packaging.md`).
+Le connessioni del Flatpak sono separate da quelle della build nativa.
+
+1. Plasma 5: copiare `sqlnav-0.1.0.flatpak` sulla VM, poi
+   `flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`
+   e `flatpak install --user sqlnav-0.1.0.flatpak` (scarica anche il runtime
+   KDE 6.11, circa 400 MB).
+2. Avvio dal menu delle applicazioni (*Sviluppo ▸ SQLNav*) e con
+   `flatpak run it.lucamaroglio.sqlnav`: finestra in italiano, icone, tema
+   chiaro/scuro del sistema; *Aiuto ▸ Informazioni* elenca le librerie.
+3. Nuove connessioni verso i container di prova (dalla VM Plasma 5 servono
+   l'indirizzo della VM Plasma 6 e le porte aperte): MariaDB, MySQL 8
+   (autenticazione `caching_sha2_password`), PostgreSQL; un file SQLite
+   nella home (anche la scrittura, che crea `-journal` accanto al file).
+4. *Salva password*: su Plasma 5 la password va in KWallet 5 (al primo
+   accesso KWallet chiede di autorizzare l'applicazione); dopo un riavvio
+   del programma la connessione si apre senza chiedere la password.
+5. Tunnel SSH verso `sqlnav-ssh` con chiave in `~/.ssh` e con l'agente SSH;
+   la conferma della chiave dell'host aggiorna `~/.ssh/known_hosts`.
+6. Dump in un file `.sql.gz` nella home ed esecuzione dello stesso file;
+   esportazione XLSX e importazione.
+7. Disinstallazione: `flatpak uninstall --user it.lucamaroglio.sqlnav`
+   (senza `--delete-data` le connessioni restano in
+   `~/.var/app/it.lucamaroglio.sqlnav/`).

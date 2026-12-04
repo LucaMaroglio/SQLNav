@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Luca Maroglio -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<component type="desktop-application">
+  <id>it.lucamaroglio.sqlnav</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>SQLNav</name>
+  <summary>Database client for MySQL, MariaDB, PostgreSQL and SQLite</summary>
+  <summary xml:lang="it">Client per database MySQL, MariaDB, PostgreSQL e SQLite</summary>
+  <developer id="it.lucamaroglio">
+    <name>Luca Maroglio</name>
+  </developer>
+  <description>
+    <p>
+      SQLNav is a graphical database client for KDE Plasma. It connects to
+      MySQL, MariaDB, PostgreSQL and SQLite, also through an SSH tunnel.
+    </p>
+    <p xml:lang="it">
+      SQLNav è un client grafico per database per KDE Plasma. Si collega a
+      MySQL, MariaDB, PostgreSQL e SQLite, anche tramite un tunnel SSH.
+    </p>
+    <ul>
+      <li>Object browser with tables, views, routines, triggers and DDL</li>
+      <li xml:lang="it">Navigatore degli oggetti con tabelle, viste, routine, trigger e DDL</li>
+      <li>Data grid with filters, sorting and editing in a transaction</li>
+      <li xml:lang="it">Griglia dei dati con filtri, ordinamento e modifica in una transazione</li>
+      <li>SQL editor with completion, multiple results and EXPLAIN</li>
+      <li xml:lang="it">Editor SQL con completamento, risultati multipli ed EXPLAIN</li>
+      <li>SQL dump of structure and data, execution of .sql and .sql.gz files</li>
+      <li xml:lang="it">Dump SQL di struttura e dati, esecuzione di file .sql e .sql.gz</li>
+      <li>Designers for tables, views and routines</li>
+      <li xml:lang="it">Designer di tabelle, viste e routine</li>
+      <li>Import and export of text, CSV, JSON, XML and XLSX files; table copy between servers</li>
+      <li xml:lang="it">Import ed export di file di testo, CSV, JSON, XML e XLSX; copia di tabelle fra server</li>
+      <li>Server monitor, users and privileges</li>
+      <li xml:lang="it">Monitor del server, utenti e privilegi</li>
+    </ul>
+  </description>
+  <url type="homepage">https://git.zenity.it/luca/SQLNav</url>
+  <url type="bugtracker">https://git.zenity.it/luca/SQLNav/issues</url>
+  <launchable type="desktop-id">it.lucamaroglio.sqlnav.desktop</launchable>
+  <provides>
+    <binary>sqlnav</binary>
+  </provides>
+  <categories>
+    <category>Development</category>
+    <category>Database</category>
+  </categories>
+  <keywords>
+    <keyword>SQL</keyword>
+    <keyword>database</keyword>
+    <keyword>MySQL</keyword>
+    <keyword>MariaDB</keyword>
+    <keyword>PostgreSQL</keyword>
+    <keyword>SQLite</keyword>
+  </keywords>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-04">
+      <description>
+        <p>First version: connections, browser, data grid, SQL editor, dump and SQL files, designers, tools.</p>
+      </description>
+    </release>
+  </releases>
+</component>

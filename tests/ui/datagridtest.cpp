@@ -19,6 +19,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QLineEdit>
+#include <QLocale>
 #include <QStandardPaths>
 #include <QTableView>
 #include <QTemporaryDir>
@@ -246,7 +247,8 @@ private Q_SLOTS:
         QCOMPARE(model->rowCount(), kRows - 1000);
         QCOMPARE(model->value(0, 0).toLongLong(), qint64(1001));
         QVERIFY(!action(&view, "next_page")->isEnabled());
-        QVERIFY(view.statusText().contains(QString::number(kRows)));
+        // Il numero segue la localizzazione (1234 in italiano, 1,234 in inglese).
+        QVERIFY(view.statusText().contains(QLocale().toString(kRows)));
 
         action(&view, "first_page")->trigger();
         QVERIFY(waitLoaded(&view));

@@ -417,11 +417,11 @@ private Q_SLOTS:
         QCOMPARE(dragged.size(), 3);
 
         // Rilascio sulla lista: dallo stesso database no, da un altro sì.
-        QDragEnterEvent same(QPointF(10, 10), Qt::CopyAction, data.get(), Qt::LeftButton, Qt::NoModifier);
+        QDragEnterEvent same(QPoint(10, 10), Qt::CopyAction, data.get(), Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(list, &same);
         QVERIFY(!same.isAccepted());
         std::unique_ptr<QMimeData> other(Ui::tablesMimeData(m_source, {ObjectRef{QStringLiteral("main"), {}, ObjectKind::Table, QStringLiteral("clienti"), {}, {}}}));
-        QDragEnterEvent enter(QPointF(10, 10), Qt::CopyAction, other.get(), Qt::LeftButton, Qt::NoModifier);
+        QDragEnterEvent enter(QPoint(10, 10), Qt::CopyAction, other.get(), Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(list, &enter);
         QVERIFY(enter.isAccepted());
         QSignalSpy dropped(list, &Ui::ObjectList::tablesDropped);

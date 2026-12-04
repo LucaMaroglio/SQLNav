@@ -42,6 +42,9 @@ Thumbs.db
 
 # Flatpak
 .flatpak-builder/
+flatpak-build/
+flatpak-repo/
+*.flatpak
 repo/
 
 # Dati locali dei container di test
@@ -52,3 +55,6 @@ dev/data/
 docs/riferimento-ui/img/
 docs/Screenshot2/
 docs/Screenshot3/
+
+# Appunti locali (mai pubblicati)
+INFO.txt

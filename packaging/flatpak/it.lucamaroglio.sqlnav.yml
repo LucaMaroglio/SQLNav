@@ -1,0 +1,118 @@
+# SPDX-FileCopyrightText: 2026 Luca Maroglio
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Flatpak di SQLNav (runtime KDE 6): unico pacchetto per Plasma 6 e Plasma 5.
+# Build e installazione per l'utente: scripts/flatpak.sh (vedi docs/packaging.md).
+id: it.lucamaroglio.sqlnav
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+command: sqlnav
+rename-icon: it.lucamaroglio.sqlnav
+finish-args:
+  - --share=ipc
+  - --share=network          # server di database e tunnel SSH
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --socket=ssh-auth        # chiavi dall'agente SSH
+  # File SQLite (con i file -journal/-wal accanto), dump, import, chiavi in ~/.ssh
+  # e known_hosts: il portale documenti espone un file solo, non la cartella.
+  - --filesystem=home
+  # Password nel portachiavi (QtKeychain): KWallet su Plasma 6 e 5, Secret Service.
+  - --talk-name=org.kde.kwalletd6
+  - --talk-name=org.kde.kwalletd5
+  - --talk-name=org.freedesktop.secrets
+  - --talk-name=org.freedesktop.Notifications
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /lib/cmake
+  - /share/man
+  - /share/doc
+  - '*.a'
+  - '*.la'
+  - /bin/pg_config
+modules:
+  # MariaDB Connector/C: client di MySQL e MariaDB (plugin di autenticazione
+  # come caching_sha2_password di MySQL 8 in /app/lib/mariadb/plugin).
+  - name: mariadb-connector-c
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DWITH_UNIT_TESTS=OFF
+      - -DWITH_EXTERNAL_ZLIB=ON
+      - -DWITH_SSL=OPENSSL
+      - -DCLIENT_PLUGIN_REMOTE_IO=OFF
+      - -DINSTALL_LIBDIR=lib
+      - -DINSTALL_INCLUDEDIR=include/mariadb
+      - -DINSTALL_PLUGINDIR=lib/mariadb/plugin
+      - -DINSTALL_PCDIR=lib/pkgconfig
+    sources:
+      - type: git
+        url: https://github.com/mariadb-corporation/mariadb-connector-c.git
+        tag: v3.4.11
+        commit: be67a4fc1e0493913732df90e562f122bff9dfe3
+
+  # libpq di PostgreSQL: solo la libreria client e le intestazioni.
+  - name: libpq
+    buildsystem: simple
+    build-commands:
+      - ./configure --prefix=/app --libdir=/app/lib --with-openssl --without-readline --without-icu
+      - make -C src/include install
+      - make -C src/interfaces/libpq -j $FLATPAK_BUILDER_N_JOBS install
+      - make -C src/bin/pg_config install
+    sources:
+      - type: archive
+        url: https://ftp.postgresql.org/pub/source/v17.12/postgresql-17.12.tar.bz2
+        sha256: 9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e2537be769ac55
+
+  # libssh: tunnel SSH.
+  - name: libssh
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INSTALL_LIBDIR=lib
+      - -DWITH_EXAMPLES=OFF
+      - -DWITH_GSSAPI=OFF
+      - -DUNIT_TESTING=OFF
+    sources:
+      - type: git
+        url: https://git.libssh.org/projects/libssh.git
+        tag: libssh-0.12.2
+        commit: 07430deb9b97b751ec5ea5a7fc307f40bf042e0a
+
+  # QtKeychain: password nel portachiavi.
+  - name: qtkeychain
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INSTALL_LIBDIR=lib
+      - -DBUILD_WITH_QT6=ON
+      - -DBUILD_TRANSLATIONS=OFF
+      - -DBUILD_TEST_APPLICATION=OFF
+    sources:
+      - type: git
+        url: https://github.com/frankosterfeld/qtkeychain.git
+        tag: 0.18.0
+        commit: e86bc3cbb50b172be61ed857803a372412b6ad85
+
+  - name: sqlnav
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_TESTING=OFF
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - build
+          - .git
+          - .flatpak-builder
+          - flatpak-build
+          - flatpak-repo
+          - INFO.txt
+          - docs
