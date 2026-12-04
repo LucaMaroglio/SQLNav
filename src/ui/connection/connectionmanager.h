@@ -147,6 +147,16 @@ public:
                       QObject *context,
                       std::function<void(Core::Connection *connection, Core::DbError *error)> work,
                       std::function<void(const Core::DbError &error)> done);
+    /// Come runDedicated(), con due connessioni dedicate `key` (anche di due
+    /// profili diversi, o dello stesso): per le copie fra database.
+    void runDedicatedPair(const QUuid &sourceId,
+                          const QString &sourceDatabase,
+                          const QUuid &targetId,
+                          const QString &targetDatabase,
+                          const QString &key,
+                          QObject *context,
+                          std::function<void(Core::Connection *source, Core::Connection *target, Core::DbError *error)> work,
+                          std::function<void(const Core::DbError &error)> done);
     void cancelDedicated(const QUuid &id, const QString &key);
     /// Chiude la connessione dedicata in un thread di lavoro.
     void releaseDedicated(const QUuid &id, const QString &key);

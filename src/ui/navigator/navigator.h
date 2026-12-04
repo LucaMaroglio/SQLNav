@@ -53,6 +53,9 @@ public:
     std::optional<ObjectCategory> currentCategory() const;
     /// Oggetto selezionato.
     std::optional<Core::ObjectRef> currentObject() const;
+    /// Oggetti selezionati (Ctrl/Maiusc+clic) nello stesso database/schema
+    /// dell'oggetto corrente, che è il primo. Vuoto se il corrente non è un oggetto.
+    QList<Core::ObjectRef> selectedObjects() const;
 
     void selectConnection(const QUuid &id);
     /// Seleziona un oggetto, se il suo ramo è già caricato.
@@ -66,6 +69,8 @@ Q_SIGNALS:
     /// Doppio clic o Invio su un oggetto.
     void objectActivated(const QUuid &id, const Core::ObjectRef &object);
     void contextMenuRequested(const QPoint &globalPos);
+    /// Tabelle trascinate su un database o schema (anche di un'altra connessione).
+    void tablesDropped(const QUuid &source, const QList<Core::ObjectRef> &tables, const QUuid &target, const QString &database, const QString &schema);
 
 private:
     void rebuild();

@@ -8,6 +8,9 @@
 #include <QIcon>
 #include <QList>
 #include <QString>
+#include <QUuid>
+
+class QMimeData;
 
 namespace SQLNav::Ui
 {
@@ -45,5 +48,11 @@ bool isNumericProperty(const QString &key);
 
 /// Proprietà da mostrare come colonne nella lista oggetti, in ordine.
 QStringList listColumns(ObjectCategory category);
+
+/// Tabelle trascinate (dal navigatore o dalla scheda Oggetti) per copiarle
+/// in un altro database: connessione d'origine e tabelle.
+QString tablesMimeType();
+QMimeData *tablesMimeData(const QUuid &source, const QList<Core::ObjectRef> &tables);
+bool decodeTablesMimeData(const QMimeData *data, QUuid *source, QList<Core::ObjectRef> *tables);
 
 } // namespace SQLNav::Ui

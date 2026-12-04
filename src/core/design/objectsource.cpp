@@ -76,6 +76,8 @@ QString orReplace(const QString &sql)
 QString kindKeyword(ObjectKind kind)
 {
     switch (kind) {
+    case ObjectKind::Table:
+        return QStringLiteral("TABLE");
     case ObjectKind::View:
         return QStringLiteral("VIEW");
     case ObjectKind::MaterializedView:
@@ -291,6 +293,93 @@ DesignScript objectSaveScript(Engine engine, const ObjectRef &original, const QS
         s.notes.append(i18n("The name changes: %1 is created and %2 is deleted.", header->name, original.name));
     }
     return s;
+}
+
+namespace
+{
+/// Nome qualificato: schema.nome (PostgreSQL), database.nome (gli altri).
+QString qualifiedName(Engine engine, const ObjectRef &object)
+{
+    const SqlDialect q(engine);
+    if (engine == Engine::PostgreSQL) {
+        return q.identifier(object.schema.isEmpty() ? QStringLiteral("public") : object.schema) + QLatin1Char('.') + q.identifier(object.name);
+    }
+    return q.identifier(object.database.isEmpty() ? QStringLiteral("main") : object.database) + QLatin1Char('.') + q.identifier(object.name);
+}
+} // namespace
+
+QString dropObjectSql(Engine engine, const ObjectRef &object)
+{
+    const QString keyword = kindKeyword(object.kind);
+    if (keyword.isEmpty() || object.name.isEmpty() || (engine == Engine::SQLite && object.kind != ObjectKind::Table && object.kind != ObjectKind::View)) {
+        return {};
+    }
+    QString name = qualifiedName(engine, object);
+    if (engine == Engine::PostgreSQL && (object.kind == ObjectKind::Function || object.kind == ObjectKind::Procedure)) {
+        name += QLatin1Char('(') + object.arguments + QLatin1Char(')');
+    }
+    return QStringLiteral("DROP %1 %2").arg(keyword, name);
+}
+
+QString emptyTableSql(Engine engine, const ObjectRef &table)
+{
+    if (table.kind != ObjectKind::Table || table.name.isEmpty()) {
+        return {};
+    }
+    return QStringLiteral("DELETE FROM %1").arg(qualifiedName(engine, table));
+}
+
+namespace
+{
+int runEach(Connection *c, const QList<ObjectRef> &objects, QString (*sqlFor)(Engine, const ObjectRef &), QList<std::pair<ObjectRef, QString>> *failed)
+{
+    QList<std::pair<ObjectRef, QString>> pending; // oggetto, istruzione
+    for (const ObjectRef &o : objects) {
+        const QString sql = sqlFor(c->engine(), o);
+        if (sql.isEmpty()) {
+            if (failed) {
+                failed->append({o, i18n("Not supported for this kind of object.")});
+            }
+        } else {
+            pending.append({o, sql});
+        }
+    }
+    int done = 0;
+    QStringList errors;
+    bool progress = true;
+    while (!pending.isEmpty() && progress) {
+        progress = false;
+        QList<std::pair<ObjectRef, QString>> next;
+        errors.clear();
+        for (const auto &[object, sql] : std::as_const(pending)) {
+            DbError e;
+            if (c->execute(sql, nullptr, &e)) {
+                ++done;
+                progress = true;
+            } else {
+                next.append({object, sql});
+                errors.append(e.message);
+            }
+        }
+        pending = next;
+    }
+    if (failed) {
+        for (qsizetype i = 0; i < pending.size(); ++i) {
+            failed->append({pending.at(i).first, errors.value(i)});
+        }
+    }
+    return done;
+}
+} // namespace
+
+int dropObjects(Connection *connection, const QList<ObjectRef> &objects, QList<std::pair<ObjectRef, QString>> *failed)
+{
+    return runEach(connection, objects, &dropObjectSql, failed);
+}
+
+int emptyTables(Connection *connection, const QList<ObjectRef> &tables, QList<std::pair<ObjectRef, QString>> *failed)
+{
+    return runEach(connection, tables, &emptyTableSql, failed);
 }
 
 } // namespace SQLNav::Core

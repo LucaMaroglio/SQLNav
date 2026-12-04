@@ -11,8 +11,12 @@
 
 #include <optional>
 
+class QDragEnterEvent;
+class QDragMoveEvent;
+class QDropEvent;
 class QLabel;
 class QLineEdit;
+class QMimeData;
 class QSortFilterProxyModel;
 class QStackedWidget;
 class QStandardItemModel;
@@ -40,6 +44,10 @@ public:
 
     void selectObject(const Core::ObjectRef &object);
     std::optional<Core::ObjectRef> currentObject() const;
+    /// Oggetti selezionati (Ctrl/Maiusc+clic), nell'ordine della lista, con
+    /// il corrente per primo se selezionato.
+    QList<Core::ObjectRef> selectedObjects() const;
+    QTreeView *view() const;
 
     /// Testo per la barra di stato (es. "6 tabelle").
     QString summary() const;
@@ -48,10 +56,23 @@ Q_SIGNALS:
     void currentObjectChanged();
     void objectActivated(const QUuid &id, const Core::ObjectRef &object);
     void summaryChanged();
+    /// Cambia la selezione (anche multipla).
+    void selectionChanged();
+    void contextMenuRequested(const QPoint &globalPos);
+    /// Tabelle rilasciate sulla lista: vanno copiate nel database/schema mostrato.
+    void tablesDropped(const QUuid &source, const QList<Core::ObjectRef> &tables, const QUuid &target, const QString &database, const QString &schema);
+
+protected:
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dragMoveEvent(QDragMoveEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
 
 private:
     void reload();
     void showMessage(const QString &text);
+    /// Tabelle trascinate che si possono copiare qui (non dallo stesso
+    /// database/schema).
+    bool acceptsTables(const QMimeData *data, QUuid *source = nullptr, QList<Core::ObjectRef> *tables = nullptr) const;
 
     ConnectionManager *m_manager;
     QUuid m_id;

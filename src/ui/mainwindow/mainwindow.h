@@ -9,6 +9,8 @@
 
 #include <QUuid>
 
+#include <functional>
+
 #include <KXmlGuiWindow>
 
 #include <optional>
@@ -67,7 +69,10 @@ private:
     void updateActions();
     void updateInfoPane();
     void updateStatusBar();
-    void showNavigatorMenu(const QPoint &globalPos);
+    /// Menu contestuale del navigatore o della scheda Oggetti (fromList).
+    void showContextMenu(const QPoint &globalPos, bool fromList);
+    /// Tabelle trascinate su un database: menu "struttura e dati / solo struttura".
+    void tablesDropped(const QUuid &source, const QList<Core::ObjectRef> &tables, const QUuid &target, const QString &database, const QString &schema);
 
     /// Allinea la scheda Oggetti alla selezione del navigatore.
     void syncObjectList();
@@ -82,6 +87,12 @@ private:
     void executeSqlFile();
     /// Dump del database, schema o tabella selezionati nel navigatore.
     void dumpSql(bool structureOnly);
+    /// Export dei dati delle tabelle/viste selezionate (o del database/schema).
+    void exportWizard();
+    /// Import di file nel database/schema (o nella tabella selezionata).
+    void importWizard();
+    /// Esegue open quando l'elenco degli oggetti del database/schema è letto.
+    void withObjects(const QUuid &id, const QString &database, const QString &schema, std::function<void()> open);
     QueryView *openQuery(const QUuid &id, const QString &database);
     /// Apre (o porta in primo piano) il designer di una tabella; nome vuoto =
     /// tabella nuova nel database/schema indicati.
@@ -103,6 +114,24 @@ private:
     QList<EditorTab *> editorTabs() const;
     void copy();
 
+    /// Connessione, database/schema e oggetti su cui agiscono il menu
+    /// contestuale e le azioni del menu Oggetti: quelli della scheda Oggetti se
+    /// è stata usata per ultima, altrimenti quelli del navigatore.
+    struct ObjectContext {
+        QUuid id;
+        QString database;
+        QString schema;
+        QList<Core::ObjectRef> objects;
+        bool fromList = false;
+    };
+    ObjectContext objectContext() const;
+    /// Elimina gli oggetti selezionati (con conferma).
+    void deleteObjects();
+    /// Elimina tutti i record delle tabelle selezionate (con conferma).
+    void emptyTables();
+    /// Copia delle tabelle selezionate nello stesso database (nome_copy).
+    void duplicateTables(bool data);
+
     ConnectionManager *m_manager = nullptr;
     QSplitter *m_splitter = nullptr;
     Navigator *m_navigator = nullptr;
@@ -114,6 +143,8 @@ private:
 
     // Il pannello informazioni segue l'ultima selezione fatta: navigatore o lista.
     bool m_infoFromList = false;
+    // Menu contestuale e menu Oggetti agiscono sull'ultimo pannello con il fuoco.
+    bool m_contextFromList = false;
     // Oggetto mostrato nel pannello e numero della richiesta DDL in corso.
     QUuid m_shownId;
     std::optional<Core::ObjectRef> m_shownObject;

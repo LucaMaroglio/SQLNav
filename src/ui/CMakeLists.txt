@@ -40,7 +40,11 @@ add_library(sqlnav_ui STATIC
     query/queryview.cpp
     settings/settingsdialog.cpp
     transfer/dumpdialog.cpp
+    transfer/tablecopydialog.cpp
     transfer/executesqlfiledialog.cpp
+    transfer/transferwizard.cpp
+    transfer/exportwizard.cpp
+    transfer/importwizard.cpp
     settings/settingsdialog.h
     query/queryview.h
     query/sqlcompletionmodel.cpp

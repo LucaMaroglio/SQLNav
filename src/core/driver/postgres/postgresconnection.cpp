@@ -14,6 +14,49 @@ namespace
 {
 constexpr Oid kByteaOid = 17;
 
+/// Nome dei tipi più comuni (per l'export: date, booleani, numeri).
+QString typeNameOf(Oid oid)
+{
+    switch (oid) {
+    case 16:
+        return QStringLiteral("bool");
+    case 17:
+        return QStringLiteral("bytea");
+    case 20:
+        return QStringLiteral("int8");
+    case 21:
+        return QStringLiteral("int2");
+    case 23:
+        return QStringLiteral("int4");
+    case 25:
+        return QStringLiteral("text");
+    case 114:
+        return QStringLiteral("json");
+    case 700:
+        return QStringLiteral("float4");
+    case 701:
+        return QStringLiteral("float8");
+    case 1043:
+        return QStringLiteral("varchar");
+    case 1082:
+        return QStringLiteral("date");
+    case 1083:
+        return QStringLiteral("time");
+    case 1114:
+        return QStringLiteral("timestamp");
+    case 1184:
+        return QStringLiteral("timestamptz");
+    case 1266:
+        return QStringLiteral("timetz");
+    case 1700:
+        return QStringLiteral("numeric");
+    case 3802:
+        return QStringLiteral("jsonb");
+    default:
+        return {};
+    }
+}
+
 bool isNumericOid(Oid oid)
 {
     switch (oid) {
@@ -270,6 +313,7 @@ bool PostgresConnection::query(const QString &sql, int blockSize, const RowBlock
                     meta.name = QString::fromUtf8(PQfname(res, c));
                     meta.binary = PQftype(res, c) == kByteaOid;
                     meta.numeric = isNumericOid(PQftype(res, c));
+                    meta.typeName = typeNameOf(PQftype(res, c));
                     columns.append(meta);
                 }
             }

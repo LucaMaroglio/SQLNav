@@ -16,6 +16,10 @@ add_library(sqlnav_core STATIC
     transfer/sqldump.cpp
     transfer/sqlfile.cpp
     transfer/sqlimport.cpp
+    transfer/tablecopy.cpp
+    transfer/dataexport.cpp
+    transfer/dataimport.cpp
+    transfer/datafiles.cpp
     connection/connectionprofile.cpp
     connection/connectionstore.cpp
     connection/secretstore.cpp
@@ -39,6 +43,7 @@ target_link_libraries(sqlnav_core
         Qt6::Core
     PRIVATE
         KF6::I18n
+        KF6::Archive
         PkgConfig::MariaDB
         PostgreSQL::PostgreSQL
         SQLite::SQLite3

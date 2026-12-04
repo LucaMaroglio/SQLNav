@@ -1,0 +1,7 @@
+# Perdite di librerie esterne, non di SQLNav (LeakSanitizer).
+#
+# KMessageBox chiede al plugin di integrazione di KDE di emettere una
+# notifica: l'oggetto KNotification si libera solo quando la notifica si
+# chiude, dopo la fine del test.
+leak:KNotification::KNotification
+leak:KMessageBox::createKMessageBox

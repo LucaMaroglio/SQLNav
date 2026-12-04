@@ -755,6 +755,100 @@ private Q_SLOTS:
 
         dropScratch(c.get());
     }
+
+    void dropAndEmpty_data()
+    {
+        addEngines();
+    }
+    void dropAndEmpty()
+    {
+        QFETCH(Engine, engine);
+        QTemporaryDir dir;
+        std::unique_ptr<Connection> c;
+        if (engine == Engine::SQLite) {
+            c = connectTo(engine, QString(), false, dir.filePath(QStringLiteral("d.sqlite")));
+            QVERIFY(c);
+            QVERIFY(exec(c.get(), QStringLiteral("PRAGMA foreign_keys = ON")));
+        } else {
+            SKIP_WITHOUT_TEST_DB();
+            c = openScratch(engine);
+        }
+        QVERIFY(c);
+        const bool pg = engine == Engine::PostgreSQL;
+        const bool sqlite = engine == Engine::SQLite;
+        const QString db = sqlite ? QStringLiteral("main") : kScratch;
+        const QString p = sqlite ? QString() : QStringLiteral("sqlnav_dt.");
+        auto ref = [&](ObjectKind kind, const QString &name, const QString &args = QString()) {
+            ObjectRef r;
+            r.database = pg ? QStringLiteral("sqlnav_test") : db;
+            r.schema = pg ? kScratch : QString();
+            r.kind = kind;
+            r.name = name;
+            r.arguments = args;
+            return r;
+        };
+        QVERIFY(exec(c.get(), QStringLiteral("CREATE TABLE %1padre (id INTEGER PRIMARY KEY)").arg(p)));
+        QVERIFY(exec(c.get(), QStringLiteral("CREATE TABLE %1figlio (id INTEGER PRIMARY KEY, padre INTEGER REFERENCES %1padre(id))").arg(p)));
+        QVERIFY(exec(c.get(), QStringLiteral("CREATE VIEW %1vista AS SELECT id FROM %1figlio").arg(p)));
+        QVERIFY(exec(c.get(), QStringLiteral("INSERT INTO %1padre VALUES (1), (2)").arg(p)));
+        QVERIFY(exec(c.get(), QStringLiteral("INSERT INTO %1figlio VALUES (10, 1), (11, 2)").arg(p)));
+        QList<ObjectRef> objects{ref(ObjectKind::Table, QStringLiteral("padre")), ref(ObjectKind::Table, QStringLiteral("figlio"))};
+        if (pg) {
+            QVERIFY(exec(c.get(), QStringLiteral("CREATE FUNCTION sqlnav_dt.f1(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a'")));
+            QVERIFY(exec(c.get(), QStringLiteral("CREATE FUNCTION sqlnav_dt.f1(a text) RETURNS text LANGUAGE sql AS 'SELECT a'")));
+            QVERIFY(exec(c.get(), QStringLiteral("CREATE PROCEDURE sqlnav_dt.p1() LANGUAGE plpgsql AS $$ BEGIN END $$")));
+        } else if (!sqlite) {
+            QVERIFY(exec(c.get(), QStringLiteral("CREATE FUNCTION sqlnav_dt.f1(a INT) RETURNS INT DETERMINISTIC RETURN a")));
+            QVERIFY(exec(c.get(), QStringLiteral("CREATE PROCEDURE sqlnav_dt.p1() BEGIN END")));
+        }
+        const QString count = QStringLiteral("SELECT COUNT(*) FROM %1");
+
+        // Svuota: padre prima di figlio fallisce al primo giro, poi riesce.
+        QList<std::pair<ObjectRef, QString>> failed;
+        QCOMPARE(emptyTables(c.get(), objects, &failed), 2);
+        QVERIFY(failed.isEmpty());
+        QCOMPARE(column(c.get(), count.arg(p + QStringLiteral("padre"))), QStringList{QStringLiteral("0")});
+        QCOMPARE(column(c.get(), count.arg(p + QStringLiteral("figlio"))), QStringList{QStringLiteral("0")});
+        // La vista non si svuota.
+        QCOMPARE(emptyTables(c.get(), {ref(ObjectKind::View, QStringLiteral("vista"))}, &failed), 0);
+        QCOMPARE(failed.size(), 1);
+        failed.clear();
+
+        // Elimina: la tabella usata dalla vista resta (niente CASCADE) su
+        // PostgreSQL; padre si elimina dopo figlio.
+        QVERIFY(exec(c.get(), QStringLiteral("INSERT INTO %1padre VALUES (1)").arg(p)));
+        QVERIFY(exec(c.get(), QStringLiteral("INSERT INTO %1figlio VALUES (10, 1)").arg(p)));
+        if (pg) {
+            QCOMPARE(dropObjects(c.get(), objects, &failed), 0);
+            QCOMPARE(failed.size(), 2); // padre ← figlio ← vista
+            QVERIFY(!failed.first().second.isEmpty());
+            failed.clear();
+        }
+        objects.prepend(ref(ObjectKind::View, QStringLiteral("vista")));
+        if (pg) {
+            objects.append(ref(ObjectKind::Function, QStringLiteral("f1"), QStringLiteral("a integer")));
+            objects.append(ref(ObjectKind::Procedure, QStringLiteral("p1")));
+        } else if (!sqlite) {
+            objects.append(ref(ObjectKind::Function, QStringLiteral("f1")));
+            objects.append(ref(ObjectKind::Procedure, QStringLiteral("p1")));
+        }
+        std::reverse(objects.begin(), objects.end()); // figlio dopo padre: serve il secondo giro
+        QCOMPARE(dropObjects(c.get(), objects, &failed), int(objects.size()));
+        for (const auto &[o, message] : std::as_const(failed)) {
+            qWarning("%s: %s", qPrintable(o.name), qPrintable(message));
+        }
+        QVERIFY(failed.isEmpty());
+        if (sqlite) {
+            QCOMPARE(column(c.get(), QStringLiteral("SELECT COUNT(*) FROM sqlite_master WHERE type IN ('table', 'view')")), QStringList{QStringLiteral("0")});
+        } else {
+            QCOMPARE(column(c.get(), QStringLiteral("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'sqlnav_dt'")),
+                     QStringList{QStringLiteral("0")});
+            // PostgreSQL: resta solo l'altro overload di f1.
+            QCOMPARE(column(c.get(), QStringLiteral("SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema = 'sqlnav_dt'")),
+                     QStringList{pg ? QStringLiteral("1") : QStringLiteral("0")});
+        }
+        dropScratch(c.get());
+    }
 };
 
 QTEST_GUILESS_MAIN(TableDesignTest)

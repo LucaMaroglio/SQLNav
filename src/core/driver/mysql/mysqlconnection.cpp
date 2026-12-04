@@ -289,6 +289,37 @@ bool MySqlConnection::query(const QString &sql, int blockSize, const RowBlockHan
             meta.name = QString::fromUtf8(fields[i].name);
             meta.binary = isBinaryField(fields[i]);
             meta.numeric = IS_NUM(fields[i].type);
+            switch (fields[i].type) {
+            case MYSQL_TYPE_DATE:
+            case MYSQL_TYPE_NEWDATE:
+                meta.typeName = QStringLiteral("date");
+                break;
+            case MYSQL_TYPE_DATETIME:
+                meta.typeName = QStringLiteral("datetime");
+                break;
+            case MYSQL_TYPE_TIMESTAMP:
+                meta.typeName = QStringLiteral("timestamp");
+                break;
+            case MYSQL_TYPE_TIME:
+                meta.typeName = QStringLiteral("time");
+                break;
+            case MYSQL_TYPE_YEAR:
+                meta.typeName = QStringLiteral("year");
+                break;
+            case MYSQL_TYPE_DECIMAL:
+            case MYSQL_TYPE_NEWDECIMAL:
+                meta.typeName = QStringLiteral("decimal");
+                break;
+            case MYSQL_TYPE_FLOAT:
+            case MYSQL_TYPE_DOUBLE:
+                meta.typeName = QStringLiteral("double");
+                break;
+            case MYSQL_TYPE_JSON:
+                meta.typeName = QStringLiteral("json");
+                break;
+            default:
+                break;
+            }
             columns.append(meta);
         }
         const int size = qMax(1, blockSize);

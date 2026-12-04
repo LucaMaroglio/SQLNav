@@ -231,3 +231,84 @@ Solo sui database di prova (container Podman o file SQLite di prova).
    precedente è ancora in vigore, e la procedura funziona come prima.
 7. Chiudere una scheda di designer con modifiche: la domanda *Salva /
    Scarta / Annulla*.
+
+## 7. Copia di tabelle per trascinamento (fase 7)
+
+Solo sui database di prova. Come destinazione usare un database o uno schema
+creato per la prova (es. `CREATE SCHEMA prova_copia` in PostgreSQL, oppure un
+file SQLite vuoto): la sostituzione **elimina** le tabelle già presenti.
+
+1. Navigatore: selezionare con Ctrl+clic `clienti`, `ordini` e
+   `righe_ordine` del database `sqlnav_test` di MariaDB e trascinarle sullo
+   schema di prova di PostgreSQL (o sul suo nodo *Tabelle*). Al rilascio
+   compare il menu *Copia struttura e dati* / *Copia solo la struttura* /
+   *Annulla*; il cursore deve indicare una copia, non uno spostamento.
+2. *Copia struttura e dati*: la finestra di avanzamento conta tabelle e
+   record; il registro elenca ciò che non si è potuto copiare (trigger di un
+   altro motore, chiavi esterne verso tabelle non copiate). Alla fine le
+   tabelle compaiono nel navigatore senza aggiornare a mano.
+3. Ripetere il trascinamento: la finestra elenca le tabelle già presenti e
+   chiede *Sostituisci* / *Salta* / *Annulla*. *Salta*: nulla cambia;
+   *Sostituisci*: le tabelle vengono ricreate.
+4. Trascinare una tabella sul suo stesso database: la copia si chiama
+   `<tabella>_copy` (poi `_copy2`…), con gli stessi dati.
+5. Rilasciare su una connessione o su un database PostgreSQL (non su uno
+   schema): il rilascio non è permesso.
+6. Durante una copia lunga, *Interrompi*: la tabella in corso non riceve
+   dati parziali (transazione annullata).
+7. Scheda **Oggetti** (database selezionato nel navigatore): Ctrl+clic e
+   Maiusc+clic selezionano più tabelle; trascinarle su un database di prova
+   di un'altra connessione nel navigatore apre lo stesso menu di copia.
+   Trascinare tabelle dal navigatore nella scheda Oggetti di un altro
+   database (anche vuoto) copia in quel database; dallo stesso database il
+   rilascio non è permesso.
+8. Tasto destro su più tabelle nella scheda Oggetti: *Apri tabelle*,
+   *Elimina tabelle*, *Svuota tabelle*, *Duplica tabelle ▸ Struttura e dati /
+   Solo struttura*, *Dump*. Tasto destro su un'area vuota: *Nuovo*, *Nuova
+   query*, *Dump* del database.
+9. **Distruttivo, solo su tabelle di prova:** *Svuota tabelle* chiede
+   conferma con l'elenco e lascia la struttura; **Canc** sulla selezione
+   chiede conferma ed elimina. Con una tabella padre e una figlia (chiave
+   esterna) selezionate insieme l'eliminazione riesce in qualunque ordine;
+   una tabella usata da una vista PostgreSQL non selezionata non si elimina e
+   l'errore compare nell'elenco. Canc in una griglia dati o nell'editor SQL
+   non elimina tabelle.
+
+## 8. Importazione ed esportazione guidate (fase 7)
+
+Solo sui database di prova. Per l'import usare una tabella di prova o un nome
+nuovo: *Elimina* e *Copia* **eliminano record**.
+
+1. Tasto destro su `clienti` e `prodotti` (scheda Oggetti, MariaDB
+   `sqlnav_test`) ▸ *Esportazione guidata…*: le due tabelle sono già spuntate.
+   Formato CSV, cartella di prova con *Cambia…*, *Continua* fino all'avvio,
+   *Avvia*: due file con 500 e 120 record; il registro riporta le dimensioni.
+2. Ripetere *Avvia*: si chiede di sostituire i file; *Annulla* non scrive.
+   Con *Accoda ai file* i record si aggiungono senza un secondo titolo.
+3. Formato Testo: delimitatore Tabulazione; ordine della data GMA con `/` e
+   simbolo decimale `,` → date `04/12/2026` e importi con la virgola. JSON:
+   le opzioni del testo sono disattivate.
+   XML: un `<RECORD>` per riga, NULL omessi. Excel (`.xlsx`): il file si apre
+   in LibreOffice Calc o Excel, con le date come date e i numeri come numeri;
+   *Accoda ai file* e la codifica sono disattivati.
+4. Pagina dei campi: togliere *Tutti i campi* e scegliere due campi; con
+   nessun campo *Continua* resta disattivato.
+5. *Strumenti ▸ Importazione guidata…* sul database di prova: CSV, *Aggiungi
+   file…* con il `clienti.csv` del punto 1. La tabella proposta è `clienti`;
+   la corrispondenza dei campi è per nome con `id` chiave primaria.
+6. Cambiare la destinazione in un nome nuovo (`clienti_import`): colonna
+   *Nuova* = Sì; *Accoda*: la tabella viene creata e compare nel navigatore.
+7. Su `clienti_import`, *Accoda/Aggiorna* con un file modificato: i record
+   con la stessa chiave si aggiornano, i nuovi si aggiungono; i contatori lo
+   mostrano. Togliendo la chiave primaria la pagina della modalità non
+   prosegue.
+8. **Distruttivo, solo su tabelle di prova:** *Elimina* e *Copia* chiedono
+   conferma con l'elenco delle tabelle; *Annulla* non cambia niente.
+9. Import di un file `.xlsx` (anche salvato da LibreOffice) e di un `.xml`:
+   la pagina delle opzioni propone il foglio o l'elemento del record; i campi
+   compaiono **nell'ordine del file**, non in ordine alfabetico, anche con un
+   JSON i cui oggetti hanno le chiavi in disordine alfabetico.
+10. Un file con una chiave doppia, senza *Continua in caso di errore*: il
+   registro dice che la tabella non è cambiata; con l'opzione il record
+   rifiutato si conta fra gli errori e gli altri entrano.
+

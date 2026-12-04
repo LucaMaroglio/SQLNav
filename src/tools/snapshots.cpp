@@ -24,10 +24,15 @@
 #include "ui/settings/settingsdialog.h"
 #include "ui/transfer/dumpdialog.h"
 #include "ui/transfer/executesqlfiledialog.h"
+#include "ui/transfer/exportwizard.h"
+#include "ui/transfer/importwizard.h"
+#include "ui/transfer/tablecopydialog.h"
+#include "core/driver/connection.h"
 #include "ui/info/infopane.h"
 #include "ui/localization.h"
 #include "ui/mainwindow/mainwindow.h"
 #include "ui/navigator/navigator.h"
+#include "ui/objects/objectlist.h"
 #include "ui/query/queryview.h"
 #include "ui/query/sqlcompletionmodel.h"
 
@@ -55,7 +60,12 @@
 #include <QDir>
 #include <QFile>
 #include <QTabWidget>
+#include <QTemporaryDir>
+#include <QPushButton>
 #include <QTimer>
+#include <QItemSelectionModel>
+#include <QPixmap>
+#include <QCursor>
 #include <QTreeView>
 
 #include <functional>
@@ -707,6 +717,204 @@ int main(int argc, char *argv[])
         });
         steps->append([window, out] {
             save(window, out, QStringLiteral("66-editor-funzione"));
+        });
+    }
+    // Copia per trascinamento: menu al rilascio (MariaDB → PostgreSQL) e
+    // finestra di avanzamento. La copia va in uno schema di prova, eliminato alla fine.
+    {
+        const QUuid maria = profiles[0].id;
+        const QUuid pg = profiles[2].id;
+        auto pgExec = [](const QString &sql) {
+            auto c = Core::createConnection(Engine::PostgreSQL);
+            Core::ConnectParams p;
+            p.engine = Engine::PostgreSQL;
+            p.host = QStringLiteral("127.0.0.1");
+            p.port = 15432;
+            p.user = QStringLiteral("sqlnav");
+            p.password = QStringLiteral("sqlnav_test_pw");
+            p.database = QStringLiteral("sqlnav_test");
+            Core::DbError e;
+            Core::QueryResult r;
+            if (!c->open(p, &e) || !c->execute(sql, &r, &e)) {
+                qWarning("%s: %s", qPrintable(sql), qPrintable(e.message));
+            }
+        };
+        const QStringList names{QStringLiteral("clienti"), QStringLiteral("ordini"), QStringLiteral("righe_ordine")};
+        steps->append([select] {
+            select({QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("anagrafiche")}, true);
+        });
+        steps->append([window, tree, out, maria, pg, names, select] {
+            // Selezione multipla delle tabelle trascinate.
+            select({QStringLiteral("MariaDB 11.4"), QStringLiteral("sqlnav_test"), i18n("Tables"), names.first()});
+            for (const QString &n : names) {
+                const QModelIndex idx = walk(tree, {QStringLiteral("MariaDB 11.4"), QStringLiteral("sqlnav_test"), i18n("Tables"), n}, false);
+                tree->selectionModel()->select(idx, QItemSelectionModel::Select);
+            }
+            const QModelIndex target = walk(tree, {QStringLiteral("PostgreSQL 17"), QStringLiteral("sqlnav_test"), QStringLiteral("anagrafiche")}, false);
+            const QRect rect = tree->visualRect(target);
+            // Il menu si apre dove si rilascia: sopra lo schema di destinazione.
+            QCursor::setPos(tree->viewport()->mapToGlobal(rect.center() + QPoint(40, 0)));
+            QTimer::singleShot(700, window, [window, out] {
+                if (QWidget *menu = QApplication::activePopupWidget()) {
+                    QPixmap shot = window->grab();
+                    QPainter painter(&shot);
+                    painter.drawPixmap(window->mapFromGlobal(menu->mapToGlobal(QPoint(0, 0))), menu->grab());
+                    painter.end();
+                    shot.save(out + QStringLiteral("/70-copia-menu.png"));
+                    qInfo("%s", qPrintable(out + QStringLiteral("/70-copia-menu.png")));
+                    menu->close();
+                }
+            });
+            QList<Core::ObjectRef> tables;
+            for (const QString &n : names) {
+                tables.append(Core::ObjectRef{QStringLiteral("sqlnav_test"), {}, Core::ObjectKind::Table, n, {}, {}});
+            }
+            Q_EMIT window->findChild<Ui::Navigator *>()->tablesDropped(maria, tables, pg, QStringLiteral("sqlnav_test"), QStringLiteral("anagrafiche"));
+        });
+        auto copyDialog = std::make_shared<QPointer<Ui::TableCopyDialog>>();
+        steps->append([window, maria, pg, names, pgExec, copyDialog] {
+            pgExec(QStringLiteral("DROP SCHEMA IF EXISTS sqlnav_snap CASCADE; CREATE SCHEMA sqlnav_snap"));
+            Core::TableCopyOptions o;
+            for (const QString &n : names) {
+                o.tables.append(Core::ObjectRef{QStringLiteral("sqlnav_test"), {}, Core::ObjectKind::Table, n, {}, {}});
+            }
+            o.targetDatabase = QStringLiteral("sqlnav_test");
+            o.targetSchema = QStringLiteral("sqlnav_snap");
+            *copyDialog = new Ui::TableCopyDialog(window->connectionManager(), maria, pg, o, window);
+            (*copyDialog)->show();
+            (*copyDialog)->start();
+        });
+        steps->append([] { });
+        steps->append([] { });
+        steps->append([out, copyDialog, pgExec] {
+            if (*copyDialog) {
+                save(copyDialog->data(), out, QStringLiteral("71-copia-avanzamento"));
+                (*copyDialog)->close();
+            }
+            pgExec(QStringLiteral("DROP SCHEMA IF EXISTS sqlnav_snap CASCADE"));
+        });
+        // Scheda Oggetti: più tabelle selezionate e menu contestuale.
+        steps->append([select] {
+            select({QStringLiteral("MariaDB 11.4"), QStringLiteral("sqlnav_test")});
+        });
+        steps->append([window, out, names] {
+            auto *list = window->findChild<Ui::ObjectList *>();
+            for (QWidget *w = list->parentWidget(); w; w = w->parentWidget()) {
+                if (auto *tabs = qobject_cast<QTabWidget *>(w)) {
+                    tabs->setCurrentWidget(list);
+                    break;
+                }
+            }
+            QTreeView *view = list->view();
+            view->setFocus();
+            view->clearSelection();
+            QModelIndex last;
+            for (int r = 0; r < view->model()->rowCount(); ++r) {
+                const QModelIndex idx = view->model()->index(r, 0);
+                if (names.contains(idx.data().toString())) {
+                    view->selectionModel()->select(idx, QItemSelectionModel::Select | QItemSelectionModel::Rows);
+                    last = idx;
+                }
+            }
+            view->selectionModel()->setCurrentIndex(last, QItemSelectionModel::NoUpdate);
+            const QPoint at = view->viewport()->mapToGlobal(view->visualRect(last).center());
+            QTimer::singleShot(700, window, [window, out] {
+                if (QWidget *menu = QApplication::activePopupWidget()) {
+                    QPixmap shot = window->grab();
+                    QPainter painter(&shot);
+                    painter.drawPixmap(window->mapFromGlobal(menu->mapToGlobal(QPoint(0, 0))), menu->grab());
+                    painter.end();
+                    shot.save(out + QStringLiteral("/72-oggetti-menu.png"));
+                    qInfo("%s", qPrintable(out + QStringLiteral("/72-oggetti-menu.png")));
+                    menu->close();
+                }
+            });
+            Q_EMIT list->contextMenuRequested(at);
+        });
+
+        // Procedure di export e import: export di due tabelle in CSV (in una
+        // cartella temporanea), poi import del file di clienti, senza avviarlo.
+        auto tmp = std::make_shared<QTemporaryDir>();
+        auto exportWizard = std::make_shared<QPointer<Ui::ExportWizard>>();
+        steps->append([window, maria, tmp, exportWizard, out] {
+            QList<Core::ObjectRef> objects;
+            for (const Core::ObjectInfo &info : window->connectionManager()->objects(maria, QStringLiteral("sqlnav_test"), QString())) {
+                if (info.ref.kind == Core::ObjectKind::Table || info.ref.kind == Core::ObjectKind::View) {
+                    objects.append(info.ref);
+                }
+            }
+            QList<Core::ObjectRef> selected;
+            for (const Core::ObjectRef &o : std::as_const(objects)) {
+                if (o.name == QLatin1String("clienti") || o.name == QLatin1String("prodotti")) {
+                    selected.append(o);
+                }
+            }
+            auto *w = new Ui::ExportWizard(window->connectionManager(), maria, QStringLiteral("sqlnav_test"), QString(), objects, selected, window);
+            *exportWizard = w;
+            w->setFolder(tmp->path());
+            w->show();
+            w->setFormat(Core::DataFormat::Csv);
+            QApplication::processEvents();
+            save(w, out, QStringLiteral("73-export-formato"));
+            w->goTo(Ui::ExportWizard::FilesPage);
+            QApplication::processEvents();
+            save(w, out, QStringLiteral("74-export-file"));
+            w->goTo(Ui::ExportWizard::FieldsPage);
+        });
+        steps->append([exportWizard, out] {
+            if (Ui::ExportWizard *w = *exportWizard) {
+                save(w, out, QStringLiteral("75-export-campi"));
+                w->goTo(Ui::ExportWizard::OptionsPage);
+                QApplication::processEvents();
+                save(w, out, QStringLiteral("76-export-opzioni"));
+                w->goTo(Ui::ExportWizard::RunPage);
+                w->startButton()->click();
+            }
+        });
+        steps->append([] { });
+        steps->append([exportWizard, out] {
+            if (Ui::ExportWizard *w = *exportWizard) {
+                save(w, out, QStringLiteral("77-export-avvio"));
+                w->close();
+            }
+        });
+        auto importWizard = std::make_shared<QPointer<Ui::ImportWizard>>();
+        steps->append([window, maria, tmp, importWizard, out] {
+            auto *w = Ui::ImportWizard::importData(window, window->connectionManager(), maria, QStringLiteral("sqlnav_test"), QString(), QString());
+            *importWizard = w;
+            w->setFormat(Core::DataFormat::Csv);
+            w->addFile(tmp->filePath(QStringLiteral("clienti.csv")));
+            w->goTo(Ui::ImportWizard::FilesPage);
+            QApplication::processEvents();
+            save(w, out, QStringLiteral("78-import-file"));
+            w->goTo(Ui::ImportWizard::RowsPage);
+            QApplication::processEvents();
+            save(w, out, QStringLiteral("79-import-formati"));
+            w->goTo(Ui::ImportWizard::TablesPage);
+            QApplication::processEvents();
+            save(w, out, QStringLiteral("80-import-tabelle"));
+            w->goTo(Ui::ImportWizard::FieldsPage);
+        });
+        steps->append([importWizard, out] {
+            if (Ui::ImportWizard *w = *importWizard) {
+                save(w, out, QStringLiteral("81-import-campi"));
+                w->setMode(Core::ImportMode::AppendUpdate);
+                w->goTo(Ui::ImportWizard::ModePage);
+                QApplication::processEvents();
+                save(w, out, QStringLiteral("82-import-modalita"));
+                w->goTo(Ui::ImportWizard::RunPage);
+                QApplication::processEvents();
+                save(w, out, QStringLiteral("83-import-avvio"));
+                // Formati e opzioni di XML.
+                w->goTo(Ui::ImportWizard::FormatPage);
+                w->setFormat(Core::DataFormat::Xml);
+                QApplication::processEvents();
+                save(w, out, QStringLiteral("84-import-tipo"));
+                w->goTo(Ui::ImportWizard::FileOptionsPage);
+                QApplication::processEvents();
+                save(w, out, QStringLiteral("85-import-xml"));
+                w->close();
+            }
         });
     }
     // Dialogo di connessione con tunnel SSH, una immagine per scheda.

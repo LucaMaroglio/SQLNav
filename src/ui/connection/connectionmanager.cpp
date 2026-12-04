@@ -642,6 +642,52 @@ void ConnectionManager::runDedicated(const QUuid &id,
     }));
 }
 
+void ConnectionManager::runDedicatedPair(const QUuid &sourceId,
+                                         const QString &sourceDatabase,
+                                         const QUuid &targetId,
+                                         const QString &targetDatabase,
+                                         const QString &key,
+                                         QObject *context,
+                                         std::function<void(Connection *, Connection *, DbError *)> work,
+                                         std::function<void(const DbError &)> done)
+{
+    auto source = m_sessions.value(sourceId);
+    auto target = m_sessions.value(targetId);
+    if (!source || !target || !isOpen(sourceId) || !isOpen(targetId)) {
+        DbError error;
+        error.message = i18n("The connection is closed.");
+        done(error);
+        return;
+    }
+    auto *watcher = new QFutureWatcher<DbError>(this);
+    QPointer<QObject> guard(context);
+    connect(watcher, &QFutureWatcherBase::finished, this, [watcher, guard, done]() {
+        const DbError error = watcher->result();
+        watcher->deleteLater();
+        if (guard) {
+            done(error);
+        }
+    });
+    watcher->setFuture(QtConcurrent::run([source, target, key, sourceDatabase, targetDatabase, work]() {
+        DbError error;
+        auto from = source->dedicated(key, sourceDatabase, &error);
+        if (!from.connection) {
+            if (error.isEmpty() || error.message == QLatin1String("not connected")) {
+                error.message = i18n("The connection is closed.");
+            }
+            work(nullptr, nullptr, &error);
+            return error;
+        }
+        // Stessa sessione: una seconda connessione dedicata.
+        auto to = target->dedicated(source == target ? key + QStringLiteral("-target") : key, targetDatabase, &error);
+        if (!to.connection && (error.isEmpty() || error.message == QLatin1String("not connected"))) {
+            error.message = i18n("The connection is closed.");
+        }
+        work(from.connection, to.connection, &error);
+        return error;
+    }));
+}
+
 void ConnectionManager::cancelDedicated(const QUuid &id, const QString &key)
 {
     if (auto session = m_sessions.value(id)) {

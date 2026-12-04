@@ -9,8 +9,11 @@
 #include <KLazyLocalizedString>
 #include <KLocalizedString>
 
+#include <QDataStream>
 #include <QHash>
+#include <QIODevice>
 #include <QLocale>
+#include <QMimeData>
 
 namespace SQLNav::Ui
 {
@@ -286,6 +289,51 @@ QStringList listColumns(ObjectCategory category)
         break;
     }
     return {};
+}
+
+QString tablesMimeType()
+{
+    return QStringLiteral("application/x-sqlnav-tables");
+}
+
+QMimeData *tablesMimeData(const QUuid &source, const QList<Core::ObjectRef> &tables)
+{
+    if (source.isNull() || tables.isEmpty()) {
+        return nullptr;
+    }
+    QByteArray bytes;
+    QDataStream out(&bytes, QIODevice::WriteOnly);
+    out << source.toString() << qint32(tables.size());
+    for (const Core::ObjectRef &t : tables) {
+        out << t.database << t.schema << t.name;
+    }
+    auto *data = new QMimeData;
+    data->setData(tablesMimeType(), bytes);
+    return data;
+}
+
+bool decodeTablesMimeData(const QMimeData *data, QUuid *source, QList<Core::ObjectRef> *tables)
+{
+    if (!data || !data->hasFormat(tablesMimeType())) {
+        return false;
+    }
+    QDataStream in(data->data(tablesMimeType()));
+    QString id;
+    qint32 count = 0;
+    in >> id >> count;
+    QList<Core::ObjectRef> list;
+    for (qint32 i = 0; i < count && in.status() == QDataStream::Ok; ++i) {
+        Core::ObjectRef ref;
+        ref.kind = Core::ObjectKind::Table;
+        in >> ref.database >> ref.schema >> ref.name;
+        list.append(ref);
+    }
+    if (in.status() != QDataStream::Ok || list.isEmpty()) {
+        return false;
+    }
+    *source = QUuid::fromString(id);
+    *tables = list;
+    return true;
 }
 
 } // namespace SQLNav::Ui

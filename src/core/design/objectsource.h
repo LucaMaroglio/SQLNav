@@ -38,4 +38,21 @@ std::optional<ObjectRef> parseObjectHeader(Engine engine, const QString &sql);
 /// definizione `sql`. originalSql: testo letto all'apertura (per il ripristino).
 DesignScript objectSaveScript(Engine engine, const ObjectRef &original, const QString &originalSql, const QString &sql);
 
+/// DROP di tabella, vista, vista materializzata, funzione o procedura (vuoto
+/// per gli altri tipi). Senza CASCADE: se altri oggetti dipendono da questo
+/// il server rifiuta.
+QString dropObjectSql(Engine engine, const ObjectRef &object);
+
+/// Eliminazione di tutti i record della tabella (DELETE: i trigger scattano,
+/// le chiavi esterne si controllano, la struttura resta).
+QString emptyTableSql(Engine engine, const ObjectRef &table);
+
+/// Elimina gli oggetti uno alla volta. Chi fallisce si ritenta dopo gli
+/// altri, finché qualcosa cambia (es. una tabella riferita da un'altra della
+/// lista). failed: oggetti rimasti con l'ultimo errore. Bloccante.
+int dropObjects(Connection *connection, const QList<ObjectRef> &objects, QList<std::pair<ObjectRef, QString>> *failed);
+
+/// Svuota le tabelle, con lo stesso ritentativo di dropObjects. Bloccante.
+int emptyTables(Connection *connection, const QList<ObjectRef> &tables, QList<std::pair<ObjectRef, QString>> *failed);
+
 } // namespace SQLNav::Core

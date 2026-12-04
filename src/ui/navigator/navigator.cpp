@@ -13,6 +13,7 @@
 
 #include <QHeaderView>
 #include <QLineEdit>
+#include <QMimeData>
 #include <QMap>
 #include <QPainter>
 #include <QSortFilterProxyModel>
@@ -75,6 +76,119 @@ protected:
     }
 };
 
+/// Modello dell'albero con il trascinamento delle tabelle: si trascinano le
+/// tabelle e si rilasciano su un database (MySQL, SQLite), uno schema
+/// (PostgreSQL), una categoria o un oggetto del contenitore di destinazione.
+class NavigatorModel : public QStandardItemModel
+{
+public:
+    NavigatorModel(ConnectionManager *manager, QObject *parent)
+        : QStandardItemModel(parent)
+        , m_manager(manager)
+    {
+    }
+
+    std::function<void(const QUuid &source, const QList<ObjectRef> &tables, const QUuid &target, const QString &database, const QString &schema)> onDrop;
+
+    Qt::ItemFlags flags(const QModelIndex &index) const override
+    {
+        Qt::ItemFlags f = QStandardItemModel::flags(index) & ~(Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled);
+        if (isTable(index)) {
+            f |= Qt::ItemIsDragEnabled;
+        }
+        if (target(index)) {
+            f |= Qt::ItemIsDropEnabled;
+        }
+        return f;
+    }
+    Qt::DropActions supportedDropActions() const override
+    {
+        return Qt::CopyAction;
+    }
+    Qt::DropActions supportedDragActions() const override
+    {
+        return Qt::CopyAction;
+    }
+    QStringList mimeTypes() const override
+    {
+        return {tablesMimeType()};
+    }
+    QMimeData *mimeData(const QModelIndexList &indexes) const override
+    {
+        QString source;
+        QList<ObjectRef> tables;
+        for (const QModelIndex &i : indexes) {
+            if (i.column() != 0 || !isTable(i)) {
+                continue;
+            }
+            if (!source.isEmpty() && i.data(IdRole).toString() != source) {
+                return nullptr; // tabelle di più connessioni
+            }
+            source = i.data(IdRole).toString();
+            ObjectRef ref;
+            ref.database = i.data(DatabaseRole).toString();
+            ref.schema = i.data(SchemaRole).toString();
+            ref.name = i.data(NameRole).toString();
+            tables.append(ref);
+        }
+        return tablesMimeData(QUuid::fromString(source), tables);
+    }
+    bool canDropMimeData(const QMimeData *data, Qt::DropAction, int, int, const QModelIndex &parent) const override
+    {
+        return data && data->hasFormat(tablesMimeType()) && target(parent).has_value();
+    }
+    bool dropMimeData(const QMimeData *data, Qt::DropAction action, int row, int column, const QModelIndex &parent) override
+    {
+        QUuid source;
+        QList<ObjectRef> tables;
+        if (!canDropMimeData(data, action, row, column, parent) || !onDrop || !decodeTablesMimeData(data, &source, &tables)) {
+            return false;
+        }
+        const auto [id, database, schema] = *target(parent);
+        // Dopo il rilascio: il menu non si apre dentro l'evento di trascinamento.
+        QMetaObject::invokeMethod(
+            this,
+            [this, source, tables, id, database, schema] {
+                onDrop(source, tables, id, database, schema);
+            },
+            Qt::QueuedConnection);
+        return false; // l'albero non cambia: lo aggiorna il catalogo
+    }
+
+private:
+    static bool isTable(const QModelIndex &index)
+    {
+        return Navigator::Kind(index.data(KindRole).toInt()) == Navigator::Kind::Object && ObjectKind(index.data(ObjectKindRole).toInt()) == ObjectKind::Table;
+    }
+    /// Connessione, database e schema di destinazione del nodo.
+    std::optional<std::tuple<QUuid, QString, QString>> target(const QModelIndex &index) const
+    {
+        const auto kind = Navigator::Kind(index.data(KindRole).toInt());
+        const QUuid id = QUuid::fromString(index.data(IdRole).toString());
+        const QString database = index.data(DatabaseRole).toString();
+        const QString schema = index.data(SchemaRole).toString();
+        const bool postgres = m_manager->engine(id) == Engine::PostgreSQL;
+        switch (kind) {
+        case Navigator::Kind::Database:
+            if (postgres) {
+                return std::nullopt; // si rilascia su uno schema
+            }
+            return std::make_tuple(id, database, QString());
+        case Navigator::Kind::Schema:
+        case Navigator::Kind::Category:
+        case Navigator::Kind::Object:
+            if (database.isEmpty() || (postgres && schema.isEmpty())) {
+                return std::nullopt;
+            }
+            return std::make_tuple(id, database, schema);
+        default:
+            return std::nullopt;
+        }
+    }
+
+    ConnectionManager *m_manager;
+};
+
 QStandardItem *makeItem(Navigator::Kind kind, const QUuid &id, const QIcon &icon, const QString &text)
 {
     auto *item = new QStandardItem(icon, text);
@@ -88,7 +202,7 @@ QStandardItem *makeItem(Navigator::Kind kind, const QUuid &id, const QIcon &icon
 Navigator::Navigator(ConnectionManager *manager, QWidget *parent)
     : QWidget(parent)
     , m_manager(manager)
-    , m_model(new QStandardItemModel(this))
+    , m_model(new NavigatorModel(manager, this))
     , m_proxy(new NavigatorFilter(this))
     , m_view(new QTreeView(this))
     , m_search(new QLineEdit(this))
@@ -109,6 +223,16 @@ Navigator::Navigator(ConnectionManager *manager, QWidget *parent)
     m_view->setSortingEnabled(true);
     m_view->sortByColumn(0, Qt::AscendingOrder);
     m_view->setUniformRowHeights(true);
+    // Trascinamento di tabelle (anche più d'una) su un altro database.
+    m_view->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_view->setDragEnabled(true);
+    m_view->setAcceptDrops(true);
+    m_view->setDropIndicatorShown(true);
+    m_view->setDragDropMode(QAbstractItemView::DragDrop);
+    m_view->setDefaultDropAction(Qt::CopyAction);
+    static_cast<NavigatorModel *>(m_model)->onDrop = [this](const QUuid &source, const QList<ObjectRef> &tables, const QUuid &target, const QString &database, const QString &schema) {
+        Q_EMIT tablesDropped(source, tables, target, database, schema);
+    };
 
     m_search->setPlaceholderText(i18n("Search…"));
     m_search->setClearButtonEnabled(true);
@@ -121,6 +245,8 @@ Navigator::Navigator(ConnectionManager *manager, QWidget *parent)
     layout->addWidget(m_search);
 
     connect(m_view->selectionModel(), &QItemSelectionModel::currentChanged, this, &Navigator::selectionChanged);
+    // Selezione multipla (Ctrl/Maiusc): cambiano le azioni (Elimina tabelle…).
+    connect(m_view->selectionModel(), &QItemSelectionModel::selectionChanged, this, &Navigator::selectionChanged);
     connect(m_view, &QTreeView::activated, this, [this](const QModelIndex &index) {
         const Kind kind = Kind(index.data(KindRole).toInt());
         const QUuid id = QUuid::fromString(index.data(IdRole).toString());
@@ -596,12 +722,10 @@ std::optional<ObjectCategory> Navigator::currentCategory() const
     return ObjectCategory(currentSourceIndex().data(CategoryRole).toInt());
 }
 
-std::optional<ObjectRef> Navigator::currentObject() const
+namespace
 {
-    if (currentKind() != Kind::Object) {
-        return std::nullopt;
-    }
-    const QModelIndex idx = currentSourceIndex();
+ObjectRef objectAt(const QModelIndex &idx)
+{
     ObjectRef ref;
     ref.database = idx.data(DatabaseRole).toString();
     ref.schema = idx.data(SchemaRole).toString();
@@ -610,6 +734,42 @@ std::optional<ObjectRef> Navigator::currentObject() const
     ref.table = idx.data(TableRole).toString();
     ref.arguments = idx.data(ArgsRole).toString();
     return ref;
+}
+} // namespace
+
+QList<ObjectRef> Navigator::selectedObjects() const
+{
+    const auto current = currentObject();
+    if (!current) {
+        return {};
+    }
+    const QString id = currentSourceIndex().data(IdRole).toString();
+    QList<ObjectRef> objects;
+    for (const QModelIndex &proxy : m_view->selectionModel()->selectedRows()) {
+        const QModelIndex idx = m_proxy->mapToSource(proxy);
+        if (Kind(idx.data(KindRole).toInt()) != Kind::Object || idx.data(IdRole).toString() != id) {
+            continue;
+        }
+        const ObjectRef ref = objectAt(idx);
+        if (ref.database == current->database && ref.schema == current->schema && !objects.contains(ref)) {
+            objects.append(ref);
+        }
+    }
+    // Il corrente per primo; se Ctrl+clic l'ha deselezionato, non c'è.
+    if (const qsizetype i = objects.indexOf(*current); i > 0) {
+        objects.move(i, 0);
+    } else if (objects.isEmpty()) {
+        objects.append(*current);
+    }
+    return objects;
+}
+
+std::optional<ObjectRef> Navigator::currentObject() const
+{
+    if (currentKind() != Kind::Object) {
+        return std::nullopt;
+    }
+    return objectAt(currentSourceIndex());
 }
 
 } // namespace SQLNav::Ui

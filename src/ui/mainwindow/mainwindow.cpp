@@ -3,6 +3,8 @@
 
 #include "ui/mainwindow/mainwindow.h"
 
+#include "core/design/objectsource.h"
+
 #include "ui/appearance.h"
 
 #include "ui/connection/connectiondialog.h"
@@ -18,7 +20,10 @@
 #include "ui/query/queryview.h"
 #include "ui/settings/settingsdialog.h"
 #include "ui/transfer/dumpdialog.h"
+#include "ui/transfer/tablecopydialog.h"
 #include "ui/transfer/executesqlfiledialog.h"
+#include "ui/transfer/exportwizard.h"
+#include "ui/transfer/importwizard.h"
 
 #include <KActionCollection>
 #include <KActionMenu>
@@ -34,8 +39,10 @@
 #include <QFileDialog>
 #include <QIcon>
 #include <QLabel>
+#include <QCursor>
 #include <QMenu>
 #include <QScrollArea>
+#include <QSet>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QTabWidget>
@@ -43,6 +50,9 @@
 #include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <memory>
 
 namespace SQLNav::Ui
 {
@@ -116,7 +126,28 @@ MainWindow::MainWindow(ConnectionManager *manager, QWidget *parent)
             m_manager->open(id, this);
         }
     });
-    connect(m_navigator, &Navigator::contextMenuRequested, this, &MainWindow::showNavigatorMenu);
+    connect(m_navigator, &Navigator::contextMenuRequested, this, [this](const QPoint &pos) {
+        showContextMenu(pos, false);
+    });
+    connect(m_navigator, &Navigator::tablesDropped, this, &MainWindow::tablesDropped);
+    connect(m_objectList, &ObjectList::contextMenuRequested, this, [this](const QPoint &pos) {
+        showContextMenu(pos, true);
+    });
+    connect(m_objectList, &ObjectList::tablesDropped, this, &MainWindow::tablesDropped);
+    connect(m_objectList, &ObjectList::selectionChanged, this, &MainWindow::updateActions);
+    // Il menu Oggetti e il tasto Canc agiscono sull'ultimo pannello usato.
+    connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
+        bool fromList = m_contextFromList;
+        if (now && (now == m_objectList || m_objectList->isAncestorOf(now))) {
+            fromList = true;
+        } else if (now && (now == m_navigator || m_navigator->isAncestorOf(now))) {
+            fromList = false;
+        }
+        if (fromList != m_contextFromList) {
+            m_contextFromList = fromList;
+            updateActions();
+        }
+    });
     connect(m_manager, &ConnectionManager::stateChanged, this, [this] {
         updateActions();
         updateInfoPane();
@@ -138,7 +169,17 @@ MainWindow::MainWindow(ConnectionManager *manager, QWidget *parent)
     QTimer::singleShot(0, this, &MainWindow::autoConnect);
 }
 
-MainWindow::~MainWindow() = default;
+MainWindow::~MainWindow()
+{
+    // Dopo questo corpo i figli si distruggono quando l'oggetto non è più un
+    // MainWindow: i segnali (fuoco, selezione, stato delle connessioni) non
+    // devono più arrivare ai suoi slot.
+    disconnect(qApp, nullptr, this, nullptr);
+    disconnect(m_navigator, nullptr, this, nullptr);
+    disconnect(m_objectList, nullptr, this, nullptr);
+    disconnect(m_manager->store(), nullptr, this, nullptr);
+    disconnect(m_manager, nullptr, this, nullptr);
+}
 
 ConnectionManager *MainWindow::connectionManager() const
 {
@@ -250,9 +291,28 @@ void MainWindow::setupActions()
     dumpStructure->setIconText(i18n("Structure Only…"));
     dumpStructure->setIcon(icon(QStringLiteral("sqlnav-dump-sql")));
 
+    QAction *importWizard = ac->addAction(QStringLiteral("import_wizard"), this, &MainWindow::importWizard);
+    importWizard->setText(i18n("Import Wizard…"));
+    importWizard->setIcon(icon(QStringLiteral("sqlnav-import-wizard")));
+    QAction *exportWizard = ac->addAction(QStringLiteral("export_wizard"), this, &MainWindow::exportWizard);
+    exportWizard->setText(i18n("Export Wizard…"));
+    exportWizard->setIcon(icon(QStringLiteral("sqlnav-export-wizard")));
+
     QAction *designObject = ac->addAction(QStringLiteral("design_object"), this, &MainWindow::designObject);
     designObject->setText(i18n("Design Table"));
     designObject->setIcon(QIcon::fromTheme(QStringLiteral("document-edit")));
+    QAction *deleteObject = ac->addAction(QStringLiteral("delete_object"), this, &MainWindow::deleteObjects);
+    deleteObject->setText(i18n("Delete Table"));
+    deleteObject->setIcon(QIcon::fromTheme(QStringLiteral("edit-delete")));
+    // Canc solo nel navigatore e nella scheda Oggetti (non nelle griglie o
+    // negli editor, dove ha il suo significato).
+    deleteObject->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    KActionCollection::setDefaultShortcut(deleteObject, QKeySequence(Qt::Key_Delete));
+    m_navigator->view()->addAction(deleteObject);
+    m_objectList->view()->addAction(deleteObject);
+    QAction *emptyTable = ac->addAction(QStringLiteral("empty_table"), this, &MainWindow::emptyTables);
+    emptyTable->setText(i18n("Empty Table"));
+    emptyTable->setIcon(QIcon::fromTheme(QStringLiteral("edit-clear")));
     const struct {
         const char *name;
         ObjectKind kind;
@@ -647,8 +707,9 @@ QueryView *MainWindow::openQuery(const QUuid &id, const QString &database)
 
 void MainWindow::designObject()
 {
-    const auto object = m_navigator->currentObject();
-    const QUuid id = m_navigator->currentConnection();
+    const ObjectContext ctx = objectContext();
+    const auto object = ctx.objects.isEmpty() ? std::nullopt : std::optional<ObjectRef>(ctx.objects.first());
+    const QUuid id = ctx.id;
     if (!object || !m_manager->isOpen(id)) {
         return;
     }
@@ -915,14 +976,27 @@ void MainWindow::updateActions()
     ac->action(QStringLiteral("edit_copy"))->setEnabled(currentDataView() != nullptr);
     const bool open = hasConnection && state == ConnectionManager::State::Open;
     ac->action(QStringLiteral("execute_sql_file"))->setEnabled(open);
-    const bool dumpable = open && !m_navigator->currentDatabase().isEmpty()
-        && (m_navigator->currentKind() != Navigator::Kind::Object || (m_navigator->currentObject() && m_navigator->currentObject()->kind == ObjectKind::Table));
+    const ObjectContext ctx = objectContext();
+    const auto isTable = [](const ObjectRef &o) {
+        return o.kind == ObjectKind::Table;
+    };
+    // Database o schema interi, oppure solo tabelle.
+    const bool dumpable = open && !ctx.database.isEmpty() && std::all_of(ctx.objects.cbegin(), ctx.objects.cend(), isTable);
     ac->action(QStringLiteral("dump_sql_structure_data"))->setEnabled(dumpable);
     ac->action(QStringLiteral("dump_sql_structure"))->setEnabled(dumpable);
-    const auto object = m_navigator->currentObject();
+    // Export: tabelle e viste di un database (PostgreSQL: di uno schema).
+    const auto isData = [](const ObjectRef &o) {
+        return o.kind == ObjectKind::Table || o.kind == ObjectKind::View || o.kind == ObjectKind::MaterializedView;
+    };
+    const bool needsSchema = open && m_manager->hasSchemas(ctx.id);
+    const bool oneTable = ctx.objects.isEmpty() || (ctx.objects.size() == 1 && isTable(ctx.objects.first()));
+    ac->action(QStringLiteral("import_wizard"))->setEnabled(open && !ctx.database.isEmpty() && (!needsSchema || !ctx.schema.isEmpty()) && oneTable);
+    ac->action(QStringLiteral("export_wizard"))
+        ->setEnabled(open && !ctx.database.isEmpty() && (!needsSchema || !ctx.schema.isEmpty()) && std::all_of(ctx.objects.cbegin(), ctx.objects.cend(), isData));
+    const auto object = ctx.objects.size() == 1 ? std::optional<ObjectRef>(ctx.objects.first()) : std::nullopt;
     QAction *design = ac->action(QStringLiteral("design_object"));
     bool designable = false;
-    if (object && m_navigator->currentKind() == Navigator::Kind::Object) {
+    if (object) {
         switch (object->kind) {
         case ObjectKind::Table:
             design->setText(i18n("Design Table"));
@@ -946,6 +1020,43 @@ void MainWindow::updateActions()
         }
     }
     design->setEnabled(open && designable);
+    // Elimina: testo secondo il tipo (uno solo o tutti dello stesso tipo).
+    QAction *remove = ac->action(QStringLiteral("delete_object"));
+    const Engine engine = hasConnection ? m_manager->engine(id) : Engine::SQLite;
+    const bool deletable = open && !ctx.objects.isEmpty() && std::all_of(ctx.objects.cbegin(), ctx.objects.cend(), [engine](const ObjectRef &o) {
+                               return !dropObjectSql(engine, o).isEmpty();
+                           });
+    auto kindOf = [](ObjectKind k) {
+        return k == ObjectKind::MaterializedView ? ObjectKind::View : k;
+    };
+    const bool sameKind = !ctx.objects.isEmpty() && std::all_of(ctx.objects.cbegin(), ctx.objects.cend(), [&](const ObjectRef &o) {
+        return kindOf(o.kind) == kindOf(ctx.objects.first().kind);
+    });
+    const bool many = ctx.objects.size() > 1;
+    QString removeText = i18n("Delete Objects");
+    if (ctx.objects.isEmpty() || sameKind) {
+        switch (ctx.objects.isEmpty() ? ObjectKind::Table : kindOf(ctx.objects.first().kind)) {
+        case ObjectKind::Table:
+            removeText = many ? i18n("Delete Tables") : i18n("Delete Table");
+            break;
+        case ObjectKind::View:
+            removeText = many ? i18n("Delete Views") : i18n("Delete View");
+            break;
+        case ObjectKind::Function:
+            removeText = many ? i18n("Delete Functions") : i18n("Delete Function");
+            break;
+        case ObjectKind::Procedure:
+            removeText = many ? i18n("Delete Procedures") : i18n("Delete Procedure");
+            break;
+        default:
+            break;
+        }
+    }
+    remove->setText(removeText);
+    remove->setEnabled(deletable);
+    QAction *empty = ac->action(QStringLiteral("empty_table"));
+    empty->setText(many ? i18n("Empty Tables") : i18n("Empty Table"));
+    empty->setEnabled(open && !ctx.objects.isEmpty() && std::all_of(ctx.objects.cbegin(), ctx.objects.cend(), isTable));
     const bool inDatabase = open && !m_navigator->currentDatabase().isEmpty();
     const bool routines = hasConnection && m_manager->engine(id) != Engine::SQLite;
     ac->action(QStringLiteral("new_table"))->setEnabled(inDatabase);
@@ -1167,39 +1278,124 @@ void MainWindow::dumpSql(bool structureOnly)
     if (id.isNull() || database.isEmpty() || !m_manager->isOpen(id)) {
         return;
     }
+    const ObjectContext ctx = objectContext();
     QStringList schemas;
-    if (!m_navigator->currentSchema().isEmpty()) {
-        schemas.append(m_navigator->currentSchema());
+    if (!ctx.schema.isEmpty()) {
+        schemas.append(ctx.schema);
     }
     QStringList tables;
-    if (const auto object = m_navigator->currentObject(); object && m_navigator->currentKind() == Navigator::Kind::Object) {
-        if (object->kind != ObjectKind::Table) {
+    for (const ObjectRef &object : ctx.objects) {
+        if (object.kind != ObjectKind::Table) {
             return;
         }
-        tables.append(object->name);
+        tables.append(object.name);
     }
     DumpDialog::dump(this, m_manager, id, database, schemas, tables, structureOnly);
 }
 
-void MainWindow::showNavigatorMenu(const QPoint &globalPos)
+void MainWindow::exportWizard()
 {
+    const ObjectContext ctx = objectContext();
+    if (ctx.database.isEmpty() || !m_manager->isOpen(ctx.id)) {
+        return;
+    }
+    const QList<ObjectRef> selected = ctx.objects;
+    withObjects(ctx.id, ctx.database, ctx.schema, [this, ctx, selected] {
+        ExportWizard::exportData(this, m_manager, ctx.id, ctx.database, ctx.schema, selected);
+    });
+}
+
+void MainWindow::importWizard()
+{
+    const ObjectContext ctx = objectContext();
+    if (ctx.database.isEmpty() || !m_manager->isOpen(ctx.id)) {
+        return;
+    }
+    const QString target = ctx.objects.size() == 1 ? ctx.objects.first().name : QString();
+    withObjects(ctx.id, ctx.database, ctx.schema, [this, ctx, target] {
+        ImportWizard::importData(this, m_manager, ctx.id, ctx.database, ctx.schema, target);
+    });
+}
+
+void MainWindow::withObjects(const QUuid &id, const QString &database, const QString &schema, std::function<void()> open)
+{
+    if (m_manager->objectsState(id, database, schema) == ConnectionManager::LoadState::Loaded) {
+        open();
+        return;
+    }
+    // Elenco degli oggetti non ancora letto: si apre appena arriva.
+    auto *pending = new QObject(this);
+    connect(m_manager, &ConnectionManager::objectsChanged, pending, [this, pending, id, database, schema, open](const QUuid &changed, const QString &db, const QString &sc) {
+        if (changed != id || db != database || sc != schema) {
+            return;
+        }
+        const auto state = m_manager->objectsState(id, database, schema);
+        if (state == ConnectionManager::LoadState::Loading) {
+            return;
+        }
+        disconnect(m_manager, nullptr, pending, nullptr);
+        pending->deleteLater();
+        open();
+    });
+    m_manager->loadObjects(id, database, schema);
+}
+
+void MainWindow::tablesDropped(const QUuid &source, const QList<ObjectRef> &tables, const QUuid &target, const QString &database, const QString &schema)
+{
+    if (tables.isEmpty()) {
+        return;
+    }
+    QMenu menu(this);
+    menu.setObjectName(QStringLiteral("copy_tables_menu"));
+    const QString where = schema.isEmpty() ? database : database + QStringLiteral(" › ") + schema;
+    menu.addSection(i18np("Copy %1 table to %2", "Copy %1 tables to %2", tables.size(), where));
+    QAction *both = menu.addAction(QIcon::fromTheme(QStringLiteral("edit-copy")), i18n("Copy Structure and Data"));
+    QAction *structure = menu.addAction(i18n("Copy Structure Only"));
+    menu.addSeparator();
+    menu.addAction(QIcon::fromTheme(QStringLiteral("dialog-cancel")), i18n("Cancel"));
+    QAction *chosen = menu.exec(QCursor::pos());
+    if (chosen != both && chosen != structure) {
+        return;
+    }
+    TableCopyDialog::copy(this, m_manager, source, tables, target, database, schema, chosen == both);
+}
+
+void MainWindow::showContextMenu(const QPoint &globalPos, bool fromList)
+{
+    if (m_contextFromList != fromList) {
+        m_contextFromList = fromList;
+        updateActions();
+    }
     KActionCollection *ac = actionCollection();
     QMenu menu(this);
     const auto kind = m_navigator->currentKind();
-    if (kind != Navigator::Kind::Connection && !m_navigator->currentDatabase().isEmpty()) {
-        if (const auto object = m_navigator->currentObject(); object && kind == Navigator::Kind::Object
-            && (object->kind == ObjectKind::Table || object->kind == ObjectKind::View || object->kind == ObjectKind::MaterializedView)) {
-            const QUuid id = m_navigator->currentConnection();
+    const ObjectContext ctx = objectContext();
+    if ((fromList || kind != Navigator::Kind::Connection) && !ctx.database.isEmpty()) {
+        const bool open = m_manager->isOpen(ctx.id);
+        QList<ObjectRef> openable;
+        bool tablesOnly = !ctx.objects.isEmpty();
+        for (const ObjectRef &o : ctx.objects) {
+            if (o.kind == ObjectKind::Table || o.kind == ObjectKind::View || o.kind == ObjectKind::MaterializedView) {
+                openable.append(o);
+            }
+            tablesOnly = tablesOnly && o.kind == ObjectKind::Table;
+        }
+        if (!openable.isEmpty()) {
+            const QUuid id = ctx.id;
+            const bool table = openable.first().kind == ObjectKind::Table;
             menu.addAction(icon(QStringLiteral("sqlnav-table")),
-                           object->kind == ObjectKind::Table ? i18n("Open Table") : i18n("Open View"),
+                           openable.size() > 1 ? (table ? i18n("Open Tables") : i18n("Open Views")) : (table ? i18n("Open Table") : i18n("Open View")),
                            this,
-                           [this, id, object] {
-                               openData(id, *object);
+                           [this, id, openable] {
+                               for (const ObjectRef &o : openable) {
+                                   openData(id, o);
+                               }
                            });
-            menu.addAction(ac->action(QStringLiteral("design_object")));
-            menu.addSeparator();
-        } else if (object && kind == Navigator::Kind::Object && (object->kind == ObjectKind::Function || object->kind == ObjectKind::Procedure)) {
-            menu.addAction(ac->action(QStringLiteral("design_object")));
+        }
+        if (!ctx.objects.isEmpty()) {
+            if (ac->action(QStringLiteral("design_object"))->isEnabled()) {
+                menu.addAction(ac->action(QStringLiteral("design_object")));
+            }
             menu.addSeparator();
         }
         QMenu *newMenu = menu.addMenu(QIcon::fromTheme(QStringLiteral("list-add")), i18n("New"));
@@ -1208,6 +1404,21 @@ void MainWindow::showNavigatorMenu(const QPoint &globalPos)
                 newMenu->addAction(a);
             }
         }
+        if (!ctx.objects.isEmpty()) {
+            menu.addAction(ac->action(QStringLiteral("delete_object")));
+            if (tablesOnly) {
+                menu.addAction(ac->action(QStringLiteral("empty_table")));
+                QMenu *duplicate = menu.addMenu(QIcon::fromTheme(QStringLiteral("edit-copy")), ctx.objects.size() > 1 ? i18n("Duplicate Tables") : i18n("Duplicate Table"));
+                duplicate->addAction(i18n("Structure and Data"), this, [this] {
+                    duplicateTables(true);
+                });
+                duplicate->addAction(i18n("Structure Only"), this, [this] {
+                    duplicateTables(false);
+                });
+                duplicate->setEnabled(open);
+            }
+        }
+        menu.addSeparator();
         menu.addAction(ac->action(QStringLiteral("new_query")));
         menu.addSeparator();
         menu.addAction(ac->action(QStringLiteral("execute_sql_file")));
@@ -1217,10 +1428,18 @@ void MainWindow::showNavigatorMenu(const QPoint &globalPos)
             dumpMenu->addAction(a->icon(), a->iconText(), a, &QAction::trigger)->setEnabled(a->isEnabled());
         }
         dumpMenu->setEnabled(ac->action(QStringLiteral("dump_sql_structure"))->isEnabled());
+        for (const char *name : {"import_wizard", "export_wizard"}) {
+            if (QAction *a = ac->action(QString::fromLatin1(name)); a->isEnabled()) {
+                menu.addAction(a);
+            }
+        }
         menu.addSeparator();
         menu.addAction(ac->action(QStringLiteral("refresh_connection")));
         menu.exec(globalPos);
         return;
+    }
+    if (fromList) {
+        return; // lista senza database: niente da proporre
     }
     if (!m_navigator->currentConnection().isNull()) {
         for (const char *name : {"open_connection", "close_connection"}) {
@@ -1238,6 +1457,206 @@ void MainWindow::showNavigatorMenu(const QPoint &globalPos)
     }
     menu.addAction(ac->action(QStringLiteral("new_connection")));
     menu.exec(globalPos);
+}
+
+// --- Oggetti selezionati: elimina, svuota, duplica ---------------------------
+
+MainWindow::ObjectContext MainWindow::objectContext() const
+{
+    ObjectContext ctx;
+    ctx.id = m_navigator->currentConnection();
+    ctx.database = m_navigator->currentDatabase();
+    ctx.schema = m_navigator->currentSchema();
+    ctx.fromList = m_contextFromList && m_tabs->currentWidget() == m_objectList;
+    ctx.objects = ctx.fromList ? m_objectList->selectedObjects() : m_navigator->selectedObjects();
+    return ctx;
+}
+
+namespace
+{
+/// Righe dell'elenco nelle conferme: "nome (tipo)".
+QStringList describe(const QList<ObjectRef> &objects)
+{
+    QStringList lines;
+    for (const ObjectRef &o : objects) {
+        lines.append(QStringLiteral("%1 (%2)").arg(o.displayName(), objectKindName(o.kind)));
+    }
+    return lines;
+}
+
+QString containerName(const ObjectRef &o, Engine engine)
+{
+    return engine == Engine::PostgreSQL ? o.database + QStringLiteral(" › ") + o.schema : o.database;
+}
+
+bool sameObject(const ObjectRef &a, const ObjectRef &b)
+{
+    return a.kind == b.kind && a.database == b.database && a.schema == b.schema && a.name == b.name && a.arguments == b.arguments;
+}
+} // namespace
+
+void MainWindow::deleteObjects()
+{
+    const ObjectContext ctx = objectContext();
+    if (ctx.objects.isEmpty() || !m_manager->isOpen(ctx.id) || !actionCollection()->action(QStringLiteral("delete_object"))->isEnabled()) {
+        return;
+    }
+    const Engine engine = m_manager->engine(ctx.id);
+    const QList<ObjectRef> objects = ctx.objects;
+    const QString where = containerName(objects.first(), engine);
+    const QString text = i18np("Delete this object from %2?\n\nThis cannot be undone.",
+                               "Delete these %1 objects from %2?\n\nThis cannot be undone.",
+                               objects.size(),
+                               where);
+    if (KMessageBox::warningContinueCancelList(this,
+                                               text,
+                                               describe(objects),
+                                               actionCollection()->action(QStringLiteral("delete_object"))->text(),
+                                               KStandardGuiItem::del(),
+                                               KStandardGuiItem::cancel(),
+                                               QString(),
+                                               KMessageBox::Dangerous)
+        != KMessageBox::Continue) {
+        return;
+    }
+    auto failed = std::make_shared<QList<std::pair<ObjectRef, QString>>>();
+    const QUuid id = ctx.id;
+    m_manager->run(
+        id,
+        ctx.database,
+        this,
+        [objects, failed](Connection *c, DbError *) {
+            if (c) {
+                dropObjects(c, objects, failed.get());
+            }
+        },
+        [this, id, objects, failed, engine](const DbError &error) {
+            // Schede degli oggetti eliminati: chiuse senza chiedere (non c'è
+            // più niente da salvare).
+            for (const ObjectRef &o : objects) {
+                const bool kept = std::any_of(failed->cbegin(), failed->cend(), [&o](const auto &f) {
+                    return sameObject(f.first, o);
+                });
+                if (kept || !error.message.isEmpty()) {
+                    continue;
+                }
+                for (int i = m_tabs->count() - 1; i >= 0; --i) {
+                    QWidget *w = m_tabs->widget(i);
+                    const ObjectRef *shown = nullptr;
+                    QUuid connection;
+                    if (auto *data = qobject_cast<DataView *>(w)) {
+                        shown = &data->object();
+                        connection = data->connectionId();
+                    } else if (auto *editor = qobject_cast<EditorTab *>(w)) {
+                        shown = &editor->object();
+                        connection = editor->connectionId();
+                    }
+                    if (shown && connection == id && sameObject(*shown, o)) {
+                        m_tabs->removeTab(i);
+                        w->deleteLater();
+                    }
+                }
+            }
+            QSet<std::pair<QString, QString>> containers;
+            for (const ObjectRef &o : objects) {
+                containers.insert({o.database, engine == Engine::PostgreSQL ? o.schema : QString()});
+            }
+            for (const auto &[database, schema] : std::as_const(containers)) {
+                m_manager->loadObjects(id, database, schema, true);
+            }
+            m_shownObject.reset();
+            updateInfoPane();
+            if (!error.message.isEmpty()) {
+                KMessageBox::error(this, error.message, i18n("Delete Objects"));
+            } else if (!failed->isEmpty()) {
+                QStringList lines;
+                for (const auto &[o, message] : std::as_const(*failed)) {
+                    lines.append(QStringLiteral("%1: %2").arg(o.displayName(), message));
+                }
+                KMessageBox::errorList(this,
+                                       i18np("%1 object was not deleted.", "%1 objects were not deleted.", failed->size()),
+                                       lines,
+                                       i18n("Delete Objects"));
+            }
+        });
+}
+
+void MainWindow::emptyTables()
+{
+    const ObjectContext ctx = objectContext();
+    if (ctx.objects.isEmpty() || !m_manager->isOpen(ctx.id) || !actionCollection()->action(QStringLiteral("empty_table"))->isEnabled()) {
+        return;
+    }
+    const Engine engine = m_manager->engine(ctx.id);
+    const QList<ObjectRef> tables = ctx.objects;
+    const QString text = i18np("Delete all records of this table in %2?\n\nThe structure is kept. This cannot be undone.",
+                               "Delete all records of these %1 tables in %2?\n\nThe structure is kept. This cannot be undone.",
+                               tables.size(),
+                               containerName(tables.first(), engine));
+    QStringList names;
+    for (const ObjectRef &t : tables) {
+        names.append(t.displayName());
+    }
+    const QString title = actionCollection()->action(QStringLiteral("empty_table"))->text();
+    if (KMessageBox::warningContinueCancelList(this,
+                                               text,
+                                               names,
+                                               title,
+                                               KGuiItem(title, QStringLiteral("edit-clear")),
+                                               KStandardGuiItem::cancel(),
+                                               QString(),
+                                               KMessageBox::Dangerous)
+        != KMessageBox::Continue) {
+        return;
+    }
+    auto failed = std::make_shared<QList<std::pair<ObjectRef, QString>>>();
+    const QUuid id = ctx.id;
+    m_manager->run(
+        id,
+        ctx.database,
+        this,
+        [tables, failed](Connection *c, DbError *) {
+            if (c) {
+                Core::emptyTables(c, tables, failed.get());
+            }
+        },
+        [this, id, tables, failed, engine, title](const DbError &error) {
+            // Schede dati delle tabelle: si rileggono (se senza modifiche).
+            for (DataView *data : dataViews()) {
+                for (const ObjectRef &t : tables) {
+                    if (data->connectionId() == id && sameObject(data->object(), t) && !data->hasChanges()) {
+                        data->reload();
+                    }
+                }
+            }
+            m_manager->loadObjects(id, tables.first().database, engine == Engine::PostgreSQL ? tables.first().schema : QString(), true);
+            m_shownObject.reset();
+            updateInfoPane();
+            if (!error.message.isEmpty()) {
+                KMessageBox::error(this, error.message, title);
+            } else if (!failed->isEmpty()) {
+                QStringList lines;
+                for (const auto &[o, message] : std::as_const(*failed)) {
+                    lines.append(QStringLiteral("%1: %2").arg(o.displayName(), message));
+                }
+                KMessageBox::errorList(this, i18np("%1 table was not emptied.", "%1 tables were not emptied.", failed->size()), lines, title);
+            }
+        });
+}
+
+void MainWindow::duplicateTables(bool data)
+{
+    const ObjectContext ctx = objectContext();
+    QList<ObjectRef> tables;
+    for (const ObjectRef &o : ctx.objects) {
+        if (o.kind == ObjectKind::Table) {
+            tables.append(o);
+        }
+    }
+    if (tables.isEmpty() || !m_manager->isOpen(ctx.id)) {
+        return;
+    }
+    TableCopyDialog::copy(this, m_manager, ctx.id, tables, ctx.id, tables.first().database, tables.first().schema, data);
 }
 
 } // namespace SQLNav::Ui

@@ -7,15 +7,20 @@
 
 #include <KLocalizedString>
 
+#include <QDragEnterEvent>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMimeData>
 #include <QSortFilterProxyModel>
 #include <QStackedWidget>
 #include <QStandardItemModel>
 #include <QTreeView>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <functional>
 
 namespace SQLNav::Ui
 {
@@ -26,6 +31,29 @@ namespace
 {
 constexpr int IndexRole = Qt::UserRole + 1; // posizione in m_shown
 constexpr int SortRole = Qt::UserRole + 2;
+
+/// Modello della lista: trascinando le tabelle si producono i dati del
+/// navigatore (tablesMimeData), da rilasciare su un altro database.
+class ObjectListModel : public QStandardItemModel
+{
+public:
+    using QStandardItemModel::QStandardItemModel;
+
+    std::function<QMimeData *(const QModelIndexList &)> makeMimeData;
+
+    QStringList mimeTypes() const override
+    {
+        return {tablesMimeType()};
+    }
+    Qt::DropActions supportedDragActions() const override
+    {
+        return Qt::CopyAction;
+    }
+    QMimeData *mimeData(const QModelIndexList &indexes) const override
+    {
+        return makeMimeData ? makeMimeData(indexes) : nullptr;
+    }
+};
 } // namespace
 
 ObjectList::ObjectList(ConnectionManager *manager, QWidget *parent)
@@ -36,7 +64,7 @@ ObjectList::ObjectList(ConnectionManager *manager, QWidget *parent)
     , m_stack(new QStackedWidget(this))
     , m_message(new QLabel(this))
     , m_view(new QTreeView(this))
-    , m_model(new QStandardItemModel(this))
+    , m_model(new ObjectListModel(this))
     , m_proxy(new QSortFilterProxyModel(this))
 {
     m_path->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -64,6 +92,25 @@ ObjectList::ObjectList(ConnectionManager *manager, QWidget *parent)
     m_view->setSortingEnabled(true);
     m_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_view->setSelectionBehavior(QAbstractItemView::SelectRows);
+    // Ctrl/Maiusc+clic; le tabelle si trascinano su un altro database (nel
+    // navigatore o nella lista Oggetti di un'altra finestra). Il rilascio sulla
+    // lista lo gestisce ObjectList (anche quando mostra un messaggio).
+    m_view->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    m_view->setDragDropMode(QAbstractItemView::DragOnly);
+    m_view->setDefaultDropAction(Qt::CopyAction);
+    m_view->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_message->setContextMenuPolicy(Qt::CustomContextMenu);
+    setAcceptDrops(true);
+    static_cast<ObjectListModel *>(m_model)->makeMimeData = [this](const QModelIndexList &indexes) -> QMimeData * {
+        QList<ObjectRef> tables;
+        for (const QModelIndex &idx : indexes) {
+            const int i = idx.column() == 0 ? idx.data(IndexRole).toInt() : -1;
+            if (i >= 0 && i < m_shown.size() && m_shown.at(i).ref.kind == ObjectKind::Table && !tables.contains(m_shown.at(i).ref)) {
+                tables.append(m_shown.at(i).ref);
+            }
+        }
+        return tablesMimeData(m_id, tables);
+    };
     m_view->setFrameShape(QFrame::NoFrame);
     m_view->header()->setStretchLastSection(true);
     m_view->header()->setSortIndicator(0, Qt::AscendingOrder);
@@ -83,6 +130,13 @@ ObjectList::ObjectList(ConnectionManager *manager, QWidget *parent)
     layout->addWidget(m_stack, 1);
 
     connect(m_view->selectionModel(), &QItemSelectionModel::currentChanged, this, &ObjectList::currentObjectChanged);
+    connect(m_view->selectionModel(), &QItemSelectionModel::selectionChanged, this, &ObjectList::selectionChanged);
+    connect(m_view, &QTreeView::customContextMenuRequested, this, [this](const QPoint &pos) {
+        Q_EMIT contextMenuRequested(m_view->viewport()->mapToGlobal(pos));
+    });
+    connect(m_message, &QLabel::customContextMenuRequested, this, [this](const QPoint &pos) {
+        Q_EMIT contextMenuRequested(m_message->mapToGlobal(pos));
+    });
     connect(m_view, &QTreeView::activated, this, [this] {
         if (const auto obj = currentObject()) {
             Q_EMIT objectActivated(m_id, *obj);
@@ -227,9 +281,13 @@ void ObjectList::reload()
         auto *name = new QStandardItem(objectKindIcon(o.ref.kind), o.ref.displayName());
         name->setData(int(i), IndexRole);
         name->setData(o.ref.displayName(), SortRole);
+        name->setDragEnabled(o.ref.kind == ObjectKind::Table);
+        name->setDropEnabled(false);
         row.append(name);
         for (const QString &key : std::as_const(columns)) {
             auto *cell = new QStandardItem;
+            cell->setDragEnabled(o.ref.kind == ObjectKind::Table);
+            cell->setDropEnabled(false);
             if (key == QLatin1String("type")) {
                 cell->setText(objectKindName(o.ref.kind));
                 cell->setData(cell->text(), SortRole);
@@ -302,6 +360,95 @@ QString ObjectList::summary() const
         return {};
     }
     return i18ncp("objects shown in the list, %2 = category", "%1 object in %2", "%1 objects in %2", m_shown.size(), categoryName(m_category));
+}
+
+QList<ObjectRef> ObjectList::selectedObjects() const
+{
+    if (m_stack->currentWidget() != m_view) {
+        return {};
+    }
+    QModelIndexList rows = m_view->selectionModel()->selectedRows();
+    std::sort(rows.begin(), rows.end(), [](const QModelIndex &a, const QModelIndex &b) {
+        return a.row() < b.row();
+    });
+    QList<ObjectRef> objects;
+    for (const QModelIndex &proxy : std::as_const(rows)) {
+        const int i = proxy.data(IndexRole).toInt();
+        if (i >= 0 && i < m_shown.size()) {
+            objects.append(m_shown.at(i).ref);
+        }
+    }
+    if (const auto current = currentObject()) {
+        if (const qsizetype i = objects.indexOf(*current); i > 0) {
+            objects.move(i, 0);
+        }
+    }
+    return objects;
+}
+
+QTreeView *ObjectList::view() const
+{
+    return m_view;
+}
+
+bool ObjectList::acceptsTables(const QMimeData *data, QUuid *source, QList<ObjectRef> *tables) const
+{
+    QUuid from;
+    QList<ObjectRef> list;
+    if (m_id.isNull() || m_database.isEmpty() || m_needSchema || !m_manager->isOpen(m_id) || !decodeTablesMimeData(data, &from, &list)) {
+        return false;
+    }
+    // Dallo stesso database/schema: per duplicare c'è il menu contestuale.
+    const bool pg = m_manager->engine(m_id) == Engine::PostgreSQL;
+    if (from == m_id && list.first().database == m_database && (!pg || list.first().schema == m_schema)) {
+        return false;
+    }
+    if (source) {
+        *source = from;
+    }
+    if (tables) {
+        *tables = list;
+    }
+    return true;
+}
+
+void ObjectList::dragEnterEvent(QDragEnterEvent *event)
+{
+    if (acceptsTables(event->mimeData())) {
+        event->setDropAction(Qt::CopyAction);
+        event->accept();
+    } else {
+        event->ignore();
+    }
+}
+
+void ObjectList::dragMoveEvent(QDragMoveEvent *event)
+{
+    if (acceptsTables(event->mimeData())) {
+        event->setDropAction(Qt::CopyAction);
+        event->accept();
+    } else {
+        event->ignore();
+    }
+}
+
+void ObjectList::dropEvent(QDropEvent *event)
+{
+    QUuid source;
+    QList<ObjectRef> tables;
+    if (!acceptsTables(event->mimeData(), &source, &tables)) {
+        event->ignore();
+        return;
+    }
+    event->setDropAction(Qt::CopyAction);
+    event->accept();
+    // Dopo il rilascio: il menu non si apre dentro l'evento di trascinamento.
+    QMetaObject::invokeMethod(
+        this,
+        [this, source, tables, id = m_id, database = m_database, schema = m_schema] {
+            Q_EMIT tablesDropped(source, tables, id, database, schema);
+        },
+        Qt::QueuedConnection);
 }
 
 } // namespace SQLNav::Ui
