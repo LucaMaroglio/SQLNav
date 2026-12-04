@@ -70,7 +70,7 @@ xgettext --from-code=UTF-8 -C --kde \
     -kki18n:1 -kki18nc:1c,2 -kki18np:1,2 -kki18ncp:1c,2,3 \
     -kkli18n:1 -kkli18nc:1c,2 -kkli18np:1,2 -kkli18ncp:1c,2,3 \
     -kI18N_NOOP:1 -kI18NC_NOOP:1c,2 \
-    --package-name=SQLNav --msgid-bugs-address='https://git.zenity.it/luca/SQLNav/issues' \
+    --package-name=SQLNav --msgid-bugs-address='https://github.com/LucaMaroglio/SQLNav/issues' \
     --files-from="$tmp/files" -o "$POT"
 
 # Il percorso temporaneo del file .rc non deve finire nel catalogo.

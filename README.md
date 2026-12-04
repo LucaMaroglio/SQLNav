@@ -1,85 +1,87 @@
 <p align="center">
-    <img src="/icons/logo.png#gh-light-mode-only" height="200" width="200"/>
-    <img src="/icons/logoDark.png#gh-dark-mode-only" height="200" width="200"/>
+    <img src="icons/logo.png#gh-light-mode-only" height="200" width="200" alt="SQLNav"/>
+    <img src="icons/logoDark.png#gh-dark-mode-only" height="200" width="200" alt="SQLNav"/>
 </p>
 
-# SQLNav per Linux
+# SQLNav for Linux
 
-**SQLNav** è un client grafico per database pensato per **KDE Plasma 6**: si
-collega a **MySQL**, **MariaDB**, **PostgreSQL** e **SQLite**, anche tramite un
-tunnel SSH, e riunisce in un'unica finestra navigazione degli oggetti,
-modifica dei dati, editor SQL, dump e strumenti di amministrazione.
+*[Leggi in italiano](README.it.md)*
 
-È scritto in C++20 con Qt 6 e KDE Frameworks 6 e usa direttamente le
-librerie client dei server (`libmariadb`, `libpq`, `sqlite3`), senza QtSql.
-L'interfaccia è in italiano e in inglese e segue il tema chiaro o scuro del
-sistema.
+**SQLNav** is a graphical database client designed for **KDE Plasma 6**. It
+connects to **MySQL**, **MariaDB**, **PostgreSQL** and **SQLite**, also
+through an SSH tunnel, and brings object browsing, data editing, an SQL
+editor, SQL dumps and administration tools together in a single window.
 
-Versione attuale: **0.1.1** — vedi le [note di rilascio](docs/rilasci/0.1.1.md)
-(versione precedente: [0.1.0](docs/rilasci/0.1.0.md)).
+It is written in C++20 with Qt 6 and KDE Frameworks 6 and talks to the
+servers through their native client libraries (`libmariadb`, `libpq`,
+`sqlite3`), without QtSql. The user interface is available in English and
+Italian and follows the system's light or dark color scheme.
+
+Current version: **0.1.1** — see the [release notes](docs/en/releases/0.1.1.md)
+(previous version: [0.1.0](docs/en/releases/0.1.0.md)).
 
 <p align="center">
-    <img src="docs/screenshot/tema-chiaro-avvio.png" width="800" alt="Finestra principale"/>
+    <img src="docs/screenshot/en/main-window.png" width="800" alt="Main window"/>
 </p>
 
-## Funzioni
+## Features
 
-**Connessioni**
-- profili per MySQL, MariaDB, PostgreSQL e SQLite, raggruppabili e con un
-  colore per ambiente (sviluppo, test, produzione);
-- TLS, tunnel SSH (password, chiave, agente) con verifica della chiave
-  dell'host su `~/.ssh/known_hosts`;
-- password nel portachiavi di sistema (KWallet o Secret Service), mai nel
-  file dei profili; import ed export dei profili.
+**Connections**
+- profiles for MySQL, MariaDB, PostgreSQL and SQLite, organized in groups and
+  with a color per environment (development, test, production);
+- TLS and SSH tunnels (password, key, agent) with host key verification
+  against `~/.ssh/known_hosts`;
+- passwords stored in the system keychain (KWallet or Secret Service), never
+  in the profile file; import and export of profiles.
 
-**Navigazione e dati**
-- navigatore con database, schemi, tabelle, viste, funzioni, procedure,
-  trigger, indici e sequenze; scheda *Oggetti* con elenco dettagliato o
-  **diagramma ER** in sola lettura e una toolbar (*Apri, Progetta, Nuovo,
-  Elimina, Importa, Esporta*) che agisce su tutti gli oggetti selezionati con
-  Ctrl/Maiusc+clic; pannello informazioni con il DDL;
-- griglia dei dati con filtri, ordinamento su più colonne e paginazione;
-  modifica di righe in **un'unica transazione** con anteprima SQL; editor dei
-  valori (testo, JSON, esadecimale, immagini); vista Form.
+**Browsing and data**
+- object browser with databases, schemas, tables, views, functions,
+  procedures, triggers, indexes and sequences; an *Objects* tab with a
+  detailed list or a read-only **ER diagram** and a toolbar (*Open, Design,
+  New, Delete, Import, Export*) that acts on all the objects selected with
+  Ctrl/Shift+click; information pane with the DDL;
+- data grid with filters, multi-column sorting and paging; row editing in
+  **a single transaction** with an SQL preview; value editor (text, JSON,
+  hexadecimal, images); form view.
 
-**Editor SQL**
-- evidenziazione e completamento (KTextEditor), più risultati per
-  esecuzione, `EXPLAIN`, formattazione, snippet e cronologia;
-- **generatore visuale di query** (tabelle, join, condizioni, ordinamento).
+**SQL editor**
+- syntax highlighting and completion (KTextEditor), multiple result sets per
+  run, `EXPLAIN`, formatting, snippets and history;
+- **visual query builder** (tables, joins, conditions, sorting).
 
-**Struttura e trasferimenti**
-- designer di tabelle (campi, indici, chiavi esterne, check, trigger,
-  opzioni) con l'`ALTER` generato e mostrato prima di applicarlo; designer di
-  viste e routine;
-- **dump SQL** di struttura e/o dati (anche `.sql.gz`) ed **esecuzione di
-  file `.sql`** con avanzamento e registro;
-- import ed export di testo delimitato, CSV, JSON, XML e XLSX; copia di
-  tabelle fra database e server trascinandole nel navigatore;
-- **sincronizzazione della struttura** fra due database o schemi dello
-  stesso tipo, con confronto del DDL e script modificabile prima
-  dell'esecuzione.
+**Structure and transfers**
+- table designer (fields, indexes, foreign keys, checks, triggers, options)
+  that shows the generated `ALTER` before applying it; view and routine
+  designers;
+- **SQL dump** of structure and/or data (also `.sql.gz`) and **execution of
+  `.sql` files** with progress and log;
+- import and export of delimited text, CSV, JSON, XML and XLSX; copy of
+  tables between databases and servers by drag and drop;
+- **structure synchronization** between two databases or schemas of the
+  same engine, with a DDL comparison and a script you can edit before
+  running it.
 
-**Amministrazione**
-- monitor del server: processi (con terminazione), variabili, stato;
-- utenti e privilegi di base (MySQL/MariaDB e ruoli PostgreSQL).
+**Administration**
+- server monitor: processes (with termination), variables, status;
+- basic users and privileges (MySQL/MariaDB and PostgreSQL roles).
 
-Non sono previsti: Oracle, SQL Server, MongoDB, eventi, automazioni,
-modellazione ER, backup/restore, servizi cloud, tunnel HTTP.
+Out of scope: Oracle, SQL Server, MongoDB, events, automation, ER modeling,
+backup/restore, cloud services, HTTP tunnels.
 
-## Schermate
+## Screenshots
 
 | | |
 |---|---|
-| ![Griglia dei dati](docs/screenshot/fase3-griglia-modifiche.png) | ![Editor SQL](docs/screenshot/fase4-risultati.png) |
-| ![Designer di tabelle](docs/screenshot/fase6-designer-campi.png) | ![Diagramma ER](docs/screenshot/fase9-er-diagramma.png) |
-| ![Sincronizzazione della struttura](docs/screenshot/fase9-sync-confronto.png) | ![Generatore di query](docs/screenshot/fase9-query-builder.png) |
-| ![Tema scuro](docs/screenshot/tema-scuro-query.png) | ![Dump SQL](docs/screenshot/fase5-dump.png) |
+| ![Data grid](docs/screenshot/en/data-grid.png) | ![SQL editor](docs/screenshot/en/sql-editor.png) |
+| ![Table designer](docs/screenshot/en/table-designer.png) | ![ER diagram](docs/screenshot/en/er-diagram.png) |
+| ![Structure synchronization](docs/screenshot/en/structure-sync.png) | ![Query builder](docs/screenshot/en/query-builder.png) |
+| ![Dark color scheme](docs/screenshot/en/dark-theme.png) | ![Actions on several selected tables](docs/screenshot/en/multiple-selection.png) |
 
-## Installazione (Flatpak)
+## Installation (Flatpak)
 
-Il pacchetto `sqlnav-0.1.1.flatpak` è allegato al rilascio **v0.1.1** del
-repository. Usa il runtime KDE 6 di Flathub, quindi funziona sia su Plasma 6
-sia su Plasma 5:
+The `sqlnav-0.1.1.flatpak` package is attached to the
+[**v0.1.1** release](https://github.com/LucaMaroglio/SQLNav/releases). It uses
+the KDE 6 runtime from Flathub, so it works on both Plasma 6 and Plasma 5:
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -87,50 +89,53 @@ flatpak install --user sqlnav-0.1.1.flatpak
 flatpak run it.lucamaroglio.sqlnav
 ```
 
-La prima installazione scarica anche il runtime `org.kde.Platform//6.11`
-(circa 400 MB). Dopo l'installazione SQLNav compare nel menu delle
-applicazioni, in *Sviluppo*. Permessi, aggiornamento e disinstallazione sono
-descritti in [docs/packaging.md](docs/packaging.md).
+The first installation also downloads the `org.kde.Platform//6.11` runtime
+(about 400 MB). Afterwards SQLNav appears in the application menu under
+*Development*. Permissions, updates and removal are described in
+[docs/en/packaging.md](docs/en/packaging.md).
 
-## Compilazione dai sorgenti
+## Building from source
 
-Requisiti: CMake ≥ 3.25, Ninja, un compilatore C++20, Qt ≥ 6.6, KDE
+Requirements: CMake ≥ 3.25, Ninja, a C++20 compiler, Qt ≥ 6.6, KDE
 Frameworks ≥ 6.10 (CoreAddons, Config, I18n, XmlGui, IconThemes,
-WidgetsAddons, TextEditor, SyntaxHighlighting, Archive, ColorScheme), Extra CMake Modules,
-`libmariadb`, `libpq`, `sqlite3`, `libssh`, QtKeychain per Qt 6, `zlib`.
+WidgetsAddons, TextEditor, SyntaxHighlighting, Archive, ColorScheme), Extra
+CMake Modules, `libmariadb`, `libpq`, `sqlite3`, `libssh`, QtKeychain for
+Qt 6, `zlib`.
 
 ```bash
-scripts/build.sh --check --release   # controlla le dipendenze, compila ed esegue i test
+scripts/build.sh --check --release   # checks the dependencies, builds and runs the tests
 build/release/bin/sqlnav
 ```
 
-`scripts/build.sh` senza opzioni produce una build di debug con
-AddressSanitizer e UndefinedBehaviorSanitizer. Il Flatpak si costruisce con
-`scripts/flatpak.sh` (vedi [docs/packaging.md](docs/packaging.md)).
+Without options, `scripts/build.sh` produces a debug build with
+AddressSanitizer and UndefinedBehaviorSanitizer. The Flatpak is built with
+`scripts/flatpak.sh` (see [docs/en/packaging.md](docs/en/packaging.md)).
 
-### Test
+### Tests
 
-I test (Qt Test) coprono il nucleo e l'interfaccia. Quelli che usano i
-server girano solo su **container di prova** (Podman: MariaDB, MySQL 8,
-PostgreSQL e un server SSH), mai su server reali:
+The tests (Qt Test) cover both the core and the user interface. Those that
+need a server run only against **test containers** (Podman: MariaDB,
+MySQL 8, PostgreSQL and an SSH server), never against real servers:
 
 ```bash
-dev/testdb.sh up                     # avvia i container di prova
-scripts/build.sh --db-tests          # compila ed esegue tutti i test
+dev/testdb.sh up                     # starts the test containers
+scripts/build.sh --db-tests          # builds and runs all the tests
 ```
 
-## Documentazione
+## Documentation
 
-- [docs/analisi-e-piano.md](docs/analisi-e-piano.md) — analisi,
-  architettura, fasi di sviluppo e limiti noti;
-- [docs/test-manuali.md](docs/test-manuali.md) — verifiche da fare a mano;
-- [docs/packaging.md](docs/packaging.md) — Flatpak e metadati;
-- [docs/localizzazione.md](docs/localizzazione.md) — traduzioni;
-- [docs/rilasci/](docs/rilasci/) — note di rilascio.
+- [docs/en/packaging.md](docs/en/packaging.md) — Flatpak and metadata;
+- [docs/en/localization.md](docs/en/localization.md) — translations;
+- [docs/en/manual-tests.md](docs/en/manual-tests.md) — checks to perform by
+  hand in the GUI;
+- [docs/en/icons.md](docs/en/icons.md) — application icons;
+- [docs/en/releases/](docs/en/releases/) — release notes.
 
-## Licenza
+Source code comments are in Italian.
 
-SQLNav è software libero, distribuito con licenza
-[GNU GPL 3.0](LICENSE) (`GPL-3.0-only`). I metadati AppStream sono CC0-1.0.
+## License
+
+SQLNav is free software, released under the
+[GNU GPL 3.0](LICENSE) (`GPL-3.0-only`). The AppStream metadata is CC0-1.0.
 
 © 2026 Luca Maroglio

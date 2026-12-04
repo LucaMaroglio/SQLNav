@@ -7,8 +7,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: SQLNav\n"
-"Report-Msgid-Bugs-To: https://git.zenity.it/luca/SQLNav/issues\n"
-"POT-Creation-Date: 2026-12-04 18:31+0100\n"
+"Report-Msgid-Bugs-To: https://github.com/LucaMaroglio/SQLNav/issues\n"
+"POT-Creation-Date: 2026-12-04 19:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -31,6 +31,16 @@ msgstr ""
 #: src/app/main.cpp:28
 #, kde-format
 msgid "© 2026 Luca Maroglio"
+msgstr ""
+
+#: src/app/main.cpp:30
+#, kde-format
+msgid "Luca Maroglio"
+msgstr ""
+
+#: src/app/main.cpp:30
+#, kde-format
+msgid "Author"
 msgstr ""
 
 #: src/core/admin/servermonitor.cpp:17 src/core/admin/useradmin.cpp:21
@@ -841,14 +851,14 @@ msgstr ""
 msgid "Table %1: structure created"
 msgstr ""
 
-#: src/tools/snapshots.cpp:290 src/tools/snapshots.cpp:293
-#: src/tools/snapshots.cpp:299 src/tools/snapshots.cpp:336
-#: src/tools/snapshots.cpp:339 src/tools/snapshots.cpp:372
-#: src/tools/snapshots.cpp:375 src/tools/snapshots.cpp:449
-#: src/tools/snapshots.cpp:458 src/tools/snapshots.cpp:461
-#: src/tools/snapshots.cpp:470 src/tools/snapshots.cpp:473
-#: src/tools/snapshots.cpp:635 src/tools/snapshots.cpp:757
-#: src/tools/snapshots.cpp:759 src/ui/catalog/catalogui.cpp:69
+#: src/tools/snapshots.cpp:292 src/tools/snapshots.cpp:295
+#: src/tools/snapshots.cpp:301 src/tools/snapshots.cpp:338
+#: src/tools/snapshots.cpp:341 src/tools/snapshots.cpp:374
+#: src/tools/snapshots.cpp:377 src/tools/snapshots.cpp:451
+#: src/tools/snapshots.cpp:460 src/tools/snapshots.cpp:463
+#: src/tools/snapshots.cpp:472 src/tools/snapshots.cpp:475
+#: src/tools/snapshots.cpp:637 src/tools/snapshots.cpp:759
+#: src/tools/snapshots.cpp:761 src/ui/catalog/catalogui.cpp:69
 #: src/ui/design/structuresyncdialog.cpp:65
 #: src/ui/design/structuresyncdialog.cpp:112
 #: src/ui/mainwindow/mainwindow.cpp:425
@@ -856,16 +866,16 @@ msgstr ""
 msgid "Tables"
 msgstr ""
 
-#: src/tools/snapshots.cpp:314 src/tools/snapshots.cpp:317
-#: src/tools/snapshots.cpp:350 src/tools/snapshots.cpp:353
-#: src/tools/snapshots.cpp:721 src/ui/catalog/catalogui.cpp:73
+#: src/tools/snapshots.cpp:316 src/tools/snapshots.cpp:319
+#: src/tools/snapshots.cpp:352 src/tools/snapshots.cpp:355
+#: src/tools/snapshots.cpp:723 src/ui/catalog/catalogui.cpp:73
 #: src/ui/design/structuresyncdialog.cpp:118
 #: src/ui/mainwindow/mainwindow.cpp:427
 #, kde-format
 msgid "Functions"
 msgstr ""
 
-#: src/tools/snapshots.cpp:532 src/ui/query/queryview.cpp:348
+#: src/tools/snapshots.cpp:534 src/ui/query/queryview.cpp:348
 #, kde-format
 msgid "History"
 msgstr ""

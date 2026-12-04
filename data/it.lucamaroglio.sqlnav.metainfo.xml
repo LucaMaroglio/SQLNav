@@ -39,8 +39,35 @@
       <li xml:lang="it">Sincronizzazione della struttura, diagramma ER in sola lettura e generatore visuale di query</li>
     </ul>
   </description>
-  <url type="homepage">https://git.zenity.it/luca/SQLNav</url>
-  <url type="bugtracker">https://git.zenity.it/luca/SQLNav/issues</url>
+  <url type="homepage">https://github.com/LucaMaroglio/SQLNav</url>
+  <url type="bugtracker">https://github.com/LucaMaroglio/SQLNav/issues</url>
+  <url type="vcs-browser">https://github.com/LucaMaroglio/SQLNav</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Main window with the object browser and the Objects tab</caption>
+      <image>https://raw.githubusercontent.com/LucaMaroglio/SQLNav/main/docs/screenshot/en/main-window.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Data grid with pending changes</caption>
+      <image>https://raw.githubusercontent.com/LucaMaroglio/SQLNav/main/docs/screenshot/en/data-grid.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>SQL editor with results</caption>
+      <image>https://raw.githubusercontent.com/LucaMaroglio/SQLNav/main/docs/screenshot/en/sql-editor.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Table designer</caption>
+      <image>https://raw.githubusercontent.com/LucaMaroglio/SQLNav/main/docs/screenshot/en/table-designer.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Read-only ER diagram</caption>
+      <image>https://raw.githubusercontent.com/LucaMaroglio/SQLNav/main/docs/screenshot/en/er-diagram.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Dark color scheme</caption>
+      <image>https://raw.githubusercontent.com/LucaMaroglio/SQLNav/main/docs/screenshot/en/dark-theme.png</image>
+    </screenshot>
+  </screenshots>
   <launchable type="desktop-id">it.lucamaroglio.sqlnav.desktop</launchable>
   <provides>
     <binary>sqlnav</binary>

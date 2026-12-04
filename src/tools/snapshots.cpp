@@ -234,7 +234,9 @@ int main(int argc, char *argv[])
     // --- Profili di prova -----------------------------------------------
     using Core::Engine;
     using Core::Environment;
-    const QString group = QStringLiteral("Container di prova");
+    // Schermate in inglese (LANGUAGE=en): anche il nome del gruppo.
+    const bool english = KLocalizedString::languages().value(0).startsWith(QLatin1String("en"));
+    const QString group = english ? QStringLiteral("Test containers") : QStringLiteral("Container di prova");
     QList<Core::ConnectionProfile> profiles{
         make(QStringLiteral("MariaDB 11.4"), Engine::MariaDB, 13306, Environment::Test, group, true),
         make(QStringLiteral("MySQL 8.4"), Engine::MySQL, 13307, Environment::Test, group, true),
@@ -380,12 +382,12 @@ int main(int argc, char *argv[])
     // Modifiche in sospeso (non applicate): cella cambiata, immagine, riga eliminata, riga nuova.
     steps->append([window, out] {
         auto *model = gridModel(currentDataView(window));
-        model->setValue(0, columnIndex(model, QStringLiteral("nome")), QStringLiteral("Prodotto 1 (modificato)"));
+        model->setValue(0, columnIndex(model, QStringLiteral("nome")), KLocalizedString::languages().value(0).startsWith(QLatin1String("en")) ? QStringLiteral("Prodotto 1 (edited)") : QStringLiteral("Prodotto 1 (modificato)"));
         model->setValue(0, columnIndex(model, QStringLiteral("immagine")), samplePng());
         model->setValue(1, columnIndex(model, QStringLiteral("peso_kg")), QVariant());
         model->toggleDelete({2});
         const int row = model->addRow();
-        model->setValue(row, columnIndex(model, QStringLiteral("nome")), QStringLiteral("Nuovo prodotto"));
+        model->setValue(row, columnIndex(model, QStringLiteral("nome")), KLocalizedString::languages().value(0).startsWith(QLatin1String("en")) ? QStringLiteral("New product") : QStringLiteral("Nuovo prodotto"));
         auto *table = currentDataView(window)->findChild<QTableView *>();
         table->setCurrentIndex(model->index(0, columnIndex(model, QStringLiteral("immagine"))));
         QApplication::processEvents();

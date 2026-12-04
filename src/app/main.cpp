@@ -27,6 +27,9 @@ int main(int argc, char *argv[])
                      KAboutLicense::GPL_V3,
                      i18n("© 2026 Luca Maroglio"));
     about.setOrganizationDomain("lucamaroglio.it");
+    about.addAuthor(i18n("Luca Maroglio"), i18n("Author"), QString(), QStringLiteral("https://github.com/LucaMaroglio"));
+    about.setHomepage(QStringLiteral("https://github.com/LucaMaroglio/SQLNav"));
+    about.setBugAddress("https://github.com/LucaMaroglio/SQLNav/issues");
     about.setDesktopFileName(QStringLiteral("it.lucamaroglio.sqlnav"));
 
     // Versioni delle librerie collegate, visibili in Aiuto ▸ Informazioni.
