@@ -20,6 +20,8 @@ class QMimeData;
 class QSortFilterProxyModel;
 class QStackedWidget;
 class QStandardItemModel;
+class QAction;
+class QToolBar;
 class QToolButton;
 class QTreeView;
 
@@ -67,6 +69,22 @@ public:
     ViewMode viewMode() const;
     bool isShowingDiagram() const;
 
+    /// Azioni della toolbar sopra la lista (della finestra principale, che
+    /// le abilita secondo la selezione). create: nuova tabella, vista,
+    /// funzione, procedura; il pulsante Nuovo propone quella della categoria.
+    struct ToolbarActions {
+        QAction *open = nullptr;
+        QAction *design = nullptr;
+        QList<QAction *> create;
+        QAction *remove = nullptr;
+        QAction *importData = nullptr;
+        QAction *exportData = nullptr;
+        QAction *refresh = nullptr;
+    };
+    void setToolbarActions(const ToolbarActions &actions);
+    /// Toolbar degli oggetti (nascosta con la categoria Utenti, che ha la sua).
+    QToolBar *toolBar() const;
+
     /// Testo per la barra di stato (es. "6 tabelle").
     QString summary() const;
 
@@ -88,6 +106,7 @@ protected:
 private:
     void reload();
     void updateModeButtons();
+    void updateToolbar();
     std::optional<Core::ObjectRef> tableRef(const QString &name) const;
     void showMessage(const QString &text);
     /// Tabelle trascinate che si possono copiare qui (non dallo stesso
@@ -103,6 +122,9 @@ private:
     QList<Core::ObjectInfo> m_shown;
 
     QLabel *m_path;
+    QToolBar *m_toolbar;
+    QToolButton *m_newButton = nullptr;
+    ToolbarActions m_actions;
     QLineEdit *m_search;
     QStackedWidget *m_stack;
     QLabel *m_message;

@@ -15,7 +15,8 @@ librerie client dei server (`libmariadb`, `libpq`, `sqlite3`), senza QtSql.
 L'interfaccia è in italiano e in inglese e segue il tema chiaro o scuro del
 sistema.
 
-Versione attuale: **0.1.0** — vedi le [note di rilascio](docs/rilasci/0.1.0.md).
+Versione attuale: **0.1.1** — vedi le [note di rilascio](docs/rilasci/0.1.1.md)
+(versione precedente: [0.1.0](docs/rilasci/0.1.0.md)).
 
 <p align="center">
     <img src="docs/screenshot/tema-chiaro-avvio.png" width="800" alt="Finestra principale"/>
@@ -34,7 +35,9 @@ Versione attuale: **0.1.0** — vedi le [note di rilascio](docs/rilasci/0.1.0.md
 **Navigazione e dati**
 - navigatore con database, schemi, tabelle, viste, funzioni, procedure,
   trigger, indici e sequenze; scheda *Oggetti* con elenco dettagliato o
-  **diagramma ER** in sola lettura; pannello informazioni con il DDL;
+  **diagramma ER** in sola lettura e una toolbar (*Apri, Progetta, Nuovo,
+  Elimina, Importa, Esporta*) che agisce su tutti gli oggetti selezionati con
+  Ctrl/Maiusc+clic; pannello informazioni con il DDL;
 - griglia dei dati con filtri, ordinamento su più colonne e paginazione;
   modifica di righe in **un'unica transazione** con anteprima SQL; editor dei
   valori (testo, JSON, esadecimale, immagini); vista Form.
@@ -74,13 +77,13 @@ modellazione ER, backup/restore, servizi cloud, tunnel HTTP.
 
 ## Installazione (Flatpak)
 
-Il pacchetto `sqlnav-0.1.0.flatpak` è allegato al rilascio **v0.1.0** del
+Il pacchetto `sqlnav-0.1.1.flatpak` è allegato al rilascio **v0.1.1** del
 repository. Usa il runtime KDE 6 di Flathub, quindi funziona sia su Plasma 6
 sia su Plasma 5:
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user sqlnav-0.1.0.flatpak
+flatpak install --user sqlnav-0.1.1.flatpak
 flatpak run it.lucamaroglio.sqlnav
 ```
 

@@ -66,6 +66,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.1" date="2026-12-04">
+      <description>
+        <p>The Objects tab has its own toolbar (Open, Design, New, Delete, Import, Export, Refresh) acting on all the selected objects: several tables can be opened, exported or dumped together.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-04">
       <description>
         <p>First public version: connections (also through SSH), object browser, data grid, SQL editor, SQL dump and execution of SQL files, designers, import/export, table copy, server monitor, users, structure synchronization, ER diagram and query builder.</p>

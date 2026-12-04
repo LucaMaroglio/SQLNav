@@ -23,6 +23,8 @@
 #include <QSortFilterProxyModel>
 #include <QStackedWidget>
 #include <QStandardItemModel>
+#include <QMenu>
+#include <QToolBar>
 #include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
@@ -68,6 +70,7 @@ ObjectList::ObjectList(ConnectionManager *manager, QWidget *parent)
     : QWidget(parent)
     , m_manager(manager)
     , m_path(new QLabel(this))
+    , m_toolbar(new QToolBar(this))
     , m_search(new QLineEdit(this))
     , m_stack(new QStackedWidget(this))
     , m_message(new QLabel(this))
@@ -82,10 +85,25 @@ ObjectList::ObjectList(ConnectionManager *manager, QWidget *parent)
     m_path->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_search->setPlaceholderText(i18n("Search…"));
     m_search->setClearButtonEnabled(true);
-    m_search->setMaximumWidth(260);
+    m_search->setMaximumWidth(220);
+    m_search->setMinimumWidth(120);
+
+    // Toolbar degli oggetti: riempita da setToolbarActions(). Il percorso si
+    // restringe per primo quando lo spazio manca.
+    m_toolbar->setObjectName(QStringLiteral("object_toolbar"));
+    // Solo icone (come la toolbar degli Utenti); Importa ed Esporta con il testo.
+    m_toolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    m_toolbar->setIconSize(QSize(16, 16));
+    m_toolbar->setFloatable(false);
+    m_toolbar->setMovable(false);
+    m_toolbar->hide();
+    m_path->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_path->setMinimumWidth(40);
 
     auto *bar = new QHBoxLayout;
     bar->setContentsMargins(6, 4, 6, 4);
+    bar->addWidget(m_toolbar);
+    bar->addSpacing(6);
     bar->addWidget(m_path, 1);
     // Modalità: elenco o diagramma ER (tabelle).
     m_listButton->setObjectName(QStringLiteral("view_list"));
@@ -243,9 +261,77 @@ void ObjectList::showMessage(const QString &text)
     Q_EMIT summaryChanged();
 }
 
+void ObjectList::setToolbarActions(const ToolbarActions &actions)
+{
+    m_actions = actions;
+    m_toolbar->clear();
+    m_newButton = nullptr;
+    auto add = [this](QAction *a) {
+        if (a) {
+            m_toolbar->addAction(a);
+        }
+    };
+    add(actions.open);
+    add(actions.design);
+    if (!actions.create.isEmpty()) {
+        m_newButton = new QToolButton(m_toolbar);
+        m_newButton->setObjectName(QStringLiteral("object_new"));
+        m_newButton->setAutoRaise(true);
+        m_newButton->setPopupMode(QToolButton::MenuButtonPopup);
+        auto *menu = new QMenu(m_newButton);
+        menu->addActions(actions.create);
+        m_newButton->setMenu(menu);
+        m_toolbar->addWidget(m_newButton);
+    }
+    add(actions.remove);
+    m_toolbar->addSeparator();
+    for (QAction *a : {actions.importData, actions.exportData}) {
+        if (a) {
+            m_toolbar->addAction(a);
+            if (auto *button = qobject_cast<QToolButton *>(m_toolbar->widgetForAction(a))) {
+                button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            }
+        }
+    }
+    if (actions.refresh) {
+        m_toolbar->addSeparator();
+        add(actions.refresh);
+    }
+    updateToolbar();
+}
+
+QToolBar *ObjectList::toolBar() const
+{
+    return m_toolbar;
+}
+
+void ObjectList::updateToolbar()
+{
+    m_toolbar->setVisible(!m_toolbar->actions().isEmpty() && m_category != ObjectCategory::Users);
+    if (!m_newButton) {
+        return;
+    }
+    // Nuovo: l'oggetto della categoria (tabella, vista, funzione).
+    int index = 0;
+    switch (m_category) {
+    case ObjectCategory::Views:
+        index = 1;
+        break;
+    case ObjectCategory::Functions:
+        index = 2;
+        break;
+    default:
+        break;
+    }
+    if (QAction *a = m_actions.create.value(index, m_actions.create.first()); a != m_newButton->defaultAction()) {
+        m_newButton->setDefaultAction(a);
+    }
+}
+
 void ObjectList::reload()
 {
     updateModeButtons();
+    updateToolbar();
     // Percorso mostrato sopra la lista.
     QStringList path;
     if (!m_database.isEmpty()) {

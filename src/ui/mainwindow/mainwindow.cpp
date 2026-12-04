@@ -306,6 +306,9 @@ void MainWindow::setupActions()
     exportWizard->setText(i18n("Export Wizard…"));
     exportWizard->setIcon(icon(QStringLiteral("sqlnav-export-wizard")));
 
+    QAction *openObject = ac->addAction(QStringLiteral("open_object"), this, &MainWindow::openObjects);
+    openObject->setText(i18n("Open Table"));
+    openObject->setIcon(icon(QStringLiteral("sqlnav-table")));
     QAction *designObject = ac->addAction(QStringLiteral("design_object"), this, &MainWindow::designObject);
     designObject->setText(i18n("Design Table"));
     designObject->setIcon(QIcon::fromTheme(QStringLiteral("document-edit")));
@@ -340,6 +343,22 @@ void MainWindow::setupActions()
         a->setIcon(objectKindIcon(kind));
     }
 
+    // Toolbar della scheda Oggetti: testi brevi (i menu usano quelli lunghi).
+    openObject->setIconText(i18nc("@action:intoolbar open object", "Open"));
+    designObject->setIconText(i18nc("@action:intoolbar design object", "Design"));
+    deleteObject->setIconText(i18nc("@action:intoolbar delete objects", "Delete"));
+    importWizard->setIconText(i18nc("@action:intoolbar import wizard", "Import"));
+    exportWizard->setIconText(i18nc("@action:intoolbar export wizard", "Export"));
+    ObjectList::ToolbarActions listActions;
+    listActions.open = openObject;
+    listActions.design = designObject;
+    for (const auto &n : newObjects) {
+        listActions.create.append(ac->action(QString::fromLatin1(n.name)));
+    }
+    listActions.remove = deleteObject;
+    listActions.importData = importWizard;
+    listActions.exportData = exportWizard;
+
     QAction *importConn = ac->addAction(QStringLiteral("import_connections"), this, &MainWindow::importConnections);
     importConn->setText(i18n("Import Connections…"));
     importConn->setIcon(QIcon::fromTheme(QStringLiteral("document-import")));
@@ -372,6 +391,8 @@ void MainWindow::setupActions()
         a->setIcon(QIcon::fromTheme(QString::fromLatin1(c.icon)));
     }
     KActionCollection::setDefaultShortcut(ac->action(QStringLiteral("refresh_connection")), QKeySequence(Qt::Key_F5));
+    listActions.refresh = ac->action(QStringLiteral("refresh_connection"));
+    m_objectList->setToolbarActions(listActions);
 
     // --- Modifica (standard KDE; si abilitano con i componenti) ------------
     KStandardActions::undo(this, &MainWindow::notImplemented, ac)->setEnabled(false);
@@ -727,6 +748,19 @@ QueryView *MainWindow::openQuery(const QUuid &id, const QString &database)
     m_tabs->setCurrentIndex(index);
     view->setFocus();
     return view;
+}
+
+void MainWindow::openObjects()
+{
+    const ObjectContext ctx = objectContext();
+    if (!m_manager->isOpen(ctx.id)) {
+        return;
+    }
+    for (const ObjectRef &o : ctx.objects) {
+        if (o.kind == ObjectKind::Table || o.kind == ObjectKind::View || o.kind == ObjectKind::MaterializedView) {
+            openData(ctx.id, o);
+        }
+    }
 }
 
 void MainWindow::designObject()
@@ -1094,6 +1128,12 @@ void MainWindow::updateActions()
     ac->action(QStringLiteral("import_wizard"))->setEnabled(open && !ctx.database.isEmpty() && (!needsSchema || !ctx.schema.isEmpty()) && oneTable);
     ac->action(QStringLiteral("export_wizard"))
         ->setEnabled(open && !ctx.database.isEmpty() && (!needsSchema || !ctx.schema.isEmpty()) && std::all_of(ctx.objects.cbegin(), ctx.objects.cend(), isData));
+    // Apri: tabelle e viste selezionate (testo secondo il primo tipo).
+    QAction *openObject = ac->action(QStringLiteral("open_object"));
+    const qsizetype openable = std::count_if(ctx.objects.cbegin(), ctx.objects.cend(), isData);
+    const bool firstTable = openable == 0 || isTable(*std::find_if(ctx.objects.cbegin(), ctx.objects.cend(), isData));
+    openObject->setText(openable > 1 ? (firstTable ? i18n("Open Tables") : i18n("Open Views")) : (firstTable ? i18n("Open Table") : i18n("Open View")));
+    openObject->setEnabled(open && openable > 0);
     const auto object = ctx.objects.size() == 1 ? std::optional<ObjectRef>(ctx.objects.first()) : std::nullopt;
     QAction *design = ac->action(QStringLiteral("design_object"));
     bool designable = false;
@@ -1477,25 +1517,12 @@ void MainWindow::showContextMenu(const QPoint &globalPos, bool fromList)
     const ObjectContext ctx = objectContext();
     if ((fromList || kind != Navigator::Kind::Connection) && !ctx.database.isEmpty()) {
         const bool open = m_manager->isOpen(ctx.id);
-        QList<ObjectRef> openable;
         bool tablesOnly = !ctx.objects.isEmpty();
         for (const ObjectRef &o : ctx.objects) {
-            if (o.kind == ObjectKind::Table || o.kind == ObjectKind::View || o.kind == ObjectKind::MaterializedView) {
-                openable.append(o);
-            }
             tablesOnly = tablesOnly && o.kind == ObjectKind::Table;
         }
-        if (!openable.isEmpty()) {
-            const QUuid id = ctx.id;
-            const bool table = openable.first().kind == ObjectKind::Table;
-            menu.addAction(icon(QStringLiteral("sqlnav-table")),
-                           openable.size() > 1 ? (table ? i18n("Open Tables") : i18n("Open Views")) : (table ? i18n("Open Table") : i18n("Open View")),
-                           this,
-                           [this, id, openable] {
-                               for (const ObjectRef &o : openable) {
-                                   openData(id, o);
-                               }
-                           });
+        if (QAction *openObject = ac->action(QStringLiteral("open_object")); openObject->isEnabled()) {
+            menu.addAction(openObject);
         }
         if (!ctx.objects.isEmpty()) {
             if (ac->action(QStringLiteral("design_object"))->isEnabled()) {

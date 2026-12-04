@@ -11,6 +11,7 @@
 #include "ui/connection/connectionmanager.h"
 #include "ui/transfer/dumpdialog.h"
 #include "ui/transfer/executesqlfiledialog.h"
+#include "ui/transfer/exportwizard.h"
 #include "ui/navigator/navigator.h"
 #include "ui/objects/objectlist.h"
 #include "ui/catalog/catalogui.h"
@@ -28,6 +29,9 @@
 #include <QDropEvent>
 #include <QFile>
 #include <QTimer>
+#include <QToolBar>
+#include <QToolButton>
+#include <QMenu>
 #include <QMimeData>
 #include <QTreeView>
 #include <QPointer>
@@ -451,6 +455,46 @@ private Q_SLOTS:
         QCOMPARE(dropped.first().at(3).toString(), QStringLiteral("main"));
         QTRY_VERIFY(menuShown);
         delete closer;
+
+        // Export di più tabelle scelte nella lista: t1 e t3 già spuntate
+        // nell'Export Wizard, t2 no; anche il dump è abilitato.
+        {
+            click(QStringLiteral("t1"), Qt::NoModifier);
+            QStringList two = click(QStringLiteral("t3"), Qt::ControlModifier);
+            two.sort();
+            QCOMPARE(two, (QStringList{QStringLiteral("t1"), QStringLiteral("t3")}));
+            view->setFocus();
+            QTRY_VERIFY(view->hasFocus());
+            KActionCollection *ac = window.actionCollection();
+            QTRY_VERIFY(ac->action(QStringLiteral("dump_sql_structure"))->isEnabled());
+            // Toolbar della lista: Apri (al plurale), Nuovo per la categoria,
+            // Esporta cliccato col mouse.
+            QToolBar *toolbar = list->toolBar();
+            QVERIFY(toolbar->isVisible());
+            QAction *openAction = ac->action(QStringLiteral("open_object"));
+            QVERIFY(toolbar->actions().contains(openAction));
+            QVERIFY(openAction->isEnabled());
+            QCOMPARE(openAction->text(), QStringLiteral("Open Tables"));
+            auto *newButton = toolbar->findChild<QToolButton *>(QStringLiteral("object_new"));
+            QVERIFY(newButton);
+            QCOMPARE(newButton->defaultAction(), ac->action(QStringLiteral("new_table")));
+            QCOMPARE(newButton->menu()->actions().size(), 4);
+            QAction *exportAction = ac->action(QStringLiteral("export_wizard"));
+            QTRY_VERIFY(exportAction->isEnabled());
+            QWidget *exportButton = toolbar->widgetForAction(exportAction);
+            QVERIFY(exportButton && exportButton->isVisible());
+            QCOMPARE(qobject_cast<QToolButton *>(exportButton)->text(), QStringLiteral("Export"));
+            QTest::mouseClick(exportButton, Qt::LeftButton);
+            QPointer<Ui::ExportWizard> wizard;
+            QTRY_VERIFY_WITH_TIMEOUT((wizard = window.findChild<Ui::ExportWizard *>(QStringLiteral("export_wizard"))), 5000);
+            QStringList checked;
+            for (const auto &[object, file] : wizard->checkedFiles()) {
+                checked.append(object.name);
+            }
+            checked.sort();
+            QCOMPARE(checked, (QStringList{QStringLiteral("t1"), QStringLiteral("t3")}));
+            delete wizard.data();
+        }
 
         // Azioni sulla selezione della lista: t1 e t2.
         click(QStringLiteral("t1"), Qt::NoModifier);

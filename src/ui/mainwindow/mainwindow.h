@@ -104,6 +104,8 @@ private:
     void addEditorTab(EditorTab *view);
     /// Designer/editor dell'oggetto selezionato nel navigatore.
     void designObject();
+    /// Apre i dati delle tabelle e viste selezionate.
+    void openObjects();
     /// Oggetto nuovo nel database (o schema) selezionato nel navigatore.
     void newObject(Core::ObjectKind kind);
     /// Apre (o porta in primo piano) il monitor del server della famiglia

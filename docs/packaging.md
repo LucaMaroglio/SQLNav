@@ -40,12 +40,12 @@ riferimento):
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user sqlnav-0.1.0.flatpak
+flatpak install --user sqlnav-0.1.1.flatpak
 flatpak run it.lucamaroglio.sqlnav
 ```
 
 Per aggiornare con un pacchetto nuovo:
-`flatpak install --user --reinstall sqlnav-0.1.0.flatpak` (sostituisce la
+`flatpak install --user --reinstall sqlnav-0.1.1.flatpak` (sostituisce la
 versione installata; connessioni e impostazioni restano). Le traduzioni sono
 dentro l'app (`separate-locales: false`): con l'estensione `.Locale`
 separata, predefinita in flatpak-builder, il pacchetto `.flatpak` non le
