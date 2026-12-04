@@ -26,6 +26,7 @@ namespace SQLNav::Ui
 {
 
 class ConnectionManager;
+class UserList;
 
 /// Contenuto della scheda "Oggetti": gli oggetti di una categoria per il
 /// database (o schema) selezionato, in vista dettagliata.
@@ -48,6 +49,8 @@ public:
     /// il corrente per primo se selezionato.
     QList<Core::ObjectRef> selectedObjects() const;
     QTreeView *view() const;
+    /// Elenco degli utenti (categoria Utenti).
+    UserList *userList() const;
 
     /// Testo per la barra di stato (es. "6 tabelle").
     QString summary() const;
@@ -89,6 +92,7 @@ private:
     QTreeView *m_view;
     QStandardItemModel *m_model;
     QSortFilterProxyModel *m_proxy;
+    UserList *m_users;
 };
 
 } // namespace SQLNav::Ui

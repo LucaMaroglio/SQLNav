@@ -3,6 +3,9 @@
 
 #include "ui/objects/objectlist.h"
 
+#include "core/admin/useradmin.h"
+#include "ui/admin/userlist.h"
+
 #include "ui/connection/connectionmanager.h"
 
 #include <KLocalizedString>
@@ -66,6 +69,7 @@ ObjectList::ObjectList(ConnectionManager *manager, QWidget *parent)
     , m_view(new QTreeView(this))
     , m_model(new ObjectListModel(this))
     , m_proxy(new QSortFilterProxyModel(this))
+    , m_users(new UserList(manager, this))
 {
     m_path->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_search->setPlaceholderText(i18n("Search…"));
@@ -122,6 +126,9 @@ ObjectList::ObjectList(ConnectionManager *manager, QWidget *parent)
 
     m_stack->addWidget(m_message);
     m_stack->addWidget(m_view);
+    m_stack->addWidget(m_users);
+    connect(m_search, &QLineEdit::textChanged, m_users, &UserList::setFilter);
+    connect(m_users, &UserList::summaryChanged, this, &ObjectList::summaryChanged);
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -209,7 +216,24 @@ void ObjectList::reload()
     path.append(categoryName(m_category));
     m_path->setText(path.join(QStringLiteral(" › ")));
 
-    if (m_category == ObjectCategory::Users || m_category == ObjectCategory::Queries) {
+    if (m_category == ObjectCategory::Users) {
+        if (m_id.isNull() || !m_manager->isOpen(m_id)) {
+            showMessage(i18n("Open a connection to list its users."));
+            return;
+        }
+        if (!Core::UserAdmin::supports(m_manager->engine(m_id))) {
+            showMessage(i18n("SQLite databases have no users."));
+            return;
+        }
+        m_model->clear();
+        m_shown.clear();
+        m_users->setConnection(m_id, m_database);
+        m_stack->setCurrentWidget(m_users);
+        Q_EMIT currentObjectChanged();
+        Q_EMIT summaryChanged();
+        return;
+    }
+    if (m_category == ObjectCategory::Queries) {
         showMessage(i18n("Not implemented yet."));
         return;
     }
@@ -354,8 +378,16 @@ std::optional<ObjectRef> ObjectList::currentObject() const
     return m_shown.at(i).ref;
 }
 
+UserList *ObjectList::userList() const
+{
+    return m_users;
+}
+
 QString ObjectList::summary() const
 {
+    if (m_stack->currentWidget() == m_users) {
+        return m_users->summary();
+    }
     if (m_stack->currentWidget() != m_view) {
         return {};
     }

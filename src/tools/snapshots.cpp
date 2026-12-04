@@ -19,6 +19,9 @@
 #include "ui/data/tabledatamodel.h"
 #include "ui/data/valueeditor.h"
 #include "ui/design/tabledesigner.h"
+#include "ui/admin/servermonitorview.h"
+#include "ui/admin/usereditor.h"
+#include "ui/admin/userlist.h"
 #include "ui/appearance.h"
 #include "ui/icons.h"
 #include "ui/settings/settingsdialog.h"
@@ -914,6 +917,85 @@ int main(int argc, char *argv[])
                 QApplication::processEvents();
                 save(w, out, QStringLiteral("85-import-xml"));
                 w->close();
+            }
+        });
+    }
+    // Monitor del server (MariaDB e MySQL 8 insieme) e utenti PostgreSQL
+    // (l'utente di prova di MySQL/MariaDB non legge mysql.user).
+    {
+        const QUuid maria = profiles[0].id;
+        const QUuid mysql = profiles[1].id;
+        const QUuid pg = profiles[2].id;
+        auto monitor = std::make_shared<QPointer<Ui::ServerMonitorView>>();
+        steps->append([window, maria, mysql, monitor] {
+            auto *v = new Ui::ServerMonitorView(window->connectionManager(), Engine::MySQL, maria);
+            v->setAttribute(Qt::WA_DeleteOnClose);
+            v->resize(1100, 560);
+            v->setServerChecked(mysql, true);
+            v->show();
+            *monitor = v;
+        });
+        steps->append([] { });
+        steps->append([monitor, out] {
+            if (Ui::ServerMonitorView *v = *monitor) {
+                v->view(Ui::ServerMonitorView::ProcessPage)->resizeColumnToContents(Ui::ServerMonitorView::ServerColumn);
+                save(v, out, QStringLiteral("86-monitor-processi"));
+                v->setPage(Ui::ServerMonitorView::VariablePage);
+                v->setFilter(QStringLiteral("max_conn"));
+            }
+        });
+        steps->append([] { });
+        steps->append([monitor, out] {
+            if (Ui::ServerMonitorView *v = *monitor) {
+                v->view(Ui::ServerMonitorView::VariablePage)->resizeColumnToContents(1);
+                save(v, out, QStringLiteral("87-monitor-variabili"));
+                v->close();
+            }
+        });
+        auto users = std::make_shared<QPointer<Ui::UserList>>();
+        auto editor = std::make_shared<QPointer<Ui::UserEditor>>();
+        steps->append([window, pg, users, editor] {
+            auto *list = new Ui::UserList(window->connectionManager());
+            list->setAttribute(Qt::WA_DeleteOnClose);
+            list->resize(1000, 400);
+            list->setConnection(pg, QStringLiteral("sqlnav_test"));
+            list->show();
+            *users = list;
+            auto *e = new Ui::UserEditor(window->connectionManager(), pg, QStringLiteral("sqlnav_test"), QString(), QString());
+            e->setAttribute(Qt::WA_DeleteOnClose);
+            e->resize(820, 560);
+            e->show();
+            *editor = e;
+        });
+        steps->append([] { });
+        steps->append([users, editor, out] {
+            if (Ui::UserList *list = *users) {
+                save(list, out, QStringLiteral("88-utenti-elenco"));
+                list->close();
+            }
+            if (Ui::UserEditor *e = *editor) {
+                qobject_cast<QLineEdit *>(e->field(QStringLiteral("user_name")))->setText(QStringLiteral("lettore"));
+                e->setServerPrivilege(QStringLiteral("LOGIN"), true);
+                e->addGrant({Core::GrantLevel::Database, QStringLiteral("sqlnav_test"), QString(), QString(), {QStringLiteral("CONNECT")}});
+                e->addGrant({Core::GrantLevel::Schema, QStringLiteral("sqlnav_test"), QStringLiteral("anagrafiche"), QString(), {QStringLiteral("USAGE")}});
+                e->addGrant({Core::GrantLevel::Table,
+                             QStringLiteral("sqlnav_test"),
+                             QStringLiteral("anagrafiche"),
+                             QStringLiteral("clienti"),
+                             {QStringLiteral("SELECT")}});
+                QApplication::processEvents();
+                save(e, out, QStringLiteral("89-utente-generale"));
+                e->setPage(Ui::UserEditor::ServerPage);
+                QApplication::processEvents();
+                save(e, out, QStringLiteral("90-utente-attributi"));
+                e->setPage(Ui::UserEditor::ObjectPage);
+                QApplication::processEvents();
+                save(e, out, QStringLiteral("91-utente-oggetti"));
+                e->setPage(Ui::UserEditor::PreviewPage);
+                QApplication::processEvents();
+                save(e, out, QStringLiteral("92-utente-anteprima"));
+                // Chiusura senza salvare (nessuna domanda: la scheda è chiusa dal programma).
+                e->deleteLater();
             }
         });
     }

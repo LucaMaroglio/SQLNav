@@ -312,3 +312,45 @@ nuovo: *Elimina* e *Copia* **eliminano record**.
    registro dice che la tabella non è cambiata; con l'opzione il record
    rifiutato si conta fra gli errori e gli altri entrano.
 
+## 9. Monitor del server (fase 7)
+
+Solo sui container di prova. **Termina processo chiude una connessione
+altrui: è un'operazione invasiva**; per provarla aprire una connessione di
+prova (es. `podman exec -it sqlnav-mariadb mariadb -u sqlnav -p sqlnav_test`)
+e terminare quella. In sola lettura bastano i punti 1–3.
+
+1. *Strumenti ▸ Monitor del server ▸ MySQL / MariaDB…*: spuntare MariaDB e
+   MySQL 8 (se chiuse si aprono); l'elenco mostra i processi dei due server,
+   quello del monitor in corsivo.
+2. Schede *Variabili* e *Stato*; il filtro `max_conn` lascia le righe che lo
+   contengono. Aggiornamento automatico ogni 5 s: la barra di stato lo dice e
+   i tempi crescono; riaprendo il monitor la scelta resta.
+3. Tasto destro su un processo ▸ *Fissa in cima ▸ Sempre in cima*: la riga
+   resta in alto anche ordinando per colonna; *Annulla tutti* la rilascia.
+4. **Invasivo:** selezionare il processo della connessione di prova ▸
+   *Termina processo…* ▸ conferma: il processo sparisce e il client di prova
+   perde la connessione. Il processo del monitor non si può terminare.
+5. Stessi passi con *PostgreSQL…* sul container PostgreSQL.
+
+## 10. Utenti e privilegi (fase 7)
+
+Solo sui container di prova, con un nome di utente nuovo (es. `prova_ui`):
+**creare, modificare ed eliminare utenti cambia i permessi del server.** Su
+MySQL/MariaDB serve una connessione come `root` (l'utente `sqlnav` non legge
+`mysql.user`); per la sola lettura basta aprire l'elenco.
+
+1. Scheda Oggetti ▸ *Utenti* sulla connessione PostgreSQL: elenco dei ruoli
+   con le colonne degli attributi; la ricerca filtra.
+2. *Nuovo utente*: nome `prova_ui`, password e conferma; *Attributi del
+   ruolo* ▸ *Può accedere*; *Privilegi sugli oggetti* ▸ *Aggiungi
+   privilegio…* ▸ Tabella `anagrafiche.clienti` ▸ Select. *Anteprima SQL*
+   mostra `CREATE ROLE` e i `GRANT` con la password mascherata; *Salva*.
+3. Accesso con `psql -h localhost -p 15432 -U prova_ui sqlnav_test`: `SELECT`
+   su `anagrafiche.clienti` riesce, su `vendite.ordini` no.
+4. Togliere Select e salvare: l'anteprima mostra il `REVOKE`. Due password
+   diverse: il salvataggio non parte.
+5. Su MariaDB come `root`: nuovo utente `prova_ui`@`%`, limiti in
+   *Avanzate*, privilegio sul database `sqlnav_test`; salvare e verificare
+   con `SHOW GRANTS FOR 'prova_ui'@'%'`.
+6. **Distruttivo:** *Elimina utente…* su `prova_ui` ▸ conferma: l'utente
+   sparisce dall'elenco e dal server.

@@ -10,16 +10,18 @@ ecm_add_tests(
     core/tabledesigntest.cpp
     core/tablecopytest.cpp
     core/datatransfertest.cpp
+    core/servermonitortest.cpp
+    core/useradmintest.cpp
     LINK_LIBRARIES sqlnav_core Qt6::Test
 )
 
 # I test che usano i DB di prova leggono i file generati in dev/data/.
-foreach(t catalogtest connectionprofiletest drivertest sqldumptest sshtunneltest tabledatatest tabledesigntest tablecopytest datatransfertest)
+foreach(t catalogtest connectionprofiletest drivertest sqldumptest sshtunneltest tabledatatest tabledesigntest tablecopytest datatransfertest servermonitortest useradmintest)
     target_compile_definitions(${t} PRIVATE SQLNAV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/core)
 endforeach()
 target_link_libraries(datatransfertest KF6::Archive)
-set_tests_properties(catalogtest drivertest sqldumptest sshtunneltest tabledatatest tabledesigntest tablecopytest datatransfertest PROPERTIES TIMEOUT 300)
+set_tests_properties(catalogtest drivertest sqldumptest sshtunneltest tabledatatest tabledesigntest tablecopytest datatransfertest servermonitortest useradmintest PROPERTIES TIMEOUT 300)
 # La copia fra motori (5 server) dura ~150 s da sola, di più con ctest -j.
 set_tests_properties(tablecopytest PROPERTIES TIMEOUT 600)
 
@@ -73,6 +75,22 @@ ecm_add_tests(
     LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::WidgetsAddons KF6::TextEditor
 )
 set_tests_properties(tabledesignertest PROPERTIES TIMEOUT 60)
+
+# Monitor del server sui DB di prova (salta senza SQLNAV_TEST_DB=1).
+ecm_add_tests(
+    ui/servermonitorviewtest.cpp
+    LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::I18n KF6::ConfigCore
+)
+target_compile_definitions(servermonitorviewtest PRIVATE SQLNAV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+set_tests_properties(servermonitorviewtest PROPERTIES TIMEOUT 120)
+
+# Elenco ed editor degli utenti sui DB di prova (salta senza SQLNAV_TEST_DB=1).
+ecm_add_tests(
+    ui/usereditortest.cpp
+    LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::I18n
+)
+target_compile_definitions(usereditortest PRIVATE SQLNAV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+set_tests_properties(usereditortest PROPERTIES TIMEOUT 120)
 
 # Filtro di LeakSanitizer per le perdite delle librerie esterne (vedi il file).
 get_property(sqlnav_tests DIRECTORY PROPERTY TESTS)

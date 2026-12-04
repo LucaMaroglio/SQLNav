@@ -5,6 +5,9 @@
 
 #include "core/design/objectsource.h"
 
+#include "ui/admin/servermonitorview.h"
+#include "ui/admin/usereditor.h"
+#include "ui/admin/userlist.h"
 #include "ui/appearance.h"
 
 #include "ui/connection/connectiondialog.h"
@@ -134,6 +137,10 @@ MainWindow::MainWindow(ConnectionManager *manager, QWidget *parent)
         showContextMenu(pos, true);
     });
     connect(m_objectList, &ObjectList::tablesDropped, this, &MainWindow::tablesDropped);
+    connect(m_objectList->userList(), &UserList::editRequested, this, &MainWindow::openUserEditor);
+    connect(m_objectList->userList(), &UserList::newRequested, this, [this](const QUuid &id, const QString &database) {
+        openUserEditor(id, database, QString(), QString(), false);
+    });
     connect(m_objectList, &ObjectList::selectionChanged, this, &MainWindow::updateActions);
     // Il menu Oggetti e il tasto Canc agiscono sull'ultimo pannello usato.
     connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
@@ -423,7 +430,6 @@ void MainWindow::setupActions()
     } tools[] = {
         {"find_in_database", "sqlnav-find-in-database", kli18n("Find in Database…")},
         {"console", "sqlnav-console", kli18n("Console")},
-        {"server_monitor", "sqlnav-server-monitor", kli18n("Server Monitor")},
         {"history_log", "sqlnav-history", kli18n("History Log")},
     };
     for (const auto &tool : tools) {
@@ -431,6 +437,17 @@ void MainWindow::setupActions()
         a->setText(tool.text.toString());
         a->setIcon(icon(QString::fromLatin1(tool.icon)));
     }
+    // Monitor del server, uno per famiglia di motori.
+    QAction *monitorMysql = ac->addAction(QStringLiteral("server_monitor_mysql"), this, [this] {
+        openServerMonitor(Engine::MySQL);
+    });
+    monitorMysql->setText(i18n("MySQL / MariaDB…"));
+    monitorMysql->setIcon(engineIcon(Engine::MySQL));
+    QAction *monitorPg = ac->addAction(QStringLiteral("server_monitor_postgresql"), this, [this] {
+        openServerMonitor(Engine::PostgreSQL);
+    });
+    monitorPg->setText(i18n("PostgreSQL…"));
+    monitorPg->setIcon(engineIcon(Engine::PostgreSQL));
 }
 
 void MainWindow::configure()
@@ -768,6 +785,56 @@ void MainWindow::openObjectEditor(const QUuid &id, const ObjectRef &object)
     addEditorTab(new ObjectEditor(m_manager, id, object, m_tabs));
 }
 
+void MainWindow::openUserEditor(const QUuid &id, const QString &database, const QString &name, const QString &host, bool privileges)
+{
+    if (!name.isNull()) {
+        for (EditorTab *view : editorTabs()) {
+            auto *editor = qobject_cast<UserEditor *>(view);
+            if (editor && editor->connectionId() == id && !editor->isNew() && editor->userName() == name && editor->userHost() == host) {
+                m_tabs->setCurrentWidget(editor);
+                if (privileges) {
+                    editor->setPage(UserEditor::ObjectPage);
+                }
+                return;
+            }
+        }
+    }
+    auto *editor = new UserEditor(m_manager, id, database, name, host, m_tabs);
+    if (privileges) {
+        editor->setPage(UserEditor::ObjectPage);
+    }
+    connect(editor, &UserEditor::userSaved, this, [this](const QUuid &connection) {
+        if (m_objectList->userList()->connectionId() == connection) {
+            m_objectList->userList()->refresh();
+        }
+    });
+    addEditorTab(editor);
+    m_tabs->setTabIcon(m_tabs->indexOf(editor), icon(QStringLiteral("sqlnav-user")));
+}
+
+void MainWindow::openServerMonitor(Engine family)
+{
+    for (int i = 0; i < m_tabs->count(); ++i) {
+        auto *monitor = qobject_cast<ServerMonitorView *>(m_tabs->widget(i));
+        if (monitor && monitor->family() == family) {
+            m_tabs->setCurrentIndex(i);
+            return;
+        }
+    }
+    // Si spunta la connessione selezionata nel navigatore, se è aperta e della famiglia.
+    const QUuid current = m_navigator->currentConnection();
+    const Engine engine = m_manager->engine(current);
+    const bool same = family == Engine::PostgreSQL ? engine == Engine::PostgreSQL : isMySqlFamily(engine);
+    auto *monitor = new ServerMonitorView(m_manager, family, !current.isNull() && same && m_manager->isOpen(current) ? current : QUuid(), m_tabs);
+    const int index = m_tabs->addTab(monitor, icon(QStringLiteral("sqlnav-server-monitor")), monitor->title());
+    connect(monitor, &ServerMonitorView::statusChanged, this, [this, monitor] {
+        if (m_tabs->currentWidget() == monitor) {
+            updateStatusBar();
+        }
+    });
+    m_tabs->setCurrentIndex(index);
+}
+
 void MainWindow::addEditorTab(EditorTab *view)
 {
     const int index = m_tabs->addTab(view, QIcon::fromTheme(QStringLiteral("document-edit")), view->title());
@@ -819,6 +886,8 @@ void MainWindow::closeTab(int index)
         if (!designer->confirmDiscard()) {
             return;
         }
+    } else if (qobject_cast<ServerMonitorView *>(w)) {
+        // niente da salvare
     } else {
         return;
     }
@@ -1223,6 +1292,10 @@ void MainWindow::updateStatusBar()
     }
     if (EditorTab *view = currentEditorTab()) {
         m_statusLabel->setText(view->statusText());
+        return;
+    }
+    if (auto *monitor = qobject_cast<ServerMonitorView *>(m_tabs->currentWidget())) {
+        m_statusLabel->setText(monitor->statusText());
         return;
     }
     const auto &profiles = m_manager->store()->profiles();

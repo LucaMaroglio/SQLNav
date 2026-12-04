@@ -2,7 +2,7 @@
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
 <!-- Incrementare "version" a ogni modifica, altrimenti KXmlGui può
      continuare a usare la copia personalizzata dall'utente. -->
-<gui name="sqlnav" version="8" translationDomain="sqlnav"
+<gui name="sqlnav" version="9" translationDomain="sqlnav"
      xmlns="http://www.kde.org/standards/kxmlgui/1.0"
      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:schemaLocation="http://www.kde.org/standards/kxmlgui/1.0 http://www.kde.org/standards/kxmlgui/1.0/kxmlgui.xsd">
@@ -63,7 +63,11 @@
       <Separator/>
       <Action name="find_in_database"/>
       <Action name="console"/>
-      <Action name="server_monitor"/>
+      <Menu name="server_monitor" icon="sqlnav-server-monitor">
+        <text>Server &amp;Monitor</text>
+        <Action name="server_monitor_mysql"/>
+        <Action name="server_monitor_postgresql"/>
+      </Menu>
       <Action name="history_log"/>
     </Menu>
   </MenuBar>
