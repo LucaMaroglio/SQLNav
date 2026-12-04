@@ -44,6 +44,13 @@ flatpak install --user sqlnav-0.1.0.flatpak
 flatpak run it.lucamaroglio.sqlnav
 ```
 
+Per aggiornare con un pacchetto nuovo:
+`flatpak install --user --reinstall sqlnav-0.1.0.flatpak` (sostituisce la
+versione installata; connessioni e impostazioni restano). Le traduzioni sono
+dentro l'app (`separate-locales: false`): con l'estensione `.Locale`
+separata, predefinita in flatpak-builder, il pacchetto `.flatpak` non le
+conterrebbe e l'interfaccia resterebbe in inglese.
+
 Disinstallazione: `flatpak uninstall --user it.lucamaroglio.sqlnav`. I dati
 restano in `~/.var/app/it.lucamaroglio.sqlnav/`; si eliminano con
 `--delete-data`, che è un'operazione **distruttiva** (connessioni salvate,

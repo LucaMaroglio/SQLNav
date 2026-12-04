@@ -509,6 +509,25 @@ private Q_SLOTS:
                                   QStringLiteral("t3,v1"),
                                   5000);
         QTRY_COMPARE_WITH_TIMEOUT(view->model()->rowCount(), 1, 5000);
+
+        // Con la scheda dati di t3 in primo piano, un pulsante delle categorie
+        // (Viste, poi Tabelle) torna alla scheda Oggetti con quella categoria.
+        QTabWidget *tabs = nullptr; // quella che contiene la scheda Oggetti
+        for (QWidget *w = list->parentWidget(); w && !tabs; w = w->parentWidget()) {
+            tabs = qobject_cast<QTabWidget *>(w);
+        }
+        QVERIFY(tabs);
+        QCOMPARE(click(QStringLiteral("t3"), Qt::NoModifier), QStringList{QStringLiteral("t3")});
+        Q_EMIT list->objectActivated(work, list->selectedObjects().constFirst()); // come il doppio clic
+        QTRY_VERIFY(tabs->count() == 2 && tabs->currentWidget() != list);
+        ac->action(QStringLiteral("category_views"))->trigger();
+        QCOMPARE(tabs->currentWidget(), list);
+        QTRY_COMPARE_WITH_TIMEOUT(view->model()->rowCount(), 1, 5000);
+        QCOMPARE(view->model()->index(0, 0).data().toString(), QStringLiteral("v1"));
+        tabs->setCurrentIndex(1);
+        ac->action(QStringLiteral("category_tables"))->trigger();
+        QCOMPARE(tabs->currentWidget(), list);
+        QTRY_COMPARE_WITH_TIMEOUT(view->model()->index(0, 0).data().toString(), QStringLiteral("t3"), 5000);
         manager->closeAll();
     }
 };

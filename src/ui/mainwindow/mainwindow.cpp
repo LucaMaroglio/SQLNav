@@ -416,8 +416,11 @@ void MainWindow::setupActions()
     }
     for (const auto &c : kCategoryActions) {
         const ObjectCategory category = c.category;
+        // Dalla barra (o dal menu) si torna sempre alla scheda Oggetti, anche
+        // se è in primo piano la scheda di una tabella, una query, ecc.
         connect(ac->action(QString::fromLatin1(c.action)), &QAction::triggered, this, [this, category] {
             setCategory(category);
+            m_tabs->setCurrentWidget(m_objectList);
         });
     }
     ac->action(QStringLiteral("category_tables"))->setChecked(true);
