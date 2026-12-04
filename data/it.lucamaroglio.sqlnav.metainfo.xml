@@ -35,6 +35,8 @@
       <li xml:lang="it">Import ed export di file di testo, CSV, JSON, XML e XLSX; copia di tabelle fra server</li>
       <li>Server monitor, users and privileges</li>
       <li xml:lang="it">Monitor del server, utenti e privilegi</li>
+      <li>Structure synchronization, read-only ER diagram and visual query builder</li>
+      <li xml:lang="it">Sincronizzazione della struttura, diagramma ER in sola lettura e generatore visuale di query</li>
     </ul>
   </description>
   <url type="homepage">https://git.zenity.it/luca/SQLNav</url>
@@ -66,7 +68,7 @@
   <releases>
     <release version="0.1.0" date="2026-12-04">
       <description>
-        <p>First version: connections, browser, data grid, SQL editor, dump and SQL files, designers, tools.</p>
+        <p>First public version: connections (also through SSH), object browser, data grid, SQL editor, SQL dump and execution of SQL files, designers, import/export, table copy, server monitor, users, structure synchronization, ER diagram and query builder.</p>
       </description>
     </release>
   </releases>
