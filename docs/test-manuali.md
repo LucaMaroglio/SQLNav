@@ -381,3 +381,39 @@ Le connessioni del Flatpak sono separate da quelle della build nativa.
 7. Disinstallazione: `flatpak uninstall --user it.lucamaroglio.sqlnav`
    (senza `--delete-data` le connessioni restano in
    `~/.var/app/it.lucamaroglio.sqlnav/`).
+
+## 12. Funzioni della fase 9
+
+**Solo sui container di prova.** La sincronizzazione esegue `ALTER`, `CREATE` e
+(se selezionati) `DROP` sulla **destinazione**: scegliere sempre come
+destinazione uno schema o database di prova creato apposta.
+
+Preparazione (PostgreSQL, sola scrittura su schemi nuovi):
+`podman exec -i sqlnav-postgres psql -U sqlnav -d sqlnav_test` e creare due schemi
+`prova_a` e `prova_b` con qualche tabella diversa, una vista e una funzione.
+
+1. *Strumenti ▸ Sincronizzazione struttura…*: origine `prova_a`, destinazione
+   `prova_b`; *Scambia* inverte i lati; con origine = destinazione *Confronta*
+   resta disabilitato.
+2. *Confronta*: i gruppi mostrano i conteggi; gli oggetti da eliminare non sono
+   spuntati. Selezionando un oggetto, il DDL dei due lati è affiancato con le
+   righe diverse colorate; *Raggruppa per tipo di oggetto* cambia l'albero.
+3. *Distribuisci*: lo script si legge e (menu) si modifica o si apre
+   nell'editor di query. ⚠️ *Esegui* modifica `prova_b`. Il registro deve
+   chiudersi con `--Fine--` e 0 errori; *Riconfronta* deve mostrare solo
+   *Nessuna operazione*.
+4. Vista ER: scheda Oggetti, categoria Tabelle, pulsante *Diagramma ER* (in alto
+   a destra). Spostare un riquadro, chiudere e riaprire SQLNav: la posizione
+   resta. Doppio clic apre la tabella; il menu contestuale è quello della
+   lista; la ricerca attenua le altre tabelle; Ctrl+rotellina e la panoramica
+   funzionano; *Esporta come immagine…* salva un PNG. Nessuna modifica al
+   database.
+5. Query builder: scheda Query ▸ *Generatore di query*. Trascinare due tabelle
+   collegate dall'albero, spuntare alcune colonne, trascinare la colonna della
+   chiave esterna sulla chiave primaria dell'altra tabella; tasto destro sulla
+   linea ▸ *Preserva*. Scrivere una condizione in WHERE, aggiungere un campo in
+   ORDER BY, controllare *Anteprima SQL*, poi OK: la query va nell'editor
+   (Ctrl+Z la toglie) e si esegue.
+6. Pulizia (⚠️ distruttivo, solo sugli schemi di prova):
+   `DROP SCHEMA prova_a CASCADE; DROP SCHEMA prova_b CASCADE;`
+

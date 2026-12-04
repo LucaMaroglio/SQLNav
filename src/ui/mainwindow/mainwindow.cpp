@@ -6,6 +6,7 @@
 #include "core/design/objectsource.h"
 
 #include "ui/admin/servermonitorview.h"
+#include "ui/design/structuresyncdialog.h"
 #include "ui/admin/usereditor.h"
 #include "ui/admin/userlist.h"
 #include "ui/appearance.h"
@@ -451,6 +452,9 @@ void MainWindow::setupActions()
     });
     monitorPg->setText(i18n("PostgreSQL…"));
     monitorPg->setIcon(engineIcon(Engine::PostgreSQL));
+    QAction *structureSync = ac->addAction(QStringLiteral("structure_sync"), this, &MainWindow::openStructureSync);
+    structureSync->setText(i18n("Structure Synchronization…"));
+    structureSync->setIcon(icon(QStringLiteral("sqlnav-structure-sync")));
 }
 
 void MainWindow::configure()
@@ -813,6 +817,31 @@ void MainWindow::openUserEditor(const QUuid &id, const QString &database, const 
     });
     addEditorTab(editor);
     m_tabs->setTabIcon(m_tabs->indexOf(editor), icon(QStringLiteral("sqlnav-user")));
+}
+
+void MainWindow::openStructureSync()
+{
+    // Finestra non modale: se è già aperta si porta in primo piano.
+    if (auto *existing = findChild<StructureSyncDialog *>(QString(), Qt::FindDirectChildrenOnly)) {
+        existing->show();
+        existing->raise();
+        existing->activateWindow();
+        return;
+    }
+    auto *dialog = new StructureSyncDialog(m_manager, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    // Origine proposta: la connessione e il database selezionati nel navigatore.
+    const QUuid id = m_navigator->currentConnection();
+    if (!id.isNull()) {
+        dialog->setSource(id, m_navigator->currentDatabase(), m_navigator->currentSchema());
+    }
+    connect(dialog, &StructureSyncDialog::openInQueryEditor, this, [this](const QUuid &connection, const QString &database, const QString &sql) {
+        if (QueryView *view = openQuery(connection, database)) {
+            view->setText(sql);
+        }
+        activateWindow();
+    });
+    dialog->show();
 }
 
 void MainWindow::openServerMonitor(Engine family)

@@ -12,9 +12,12 @@ add_library(sqlnav_core STATIC
     design/tabledesign.cpp
     design/tabledesigngen.cpp
     design/tabledesignload.cpp
+    design/structuresync.cpp
+    design/erdiagram.cpp
     sql/queryhistory.cpp
     sql/snippets.cpp
     sql/sqlscript.cpp
+    sql/querybuilder.cpp
     transfer/sqldump.cpp
     transfer/sqlfile.cpp
     transfer/sqlimport.cpp

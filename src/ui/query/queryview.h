@@ -65,6 +65,11 @@ public:
     KTextEditor::Document *document() const;
     KTextEditor::View *editor() const;
     void setText(const QString &text);
+    /// Apre il generatore visuale; con OK il testo sostituisce la selezione
+    /// (o tutto il testo, se non c'è selezione). Annullabile con Ctrl+Z.
+    void openQueryBuilder();
+    /// Inserisce il testo del generatore (come dopo OK).
+    void insertBuiltQuery(const QString &sql);
     bool openFile(const QString &path);
 
     void runAll();
@@ -169,6 +174,7 @@ private:
     QAction *m_explainAction = nullptr;
     QAction *m_formatAction = nullptr;
     QAction *m_minifyAction = nullptr;
+    QAction *m_builderAction = nullptr;
     QAction *m_openAction = nullptr;
     QAction *m_continueOnErrorAction = nullptr;
     QAction *m_sidePanelAction = nullptr;

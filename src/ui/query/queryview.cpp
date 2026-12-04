@@ -3,6 +3,8 @@
 
 #include "ui/query/queryview.h"
 
+#include "ui/query/querybuilderdialog.h"
+
 #include "core/catalog/catalog.h"
 #include "core/sql/queryhistory.h"
 #include "core/sql/sqlscript.h"
@@ -185,6 +187,8 @@ void QueryView::setupActions()
     connect(m_formatAction, &QAction::triggered, this, &QueryView::formatSql);
     m_minifyAction = make(QStringLiteral("minify"), QIcon::fromTheme(QStringLiteral("format-justify-fill")), i18n("Minify SQL"));
     connect(m_minifyAction, &QAction::triggered, this, &QueryView::minifySql);
+    m_builderAction = make(QStringLiteral("query_builder"), icon(QStringLiteral("sqlnav-query-builder")), i18n("Query Builder"));
+    connect(m_builderAction, &QAction::triggered, this, &QueryView::openQueryBuilder);
     m_openAction = make(QStringLiteral("open"), QIcon::fromTheme(QStringLiteral("document-open")), i18n("Open SQL File…"), QKeySequence(Qt::CTRL | Qt::Key_O));
     connect(m_openAction, &QAction::triggered, this, [this] {
         const QString path = QFileDialog::getOpenFileName(this, i18n("Open SQL File"), QString(), i18n("SQL files (*.sql);;All files (*)"));
@@ -256,6 +260,7 @@ void QueryView::setupUi()
     top->addSeparator();
     top->addAction(m_formatAction);
     top->addAction(m_minifyAction);
+    top->addAction(m_builderAction);
     top->addSeparator();
     auto *configure = new QAction(QIcon::fromTheme(QStringLiteral("configure")), i18n("Configure Editor…"), this);
     connect(configure, &QAction::triggered, this, [this] {
@@ -725,6 +730,7 @@ void QueryView::updateState()
     m_runSelectedAction->setEnabled(open && !m_running && hasSelection);
     m_runCurrentAction->setEnabled(open && !m_running);
     m_explainAction->setEnabled(open && !m_running);
+    m_builderAction->setEnabled(open);
     m_stopAction->setEnabled(m_running);
     m_connectionCombo->setEnabled(!m_running);
     m_databaseCombo->setEnabled(!m_running && (m_engine != Engine::SQLite || m_databaseCombo->count() > 1));
@@ -1341,6 +1347,28 @@ void QueryView::reloadHistory()
         item->setToolTip(1, tip);
     }
     Q_EMIT m_historyFilter->textChanged(m_historyFilter->text());
+}
+
+void QueryView::openQueryBuilder()
+{
+    if (m_connection.isNull() || !m_manager->isOpen(m_connection)) {
+        return;
+    }
+    QueryBuilderDialog dialog(m_manager, m_connection, database(), this);
+    if (dialog.exec() == QDialog::Accepted && !dialog.sql().isEmpty()) {
+        insertBuiltQuery(dialog.sql());
+    }
+}
+
+void QueryView::insertBuiltQuery(const QString &sql)
+{
+    if (m_view->selection()) {
+        m_doc->replaceText(m_view->selectionRange(), sql);
+    } else {
+        // Un solo passo di annullamento.
+        KTextEditor::Document::EditingTransaction transaction(m_doc);
+        m_doc->setText(sql);
+    }
 }
 
 } // namespace SQLNav::Ui

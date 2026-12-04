@@ -167,6 +167,17 @@ ICONS = {
     "sqlnav-server-monitor": '<rect x="2" y="4" width="20" height="14" rx="1.5" fill="' + DARK + '"/><path d="M4,13 h3.5 l2,-5 l3,8 l2,-4 h5.5" fill="none" stroke="' + GREEN + '" stroke-width="1.5" stroke-linejoin="round"/><path d="M8,21 h8" stroke="' + DARK + '" stroke-width="1.6"/>',
     "sqlnav-console": '<rect x="2" y="4" width="20" height="16" rx="1.5" fill="' + DARK + '"/>' + text(">_", 9, 15, 8, WHITE),
     "sqlnav-history": doc() + '<circle cx="15.5" cy="15.5" r="5" fill="' + WHITE + '" stroke="' + DBLUE + '" stroke-width="1.4"/><path d="M15.5,12.5 v3 l2,1.5" fill="none" stroke="' + DBLUE + '" stroke-width="1.3" stroke-linecap="round"/>',
+    # Fase 9
+    "sqlnav-structure-sync": (cylinder(1, 2, 9, 13, GREEN, "#1e8449") + cylinder(14, 9, 9, 13)
+                              + '<path d="M8,18.5 h5 m-2,-2 l2,2 l-2,2" fill="none" stroke="' + DARK + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'),
+    "sqlnav-er-diagram": ('<rect x="1.5" y="2.5" width="9" height="8" rx="1" fill="' + WHITE + '" stroke="' + DBLUE + '" stroke-width="1.2"/><rect x="1.5" y="2.5" width="9" height="2.5" fill="' + DBLUE + '"/>'
+                          + '<rect x="13.5" y="13.5" width="9" height="8" rx="1" fill="' + WHITE + '" stroke="' + DBLUE + '" stroke-width="1.2"/><rect x="13.5" y="13.5" width="9" height="2.5" fill="' + DBLUE + '"/>'
+                          + '<path d="M10.5,7 h4 v6.5" fill="none" stroke="' + ORANGE + '" stroke-width="1.5"/><path d="M12.5,13.5 l2,0 m-1,0 l0,-1.5" stroke="' + ORANGE + '" stroke-width="1.2"/>'),
+    "sqlnav-query-builder": ('<rect x="1.5" y="2.5" width="8" height="9" rx="1" fill="' + WHITE + '" stroke="' + DARK + '" stroke-width="1.1"/><rect x="1.5" y="2.5" width="8" height="2.5" fill="' + ORANGE + '"/>'
+                             + '<rect x="12.5" y="2.5" width="8" height="9" rx="1" fill="' + WHITE + '" stroke="' + DARK + '" stroke-width="1.1"/><rect x="12.5" y="2.5" width="8" height="2.5" fill="' + ORANGE + '"/>'
+                             + '<path d="M9.5,8 h3" stroke="' + DBLUE + '" stroke-width="1.5"/>'
+                             + text("SQL", 11.5, 20.5, 6.5, DBLUE)),
+
 }
 
 

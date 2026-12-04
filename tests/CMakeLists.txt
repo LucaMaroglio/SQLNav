@@ -4,6 +4,7 @@ ecm_add_tests(
     core/connectionprofiletest.cpp
     core/drivertest.cpp
     core/sqlscripttest.cpp
+    core/querybuildertest.cpp
     core/sqldumptest.cpp
     core/sshtunneltest.cpp
     core/tabledatatest.cpp
@@ -12,16 +13,18 @@ ecm_add_tests(
     core/datatransfertest.cpp
     core/servermonitortest.cpp
     core/useradmintest.cpp
+    core/structuresynctest.cpp
+    core/erdiagramtest.cpp
     LINK_LIBRARIES sqlnav_core Qt6::Test
 )
 
 # I test che usano i DB di prova leggono i file generati in dev/data/.
-foreach(t catalogtest connectionprofiletest drivertest sqldumptest sshtunneltest tabledatatest tabledesigntest tablecopytest datatransfertest servermonitortest useradmintest)
+foreach(t catalogtest connectionprofiletest drivertest sqldumptest sshtunneltest tabledatatest tabledesigntest tablecopytest datatransfertest servermonitortest useradmintest structuresynctest erdiagramtest)
     target_compile_definitions(${t} PRIVATE SQLNAV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/core)
 endforeach()
 target_link_libraries(datatransfertest KF6::Archive)
-set_tests_properties(catalogtest drivertest sqldumptest sshtunneltest tabledatatest tabledesigntest tablecopytest datatransfertest servermonitortest useradmintest PROPERTIES TIMEOUT 300)
+set_tests_properties(catalogtest drivertest sqldumptest sshtunneltest tabledatatest tabledesigntest tablecopytest datatransfertest servermonitortest useradmintest structuresynctest erdiagramtest PROPERTIES TIMEOUT 300)
 # La copia fra motori (5 server) dura ~150 s da sola, di più con ctest -j.
 set_tests_properties(tablecopytest PROPERTIES TIMEOUT 600)
 
@@ -91,6 +94,27 @@ ecm_add_tests(
 )
 target_compile_definitions(usereditortest PRIVATE SQLNAV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 set_tests_properties(usereditortest PROPERTIES TIMEOUT 120)
+
+# Sincronizzazione della struttura fra due file SQLite.
+ecm_add_tests(
+    ui/structuresyncdialogtest.cpp
+    LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::I18n
+)
+set_tests_properties(structuresyncdialogtest PROPERTIES TIMEOUT 120)
+
+# Vista ER della scheda Oggetti su un file SQLite.
+ecm_add_tests(
+    ui/erdiagramviewtest.cpp
+    LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::I18n
+)
+set_tests_properties(erdiagramviewtest PROPERTIES TIMEOUT 120)
+
+# Query builder su un file SQLite.
+ecm_add_tests(
+    ui/querybuilderdialogtest.cpp
+    LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::I18n KF6::TextEditor
+)
+set_tests_properties(querybuilderdialogtest PROPERTIES TIMEOUT 120)
 
 # Filtro di LeakSanitizer per le perdite delle librerie esterne (vedi il file).
 get_property(sqlnav_tests DIRECTORY PROPERTY TESTS)

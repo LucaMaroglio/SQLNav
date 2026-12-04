@@ -27,6 +27,7 @@ add_library(sqlnav_ui STATIC
     design/objecteditor.cpp
     design/objecteditor.h
     design/tabledesigner.cpp
+    design/structuresyncdialog.cpp
     design/tabledesigner.h
     highlight.cpp
     highlight.h
@@ -37,7 +38,9 @@ add_library(sqlnav_ui STATIC
     navigator/navigator.cpp
     navigator/navigator.h
     objects/objectlist.cpp
+    objects/erdiagramview.cpp
     query/queryview.cpp
+    query/querybuilderdialog.cpp
     settings/settingsdialog.cpp
     transfer/dumpdialog.cpp
     transfer/tablecopydialog.cpp
@@ -50,6 +53,7 @@ add_library(sqlnav_ui STATIC
     transfer/importwizard.cpp
     settings/settingsdialog.h
     query/queryview.h
+    query/querybuilderdialog.h
     query/sqlcompletionmodel.cpp
     query/sqlcompletionmodel.h
     objects/objectlist.h

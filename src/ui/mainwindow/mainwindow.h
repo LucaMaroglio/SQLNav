@@ -109,6 +109,7 @@ private:
     /// Apre (o porta in primo piano) il monitor del server della famiglia
     /// (Engine::MySQL anche per MariaDB, Engine::PostgreSQL).
     void openServerMonitor(Core::Engine family);
+    void openStructureSync();
     /// Apre (o porta in primo piano) l'editor di un utente; name nullo =
     /// utente nuovo. privileges: si apre sui privilegi degli oggetti.
     void openUserEditor(const QUuid &id, const QString &database, const QString &name, const QString &host, bool privileges);

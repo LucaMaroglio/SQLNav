@@ -39,6 +39,14 @@
 
 using namespace SQLNav;
 using namespace SQLNav::Core;
+
+// Qt 6.12 ha il costruttore di QDragEnterEvent con QPointF (quello con QPoint
+// è deprecato); il runtime Flatpak (Qt 6.11) ha solo quello con QPoint.
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+static const QPointF kDragPos(10, 10);
+#else
+static const QPoint kDragPos(10, 10);
+#endif
 using Ui::ConnectionManager;
 
 class TransferDialogTest : public QObject
@@ -417,11 +425,11 @@ private Q_SLOTS:
         QCOMPARE(dragged.size(), 3);
 
         // Rilascio sulla lista: dallo stesso database no, da un altro sì.
-        QDragEnterEvent same(QPoint(10, 10), Qt::CopyAction, data.get(), Qt::LeftButton, Qt::NoModifier);
+        QDragEnterEvent same(kDragPos, Qt::CopyAction, data.get(), Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(list, &same);
         QVERIFY(!same.isAccepted());
         std::unique_ptr<QMimeData> other(Ui::tablesMimeData(m_source, {ObjectRef{QStringLiteral("main"), {}, ObjectKind::Table, QStringLiteral("clienti"), {}, {}}}));
-        QDragEnterEvent enter(QPoint(10, 10), Qt::CopyAction, other.get(), Qt::LeftButton, Qt::NoModifier);
+        QDragEnterEvent enter(kDragPos, Qt::CopyAction, other.get(), Qt::LeftButton, Qt::NoModifier);
         QApplication::sendEvent(list, &enter);
         QVERIFY(enter.isAccepted());
         QSignalSpy dropped(list, &Ui::ObjectList::tablesDropped);

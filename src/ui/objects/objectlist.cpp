@@ -5,10 +5,14 @@
 
 #include "core/admin/useradmin.h"
 #include "ui/admin/userlist.h"
+#include "ui/icons.h"
+#include "ui/objects/erdiagramview.h"
 
 #include "ui/connection/connectionmanager.h"
 
+#include <KConfigGroup>
 #include <KLocalizedString>
+#include <KSharedConfig>
 
 #include <QDragEnterEvent>
 #include <QHBoxLayout>
@@ -19,6 +23,7 @@
 #include <QSortFilterProxyModel>
 #include <QStackedWidget>
 #include <QStandardItemModel>
+#include <QToolButton>
 #include <QTreeView>
 #include <QVBoxLayout>
 
@@ -70,6 +75,9 @@ ObjectList::ObjectList(ConnectionManager *manager, QWidget *parent)
     , m_model(new ObjectListModel(this))
     , m_proxy(new QSortFilterProxyModel(this))
     , m_users(new UserList(manager, this))
+    , m_diagram(new ErDiagramView(manager, this))
+    , m_listButton(new QToolButton(this))
+    , m_diagramButton(new QToolButton(this))
 {
     m_path->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_search->setPlaceholderText(i18n("Search…"));
@@ -79,6 +87,28 @@ ObjectList::ObjectList(ConnectionManager *manager, QWidget *parent)
     auto *bar = new QHBoxLayout;
     bar->setContentsMargins(6, 4, 6, 4);
     bar->addWidget(m_path, 1);
+    // Modalità: elenco o diagramma ER (tabelle).
+    m_listButton->setObjectName(QStringLiteral("view_list"));
+    m_listButton->setIcon(QIcon::fromTheme(QStringLiteral("view-list-details")));
+    m_listButton->setToolTip(i18n("List"));
+    m_diagramButton->setObjectName(QStringLiteral("view_diagram"));
+    m_diagramButton->setIcon(icon(QStringLiteral("sqlnav-er-diagram")));
+    m_diagramButton->setToolTip(i18n("ER Diagram (read-only)"));
+    for (QToolButton *b : {m_listButton, m_diagramButton}) {
+        b->setCheckable(true);
+        b->setAutoRaise(true);
+        bar->addWidget(b);
+    }
+    bar->addSpacing(6);
+    connect(m_listButton, &QToolButton::clicked, this, [this] {
+        setViewMode(ViewMode::List);
+    });
+    connect(m_diagramButton, &QToolButton::clicked, this, [this] {
+        setViewMode(ViewMode::Diagram);
+    });
+    m_viewMode = KConfigGroup(KSharedConfig::openConfig(), QStringLiteral("ObjectList")).readEntry("ViewMode", QString()) == QLatin1String("diagram")
+        ? ViewMode::Diagram
+        : ViewMode::List;
     bar->addWidget(m_search);
 
     m_proxy->setSourceModel(m_model);
@@ -127,7 +157,17 @@ ObjectList::ObjectList(ConnectionManager *manager, QWidget *parent)
     m_stack->addWidget(m_message);
     m_stack->addWidget(m_view);
     m_stack->addWidget(m_users);
+    m_stack->addWidget(m_diagram);
     connect(m_search, &QLineEdit::textChanged, m_users, &UserList::setFilter);
+    connect(m_search, &QLineEdit::textChanged, m_diagram, &ErDiagramView::setFilter);
+    connect(m_diagram, &ErDiagramView::currentTableChanged, this, &ObjectList::currentObjectChanged);
+    connect(m_diagram, &ErDiagramView::selectionChanged, this, &ObjectList::selectionChanged);
+    connect(m_diagram, &ErDiagramView::contextMenuRequested, this, &ObjectList::contextMenuRequested);
+    connect(m_diagram, &ErDiagramView::tableActivated, this, [this](const QString &name) {
+        if (const auto ref = tableRef(name)) {
+            Q_EMIT objectActivated(m_id, *ref);
+        }
+    });
     connect(m_users, &UserList::summaryChanged, this, &ObjectList::summaryChanged);
 
     auto *layout = new QVBoxLayout(this);
@@ -205,6 +245,7 @@ void ObjectList::showMessage(const QString &text)
 
 void ObjectList::reload()
 {
+    updateModeButtons();
     // Percorso mostrato sopra la lista.
     QStringList path;
     if (!m_database.isEmpty()) {
@@ -252,7 +293,7 @@ void ObjectList::reload()
     switch (m_manager->objectsState(m_id, m_database, m_schema)) {
     case ConnectionManager::LoadState::NotLoaded:
     case ConnectionManager::LoadState::Loading:
-        if (m_stack->currentWidget() != m_view || m_shown.isEmpty()) {
+        if ((m_stack->currentWidget() != m_view && m_stack->currentWidget() != m_diagram) || m_shown.isEmpty()) {
             showMessage(i18n("Loading…"));
         }
         return;
@@ -343,6 +384,16 @@ void ObjectList::reload()
         showMessage(i18n("No objects of this kind."));
         return;
     }
+    if (isShowingDiagram()) {
+        QStringList tables;
+        for (const ObjectInfo &o : std::as_const(shown)) {
+            if (o.ref.kind == ObjectKind::Table) {
+                tables.append(o.ref.name);
+            }
+        }
+        m_diagram->setTables(m_id, m_database, m_schema, tables);
+        m_stack->setCurrentWidget(m_diagram);
+    }
     if (previous) {
         selectObject(*previous);
     }
@@ -352,6 +403,10 @@ void ObjectList::reload()
 
 void ObjectList::selectObject(const ObjectRef &object)
 {
+    if (m_stack->currentWidget() == m_diagram) {
+        m_diagram->selectTable(object.name);
+        return;
+    }
     for (int r = 0; r < m_model->rowCount(); ++r) {
         const int i = m_model->item(r, 0)->data(IndexRole).toInt();
         if (m_shown.value(i).ref == object) {
@@ -367,6 +422,10 @@ void ObjectList::selectObject(const ObjectRef &object)
 
 std::optional<ObjectRef> ObjectList::currentObject() const
 {
+    if (m_stack->currentWidget() == m_diagram) {
+        const auto name = m_diagram->currentTable();
+        return name ? tableRef(*name) : std::nullopt;
+    }
     const QModelIndex idx = m_proxy->mapToSource(m_view->currentIndex());
     if (!idx.isValid() || m_stack->currentWidget() != m_view) {
         return std::nullopt;
@@ -388,7 +447,7 @@ QString ObjectList::summary() const
     if (m_stack->currentWidget() == m_users) {
         return m_users->summary();
     }
-    if (m_stack->currentWidget() != m_view) {
+    if (m_stack->currentWidget() != m_view && m_stack->currentWidget() != m_diagram) {
         return {};
     }
     return i18ncp("objects shown in the list, %2 = category", "%1 object in %2", "%1 objects in %2", m_shown.size(), categoryName(m_category));
@@ -396,6 +455,15 @@ QString ObjectList::summary() const
 
 QList<ObjectRef> ObjectList::selectedObjects() const
 {
+    if (m_stack->currentWidget() == m_diagram) {
+        QList<ObjectRef> objects;
+        for (const QString &name : m_diagram->selectedTables()) {
+            if (const auto ref = tableRef(name)) {
+                objects.append(*ref);
+            }
+        }
+        return objects;
+    }
     if (m_stack->currentWidget() != m_view) {
         return {};
     }
@@ -416,6 +484,52 @@ QList<ObjectRef> ObjectList::selectedObjects() const
         }
     }
     return objects;
+}
+
+ErDiagramView *ObjectList::diagram() const
+{
+    return m_diagram;
+}
+
+void ObjectList::setViewMode(ViewMode mode)
+{
+    if (mode != m_viewMode) {
+        m_viewMode = mode;
+        KConfigGroup g(KSharedConfig::openConfig(), QStringLiteral("ObjectList"));
+        g.writeEntry("ViewMode", mode == ViewMode::Diagram ? QStringLiteral("diagram") : QStringLiteral("list"));
+        reload();
+    }
+    updateModeButtons();
+}
+
+ObjectList::ViewMode ObjectList::viewMode() const
+{
+    return m_viewMode;
+}
+
+bool ObjectList::isShowingDiagram() const
+{
+    return m_viewMode == ViewMode::Diagram && m_category == ObjectCategory::Tables;
+}
+
+void ObjectList::updateModeButtons()
+{
+    const bool tables = m_category == ObjectCategory::Tables;
+    m_listButton->setVisible(m_category != ObjectCategory::Users);
+    m_diagramButton->setVisible(m_category != ObjectCategory::Users);
+    m_diagramButton->setEnabled(tables);
+    m_listButton->setChecked(!isShowingDiagram());
+    m_diagramButton->setChecked(isShowingDiagram());
+}
+
+std::optional<ObjectRef> ObjectList::tableRef(const QString &name) const
+{
+    for (const ObjectInfo &o : m_shown) {
+        if (o.ref.kind == ObjectKind::Table && o.ref.name == name) {
+            return o.ref;
+        }
+    }
+    return std::nullopt;
 }
 
 QTreeView *ObjectList::view() const

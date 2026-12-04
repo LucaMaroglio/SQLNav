@@ -20,21 +20,29 @@ class QMimeData;
 class QSortFilterProxyModel;
 class QStackedWidget;
 class QStandardItemModel;
+class QToolButton;
 class QTreeView;
 
 namespace SQLNav::Ui
 {
 
 class ConnectionManager;
+class ErDiagramView;
 class UserList;
 
 /// Contenuto della scheda "Oggetti": gli oggetti di una categoria per il
-/// database (o schema) selezionato, in vista dettagliata.
+/// database (o schema) selezionato, in elenco dettagliato o (tabelle) come
+/// diagramma ER in sola lettura.
 class ObjectList : public QWidget
 {
     Q_OBJECT
 
 public:
+    enum class ViewMode {
+        List,
+        Diagram, // solo per la categoria Tabelle
+    };
+
     explicit ObjectList(ConnectionManager *manager, QWidget *parent = nullptr);
 
     /// Database/schema mostrato. id nullo o database vuoto: nessun contenuto.
@@ -51,6 +59,13 @@ public:
     QTreeView *view() const;
     /// Elenco degli utenti (categoria Utenti).
     UserList *userList() const;
+    ErDiagramView *diagram() const;
+
+    /// Modalità scelta (ricordata nella configurazione); il diagramma si vede
+    /// solo con la categoria Tabelle.
+    void setViewMode(ViewMode mode);
+    ViewMode viewMode() const;
+    bool isShowingDiagram() const;
 
     /// Testo per la barra di stato (es. "6 tabelle").
     QString summary() const;
@@ -72,6 +87,8 @@ protected:
 
 private:
     void reload();
+    void updateModeButtons();
+    std::optional<Core::ObjectRef> tableRef(const QString &name) const;
     void showMessage(const QString &text);
     /// Tabelle trascinate che si possono copiare qui (non dallo stesso
     /// database/schema).
@@ -93,6 +110,10 @@ private:
     QStandardItemModel *m_model;
     QSortFilterProxyModel *m_proxy;
     UserList *m_users;
+    ErDiagramView *m_diagram;
+    QToolButton *m_listButton;
+    QToolButton *m_diagramButton;
+    ViewMode m_viewMode = ViewMode::List;
 };
 
 } // namespace SQLNav::Ui
