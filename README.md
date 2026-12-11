@@ -16,7 +16,7 @@ It is written in C++20 with Qt 6 and KDE Frameworks 6 and talks to the
 servers through their native client libraries (`libmariadb`, `libpq`,
 `sqlite3`), without QtSql.
 
-The user interface is available in English and Italian, follows the system's light or dark color scheme, and is loosely inspired by some well-known database management tools.
+The user interface is available in English and Italian, follows the system's light or dark color scheme, and is loosely inspired by a well-known database management tool (Navicat).
 
 Initially, I considered naming this project NaviCraft, DBCraft, or SqlCraft, but my goal is to create a tool that draws inspiration from existing products while remaining distinct: not all the features of commercial products will be replicated, and new ones will be introduced. That's why I chose a different name: SQLNav!
 
