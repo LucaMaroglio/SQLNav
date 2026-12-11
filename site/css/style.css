@@ -404,3 +404,19 @@ section { padding: 96px 0; }
 .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
 .js .reveal.visible { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } }
+
+/* Storia del nome nella sezione "Perché SQLNav" */
+.why-quote p { margin: 0 0 1em; }
+.why-quote .names-intro { color: #b9cde6; }
+.why-quote .names { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0; }
+.why-quote .names s {
+    padding: .3em .85em; border-radius: 999px; font-weight: 700; color: #8fa3c4;
+    border: 1px dashed rgba(255, 255, 255, .25); text-decoration-thickness: 2px; text-decoration-color: var(--orange-2);
+}
+.why-quote .names .icon { color: var(--cyan); width: 1.5em; height: 1.5em; }
+.why-quote .names .chosen {
+    padding: .35em 1em; border-radius: 999px; background: #fff; font-weight: 800; font-size: 1.15rem;
+    box-shadow: 0 8px 24px -8px rgba(25, 227, 255, .6);
+}
+.why-quote .names .chosen .sql { color: var(--midnight); }
+.why-quote .names .chosen .nav-word { color: var(--orange); }
