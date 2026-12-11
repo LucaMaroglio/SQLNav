@@ -7,6 +7,8 @@
 
 *[Read in English](README.md)*
 
+🌐 **Sito:** [lucamaroglio.github.io/SQLNav](https://lucamaroglio.github.io/SQLNav/it/)
+
 **SQLNav** è un client grafico per database pensato per **KDE Plasma 6**: si
 collega a **MySQL**, **MariaDB**, **PostgreSQL** e **SQLite**, anche tramite un
 tunnel SSH, e riunisce in un'unica finestra navigazione degli oggetti,
