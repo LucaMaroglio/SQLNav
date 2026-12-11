@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="792" height="792" viewBox="0 0 792 792">
+<title>SQLNav</title>
+<defs>
+ <radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="45" cy="42" r="850" gradientTransform="matrix(1 0 0 .94 0 0)"><stop stop-color="#00a2ad"/><stop offset=".30" stop-color="#007c9c"/><stop offset=".58" stop-color="#034777"/><stop offset=".86" stop-color="#08166b"/><stop offset="1" stop-color="#0c1265"/></radialGradient>
+ <linearGradient id="db" x1="0" y1=".2" x2="1" y2=".7"><stop stop-color="#fff"/><stop offset=".45" stop-color="#e9f4fd"/><stop offset="1" stop-color="#98cbf5"/></linearGradient>
+ <linearGradient id="top" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".65" stop-color="#f9fcff"/><stop offset="1" stop-color="#d6eafa"/></linearGradient>
+ <linearGradient id="white" x1=".35" y1="0" x2=".65" y2="1"><stop stop-color="#fff"/><stop offset=".7" stop-color="#fcfdff"/><stop offset="1" stop-color="#e1eefb"/></linearGradient>
+ <linearGradient id="flag"><stop stop-color="#ff7500"/><stop offset="1" stop-color="#ff9d00"/></linearGradient>
+ <linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#147cbd"/><stop offset=".28" stop-color="#1689c8"/><stop offset=".4" stop-color="#59c4e7"/><stop offset="1" stop-color="#8bdcf2"/></linearGradient>
+ <linearGradient id="wave"><stop stop-color="#00e7f6"/><stop offset=".5" stop-color="#00e7fc"/><stop offset="1" stop-color="#00c9f3"/></linearGradient>
+</defs>
+<path fill="url(#bg)" d="M190 27 H593 C696 27 776 104 776 195 V594 C776 688 696 763 601 763 H181 C88 763 16 688 16 597 V198 C16 105 93 27 190 27 Z"/>
+<path fill="url(#top)" d="M400 197 C350 199 288 215 240 240 C211 255 194 271 197 285 C202 310 280 326 393 304 C397 268 399 232 400 197 Z"/>
+<path fill="url(#db)" d="M196 304 C232 337 319 342 391 328 C388 352 384 378 379 399 C306 414 218 402 196 372 Z"/>
+<path fill="url(#db)" d="M195 393 C227 426 308 433 373 424 C367 452 360 476 353 498 C293 506 215 494 195 471 C193 467 193 463 193 459 Z"/>
+<path fill="url(#white)" d="M408 93 Q408 87 416 87 Q423 87 423 93 C427 237 430 393 373 533 L353 535 C406 398 411 270 408 93 Z"/>
+<path fill="url(#flag)" d="M432 93 C483 75 501 123 562 110 C542 137 519 150 489 147 C466 145 451 145 433 155 Z"/>
+<path fill="url(#white)" d="M435 173 C526 244 609 358 645 505 C561 491 478 501 398 527 C444 418 456 294 435 173 Z"/>
+<g fill="url(#win)"><path d="M457 340 H508 V375 H454 Z M522 340 H564 L581 375 H522 Z M452 390 H508 V426 H449 Z M522 390 H586 L599 426 H522 Z M447 441 H508 V477 H439 Z M522 441 H603 L613 477 H522 Z"/></g>
+<path fill="url(#white)" d="M154 556 C316 553 487 539 669 524 Q671 528 668 533 L558 641 C488 639 416 595 341 590 C288 585 242 599 193 618 Z"/>
+<path fill="url(#wave)" d="M120 674 C177 626 255 599 329 616 C420 631 480 673 554 661 C593 658 627 649 659 643 C611 677 552 696 490 690 C415 684 359 655 287 647 C228 639 170 653 120 674 Z"/>
+</svg>

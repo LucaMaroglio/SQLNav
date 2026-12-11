@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQLNav — client database nativo per KDE Plasma</title>
+<meta name="description" content="SQLNav è un client per database libero e open source per KDE Plasma 6: MySQL, MariaDB, PostgreSQL e SQLite, tunnel SSH, modifica dei dati, editor SQL, dump SQL e sincronizzazione della struttura.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f8fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#070c2b" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://lucamaroglio.github.io/SQLNav/it/">
+<link rel="alternate" hreflang="en" href="https://lucamaroglio.github.io/SQLNav/">
+<link rel="alternate" hreflang="it" href="https://lucamaroglio.github.io/SQLNav/it/">
+<link rel="alternate" hreflang="x-default" href="https://lucamaroglio.github.io/SQLNav/">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SQLNav — client database nativo per KDE Plasma">
+<meta property="og:description" content="MySQL, MariaDB, PostgreSQL e SQLite in un'unica finestra KDE nativa. Libero e open source.">
+<meta property="og:url" content="https://lucamaroglio.github.io/SQLNav/it/">
+<meta property="og:image" content="https://lucamaroglio.github.io/SQLNav/img/og-it.png">
+<meta property="og:locale" content="it_IT">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../css/style.css">
+<script>document.documentElement.classList.add('js');</script>
+<script src="../js/main.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Vai al contenuto</a>
+
+<header class="site-header">
+  <nav class="container nav" aria-label="Principale">
+    <a class="brand" href="#top" aria-label="SQLNav, inizio pagina">
+      <img src="../img/icon.svg" alt="" width="38" height="38">
+      <span><span class="sql">SQL</span><span class="nav-word">Nav</span></span>
+    </a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">
+      <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#menu"/></svg>
+    </button>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#features">Funzionalità</a></li>
+      <li><a href="#screenshots">Schermate</a></li>
+      <li><a href="#why">Perché SQLNav</a></li>
+      <li><a href="#download">Download</a></li>
+      <li><a href="#faq">Domande</a></li>
+    </ul>
+    <div class="nav-actions">
+      <span class="lang-switch" aria-label="Lingua">
+        <a href="../" lang="en" hreflang="en" title="English">EN</a>
+        <span aria-current="true" lang="it">IT</span>
+      </span>
+      <a class="icon-link" href="https://github.com/LucaMaroglio/SQLNav" aria-label="SQLNav su GitHub">
+        <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#github"/></svg>
+      </a>
+      <a class="btn btn-primary btn-sm" href="#download">Scarica</a>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <div class="container hero-inner">
+      <a class="eyebrow" href="https://github.com/LucaMaroglio/SQLNav/releases/tag/v0.1.1">
+        <b>Novità</b> Versione 0.1.1: una toolbar per più tabelle selezionate
+        <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#arrow"/></svg>
+      </a>
+      <h1>Naviga nei tuoi database,<br><span class="hl">nativo su KDE Plasma</span></h1>
+      <p class="lead">SQLNav è un client per database libero per Linux. Esplora, modifica, interroga ed esporta
+        MySQL, MariaDB, PostgreSQL e SQLite da un'unica finestra, anche attraverso un tunnel SSH.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.1.1/sqlnav-0.1.1.flatpak">
+          <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#download"/></svg> Scarica per Linux
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/LucaMaroglio/SQLNav">
+          <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#github"/></svg> Codice sorgente
+        </a>
+      </div>
+      <p class="hero-meta">
+        <span><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#flatpak"/></svg> Flatpak per Plasma 6 e 5</span>
+        <span><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#open"/></svg> Open source, GPL-3.0</span>
+        <span><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#contrast"/></svg> Tema chiaro e scuro</span>
+      </p>
+    </div>
+    <div class="hero-shot">
+      <span class="chip c1" aria-hidden="true"><svg class="icon"><use href="../img/icons.svg#db"/></svg> MariaDB 11.4</span>
+      <span class="chip c2" aria-hidden="true"><svg class="icon"><use href="../img/icons.svg#shield"/></svg> Tunnel SSH</span>
+      <span class="chip c3" aria-hidden="true"><svg class="icon"><use href="../img/icons.svg#download"/></svg> dump.sql.gz</span>
+      <span class="chip c4" aria-hidden="true"><svg class="icon"><use href="../img/icons.svg#db"/></svg> PostgreSQL 17</span>
+      <div class="window">
+        <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>SQLNav</span></div>
+        <picture>
+          <source srcset="../img/screens/it/main-window-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="../img/screens/it/main-window.webp" width="1280" height="760"
+               alt="Finestra principale di SQLNav: albero delle connessioni a sinistra, elenco delle tabelle al centro, informazioni sul database a destra">
+        </picture>
+      </div>
+      <svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
+        <path class="w1" d="M0 34c180-30 360-30 540 0s360 30 540 0 270-26 360-10v46H0z"/>
+        <path class="w2" d="M0 46c180-26 360-26 540 0s360 26 540 0 270-22 360-8v32H0z"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- Motori supportati -->
+  <section class="engines" aria-labelledby="engines-title">
+    <div class="container">
+      <h2 id="engines-title">Funziona con i database che usi già</h2>
+      <ul class="engine-list">
+        <li class="engine"><span class="badge b-mysql"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#db"/></svg></span><span><strong>MySQL</strong><small>provato su 8.4 e 5.6</small></span></li>
+        <li class="engine"><span class="badge b-mariadb"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#db"/></svg></span><span><strong>MariaDB</strong><small>provato su 11.4</small></span></li>
+        <li class="engine"><span class="badge b-postgres"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#db"/></svg></span><span><strong>PostgreSQL</strong><small>provato su 17</small></span></li>
+        <li class="engine"><span class="badge b-sqlite"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#file"/></svg></span><span><strong>SQLite</strong><small>file di database locali</small></span></li>
+      </ul>
+      <p class="engine-extra"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#shield"/></svg>
+        TLS e tunnel SSH con password, chiave o agente, con verifica della chiave dell'host</p>
+    </div>
+  </section>
+
+  <!-- Funzionalità principali -->
+  <section class="section-alt" id="features" aria-labelledby="features-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Funzionalità</span>
+        <h2 id="features-title">Tutto quello che serve per lavorare ogni giorno con i database</h2>
+        <p>Dalla prima connessione al dump SQL, SQLNav mette a disposizione gli strumenti di tutti i giorni,
+          in un'interfaccia coerente con il resto del desktop Plasma.</p>
+      </div>
+
+      <article class="feature reveal">
+        <div class="feature-media">
+          <picture>
+            <source srcset="../img/screens/it/ssh-tunnel-dark.webp" media="(prefers-color-scheme: dark)">
+            <img class="shot small" src="../img/screens/it/ssh-tunnel.webp" width="560" height="520" loading="lazy"
+                 alt="Finestra della connessione, scheda Tunnel SSH: host, porta, utente, autenticazione con chiave pubblica e portachiavi">
+          </picture>
+        </div>
+        <div>
+          <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#plug"/></svg></span>
+          <h3>Connessioni sicure, ovunque siano i server</h3>
+          <p>Organizza i profili di connessione in gruppi e assegna un colore a ogni ambiente, così la
+            produzione non si confonde mai con il test.</p>
+          <ul class="checks">
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> TLS e tunnel SSH con password, chiave o agente</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> chiave dell'host verificata su <code>~/.ssh/known_hosts</code></li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> password in KWallet o Secret Service, mai nel file dei profili</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> import ed export dei profili</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feature reverse reveal">
+        <div class="feature-media">
+          <picture>
+            <source srcset="../img/screens/it/data-grid-dark.webp" media="(prefers-color-scheme: dark)">
+            <img class="shot" src="../img/screens/it/data-grid.webp" width="1280" height="760" loading="lazy"
+                 alt="Griglia dei dati con le modifiche in sospeso evidenziate: una riga modificata, una eliminata, colonne JSON e immagini">
+          </picture>
+        </div>
+        <div>
+          <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#table"/></svg></span>
+          <h3>Modifica i dati in tutta sicurezza</h3>
+          <p>Filtra, ordina e sfoglia le tabelle, poi cambia ciò che serve. Le modifiche vengono raccolte e
+            applicate in <strong>un'unica transazione</strong>, dopo che hai visto l'SQL.</p>
+          <ul class="checks">
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> filtri e ordinamento su più colonne</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> anteprima dell'SQL prima del salvataggio</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> editor dei valori per testo, JSON, dati esadecimali e immagini</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> vista Form, un record alla volta</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feature reveal">
+        <div class="feature-media">
+          <picture>
+            <source srcset="../img/screens/it/sql-editor-dark.webp" media="(prefers-color-scheme: dark)">
+            <img class="shot" src="../img/screens/it/sql-editor.webp" width="1280" height="760" loading="lazy"
+                 alt="Editor SQL con l'elenco di completamento delle colonne di una tabella e gli snippet a destra">
+          </picture>
+        </div>
+        <div>
+          <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#code"/></svg></span>
+          <h3>Un editor SQL che tiene il passo</h3>
+          <p>Basato su KTextEditor, l'editor di Kate e KDevelop: evidenziazione, completamento di tabelle e
+            colonne e tutte le scorciatoie da tastiera che conosci già.</p>
+          <ul class="checks">
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> più risultati per ogni esecuzione, ed <code>EXPLAIN</code></li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> formattazione, snippet e cronologia</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> generatore visuale di query: tabelle, join, condizioni e ordinamento</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feature reverse reveal">
+        <div class="feature-media">
+          <picture>
+            <source srcset="../img/screens/it/table-designer-dark.webp" media="(prefers-color-scheme: dark)">
+            <img class="shot" src="../img/screens/it/table-designer.webp" width="1280" height="760" loading="lazy"
+                 alt="Designer di tabelle con la scheda dei campi e le schede di indici, chiavi esterne, check, trigger e opzioni">
+          </picture>
+        </div>
+        <div>
+          <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#ruler"/></svg></span>
+          <h3>Progetta le tabelle senza sorprese</h3>
+          <p>Campi, indici, chiavi esterne, check, trigger e opzioni in un unico designer. Prima di cambiare
+            qualsiasi cosa, SQLNav mostra l'istruzione <code>ALTER</code> che sta per eseguire.</p>
+          <ul class="checks">
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> anteprima dell'SQL generato</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> designer anche per viste, funzioni e procedure</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> DDL sempre a portata di mano nel pannello informazioni</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feature reveal">
+        <div class="feature-media">
+          <picture>
+            <source srcset="../img/screens/it/multi-selection-dark.webp" media="(prefers-color-scheme: dark)">
+            <img class="shot" src="../img/screens/it/multi-selection.webp" width="1280" height="760" loading="lazy"
+                 alt="Più tabelle selezionate nella scheda Oggetti, con il menu contestuale per aprire, fare il dump, esportare e copiare">
+          </picture>
+        </div>
+        <div>
+          <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#download"/></svg></span>
+          <h3>Dump, esecuzione, import, export</h3>
+          <p>Salva struttura e dati dei database in file SQL ed esegui file <code>.sql</code> con
+            avanzamento e registro completo. Seleziona più tabelle e lavora su tutte insieme.</p>
+          <ul class="checks">
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> dump SQL di struttura e/o dati, anche compresso in <code>.sql.gz</code></li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> import ed export di testo, CSV, JSON, XML e XLSX</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> copia di tabelle fra database e server per trascinamento</li>
+          </ul>
+        </div>
+      </article>
+
+      <article class="feature reverse reveal">
+        <div class="feature-media">
+          <picture>
+            <source srcset="../img/screens/it/structure-sync-dark.webp" media="(prefers-color-scheme: dark)">
+            <img class="shot small" src="../img/screens/it/structure-sync.webp" width="900" height="720" loading="lazy"
+                 alt="Sincronizzazione della struttura: oggetti da modificare, creare ed eliminare, con il DDL di origine e destinazione affiancati">
+          </picture>
+        </div>
+        <div>
+          <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#sync"/></svg></span>
+          <h3>Schemi sempre allineati</h3>
+          <p>Confronta due database o schemi dello stesso tipo, guarda le differenze affiancate, poi
+            controlla e modifica lo script prima di eseguirlo.</p>
+          <ul class="checks">
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> oggetti da creare, modificare ed eliminare, raggruppati e selezionabili</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> confronto del DDL di origine e destinazione</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> script di distribuzione modificabile, con registro</li>
+          </ul>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Griglia di funzioni -->
+  <section aria-labelledby="more-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">E altro ancora</span>
+        <h2 id="more-title">Tutto a portata di mano, in un'unica finestra</h2>
+      </div>
+      <div class="grid-4">
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#tree"/></svg>
+          <h3>Navigatore degli oggetti</h3><p>Database, schemi, tabelle, viste, routine, trigger, indici e sequenze.</p></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#diagram"/></svg>
+          <h3>Diagramma ER</h3><p>Tabelle e relazioni in sola lettura, direttamente nella scheda Oggetti.</p></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#activity"/></svg>
+          <h3>Monitor del server</h3><p>Processi (che puoi terminare), variabili e stato dei server.</p></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#users"/></svg>
+          <h3>Utenti e privilegi</h3><p>Gestione di base degli utenti MySQL e MariaDB e dei ruoli PostgreSQL.</p></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#contrast"/></svg>
+          <h3>Chiaro e scuro</h3><p>Segue lo schema di colori del desktop Plasma, Brezza scuro compreso.</p></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#keyboard"/></svg>
+          <h3>Le tue scorciatoie</h3><p>Barre degli strumenti e scorciatoie da tastiera configurabili, come in KDE.</p></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#cpu"/></svg>
+          <h3>Driver nativi</h3><p>Dialoga con i server tramite <code>libmariadb</code>, <code>libpq</code> e <code>sqlite3</code>.</p></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#globe"/></svg>
+          <h3>Italiano e inglese</h3><p>L'interfaccia segue la lingua del sistema. Nuove traduzioni sono benvenute.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Galleria -->
+  <section class="section-alt" id="screenshots" aria-labelledby="gallery-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Schermate</span>
+        <h2 id="gallery-title">Dai un'occhiata</h2>
+        <p>Le schermate seguono il tema del sistema: passa il desktop al tema scuro per vedere SQLNav con Brezza scuro.</p>
+      </div>
+      <ul class="gallery">
+        <li class="reveal"><button type="button"><span class="thumb"><picture>
+          <source srcset="../img/screens/it/er-diagram-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="../img/screens/it/er-diagram.webp" width="1280" height="760" loading="lazy" alt="Diagramma ER di un database di esempio"></picture></span>
+          <span class="cap">Diagramma ER <small>Tabelle e relazioni, in sola lettura</small></span></button></li>
+        <li class="reveal"><button type="button"><span class="thumb"><picture>
+          <source srcset="../img/screens/it/query-builder-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="../img/screens/it/query-builder.webp" width="1000" height="700" loading="lazy" alt="Generatore visuale di query con due tabelle collegate"></picture></span>
+          <span class="cap">Generatore di query <small>Una SELECT costruita con il mouse</small></span></button></li>
+        <li class="reveal"><button type="button"><span class="thumb"><picture>
+          <source srcset="../img/screens/it/sql-results-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="../img/screens/it/sql-results.webp" width="1280" height="760" loading="lazy" alt="Editor SQL con una query e due schede di risultati"></picture></span>
+          <span class="cap">Risultati delle query <small>Più risultati per ogni esecuzione</small></span></button></li>
+        <li class="reveal"><button type="button"><span class="thumb"><picture>
+          <source srcset="../img/screens/it/server-monitor-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="../img/screens/it/server-monitor.webp" width="1100" height="560" loading="lazy" alt="Monitor del server con l'elenco dei processi di due server"></picture></span>
+          <span class="cap">Monitor del server <small>Processi, variabili, stato</small></span></button></li>
+        <li class="reveal"><button type="button"><span class="thumb"><picture>
+          <source srcset="../img/screens/it/form-view-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="../img/screens/it/form-view.webp" width="1280" height="760" loading="lazy" alt="Vista Form di un record con un campo immagine"></picture></span>
+          <span class="cap">Vista Form <small>Un record alla volta, immagini comprese</small></span></button></li>
+        <li class="reveal"><button type="button"><span class="thumb"><picture>
+          <source srcset="../img/screens/it/export-wizard-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="../img/screens/it/export-wizard.webp" width="720" height="601" loading="lazy" alt="Primo passo della procedura di export: scelta del formato del file"></picture></span>
+          <span class="cap">Export guidato <small>Testo, CSV, JSON, XML, XLSX e SQL</small></span></button></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Perché SQLNav -->
+  <section class="why" id="why" aria-labelledby="why-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Perché SQLNav</span>
+        <h2 id="why-title">Ispirato, ma differente</h2>
+        <p>Un client per database pensato per il desktop Linux, non adattato a posteriori.</p>
+      </div>
+      <div class="why-quote reveal">
+        SQLNav è liberamente ispirato ad alcuni famosi programmi di gestione database. L'obiettivo non è
+        copiarli: non tutte le funzionalità dei prodotti commerciali saranno replicate e verranno aggiunte
+        nuove feature. Per questo anche il nome è differente: <strong>SQLNav</strong>.
+      </div>
+      <div class="why-grid">
+        <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#home"/></svg>
+          <h3>Di casa su Plasma</h3>
+          <p>Scritto con Qt 6 e KDE Frameworks 6: Brezza, KWallet, KTextEditor, menu e barre degli strumenti che funzionano come nel resto del desktop.</p></div>
+        <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#cpu"/></svg>
+          <h3>Nativo fino in fondo</h3>
+          <p>Scritto in C++20, dialoga con ogni server tramite la sua libreria client, senza strati intermedi.</p></div>
+        <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#open"/></svg>
+          <h3>Libero e open source</h3>
+          <p>Rilasciato con licenza GPL-3.0. Niente account, abbonamenti o chiavi di licenza: il codice è su GitHub.</p></div>
+        <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#key"/></svg>
+          <h3>I tuoi dati restano tuoi</h3>
+          <p>SQLNav si collega solo ai tuoi server. Nessun servizio cloud e nessuna telemetria; le password stanno nel portachiavi di sistema.</p></div>
+        <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#eye"/></svg>
+          <h3>Prima guardi, poi cambi</h3>
+          <p>Modifiche ai dati, alle tabelle e script di sincronizzazione si vedono in SQL prima dell'esecuzione.</p></div>
+        <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#target"/></svg>
+          <h3>Essenziale</h3>
+          <p>Meno funzioni, fatte bene: gli strumenti di tutti i giorni per MySQL, MariaDB, PostgreSQL e SQLite.</p></div>
+      </div>
+      <p class="scope reveal"><b>Escluso di proposito:</b> Oracle, SQL Server, MongoDB, eventi, automazioni,
+        modellazione ER, backup/restore, servizi cloud e tunnel HTTP.</p>
+    </div>
+  </section>
+
+  <!-- Download -->
+  <section id="download" aria-labelledby="download-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Download</span>
+        <h2 id="download-title">Scarica SQLNav 0.1.1</h2>
+        <p>Un unico pacchetto Flatpak per Plasma 6 e Plasma 5, basato sul runtime KDE di Flathub.</p>
+      </div>
+      <div class="download-grid">
+        <div class="card featured reveal">
+          <span class="label">Consigliato</span>
+          <h3><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#flatpak"/></svg> Pacchetto Flatpak</h3>
+          <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.1.1/sqlnav-0.1.1.flatpak">
+            <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#download"/></svg> sqlnav-0.1.1.flatpak
+          </a>
+          <ol class="steps">
+            <li><span>Aggiungi Flathub, se non l'hai già fatto:</span>
+              <div class="cmd"><pre>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo</pre>
+                <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div></li>
+            <li><span>Installa il pacchetto scaricato:</span>
+              <div class="cmd"><pre>flatpak install --user sqlnav-0.1.1.flatpak</pre>
+                <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div></li>
+            <li><span>Avvia SQLNav dal menu delle applicazioni (<em>Sviluppo</em>), oppure:</span>
+              <div class="cmd"><pre>flatpak run it.lucamaroglio.sqlnav</pre>
+                <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div></li>
+          </ol>
+          <p class="note">La prima installazione scarica anche il runtime <code>org.kde.Platform//6.11</code> (circa 400&nbsp;MB).</p>
+        </div>
+        <div class="card reveal">
+          <h3><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#terminal"/></svg> Compila dai sorgenti</h3>
+          <p>Servono CMake, Ninja, un compilatore C++20, Qt 6.6 o successivo, KDE Frameworks 6.10 o successivo e le
+            librerie client dei database.</p>
+          <div class="cmd"><pre>git clone https://github.com/LucaMaroglio/SQLNav.git</pre>
+            <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div>
+          <div class="cmd" style="margin-bottom:18px"><pre>cd SQLNav &amp;&amp; scripts/build.sh --check --release</pre>
+            <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div>
+          <ul class="mini-list">
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#file"/></svg>
+              <a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/rilasci/0.1.1.md">Note di rilascio 0.1.1</a></li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#flatpak"/></svg>
+              <a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/packaging.md">Pacchetto, permessi e aggiornamenti</a></li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#github"/></svg>
+              <a href="https://github.com/LucaMaroglio/SQLNav/releases">Tutte le versioni</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section-alt" id="faq" aria-labelledby="faq-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Domande</span>
+        <h2 id="faq-title">Domande frequenti</h2>
+      </div>
+      <div class="faq">
+        <details class="reveal">
+          <summary>SQLNav è davvero gratuito? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Sì. SQLNav è software libero, rilasciato con licenza GNU GPL 3.0: puoi usarlo,
+            studiarlo, modificarlo e condividerlo. Non ci sono edizioni a pagamento né account da creare.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>Su quali sistemi funziona? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>SQLNav è pensato per Linux con KDE Plasma 6. Il pacchetto Flatpak usa il runtime KDE 6
+            di Flathub, quindi funziona anche su Plasma 5 e, in generale, su ogni desktop che supporta Flatpak.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>È disponibile su Flathub? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Non ancora. Per ora si scarica il file <code>.flatpak</code> dalle versioni pubblicate su GitHub
+            e lo si installa come indicato sopra; per aggiornare si installa il nuovo pacchetto con
+            <code>flatpak install --user --reinstall</code>. Connessioni e impostazioni restano.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>Dove vengono salvate le password? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Nel portachiavi di sistema: KWallet su Plasma, oppure qualsiasi servizio Secret Service.
+            Non vengono mai scritte nei file dei profili di connessione.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>Posso collegarmi a un server raggiungibile solo via SSH? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Sì. Ogni connessione può usare un tunnel SSH con password, chiave privata o le chiavi
+            caricate nell'agente SSH. La chiave dell'host viene verificata su <code>~/.ssh/known_hosts</code>.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>Le modifiche vengono applicate subito? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>No. Le modifiche nella griglia dei dati vengono raccolte e applicate insieme in un'unica
+            transazione, e puoi vedere prima l'SQL. Anche il designer delle tabelle e la sincronizzazione della
+            struttura mostrano le istruzioni prima di eseguirle.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>SQLNav è collegato ad altri programmi per database? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>No. SQLNav è un progetto indipendente. Si ispira a strumenti famosi, ma ha codice,
+            icone e nome propri.</p></div>
+        </details>
+        <details class="reveal">
+          <summary>Come segnalo un problema o do una mano? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Apri una segnalazione su <a href="https://github.com/LucaMaroglio/SQLNav/issues">GitHub</a>.
+            Anche le traduzioni sono benvenute: la
+            <a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/localizzazione.md">guida alla localizzazione</a>
+            spiega come aggiungere una lingua.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Invito finale -->
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="container reveal">
+      <img src="../img/icon.svg" alt="" width="96" height="96">
+      <h2 id="cta-title">Pronto a salpare?</h2>
+      <p>Scarica SQLNav e collegati al tuo primo database in un minuto.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.1.1/sqlnav-0.1.1.flatpak">
+          <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#download"/></svg> Scarica per Linux
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/LucaMaroglio/SQLNav">
+          <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#github"/></svg> Una stella su GitHub
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-about">
+        <a class="brand" href="#top">
+          <img src="../img/icon.svg" alt="" width="38" height="38">
+          <span><span class="sql">SQL</span><span class="nav-word">Nav</span></span>
+        </a>
+        <p>Un client per database libero e nativo per KDE Plasma, per MySQL, MariaDB, PostgreSQL e SQLite.</p>
+      </div>
+      <div>
+        <h3>Prodotto</h3>
+        <ul>
+          <li><a href="#features">Funzionalità</a></li>
+          <li><a href="#screenshots">Schermate</a></li>
+          <li><a href="#download">Download</a></li>
+          <li><a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/rilasci/0.1.1.md">Note di rilascio</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Progetto</h3>
+        <ul>
+          <li><a href="https://github.com/LucaMaroglio/SQLNav">Codice sorgente</a></li>
+          <li><a href="https://github.com/LucaMaroglio/SQLNav/issues">Segnala un problema</a></li>
+          <li><a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/localizzazione.md">Traduzioni</a></li>
+          <li><a href="https://github.com/LucaMaroglio/SQLNav/blob/main/LICENSE">Licenza (GPL-3.0)</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Lingua</h3>
+        <ul>
+          <li><a href="../" lang="en" hreflang="en">English</a></li>
+          <li><a href="./" aria-current="page" lang="it">Italiano</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Luca Maroglio · SQLNav è software libero (GPL-3.0-only)</span>
+      <span>KDE® e Plasma sono marchi di KDE e.V. Gli altri nomi di prodotti appartengono ai rispettivi proprietari.</span>
+    </div>
+  </div>
+</footer>
+
+<dialog class="lightbox" id="lightbox" aria-label="Schermata">
+  <button class="close" type="button" aria-label="Chiudi"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#close"/></svg></button>
+  <button class="nav-btn prev" type="button" aria-label="Precedente"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#arrow"/></svg></button>
+  <button class="nav-btn next" type="button" aria-label="Successiva"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#arrow"/></svg></button>
+  <img src="data:," alt="">
+  <p></p>
+</dialog>
+</body>
+</html>
