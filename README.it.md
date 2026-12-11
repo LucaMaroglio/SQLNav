@@ -14,7 +14,9 @@ modifica dei dati, editor SQL, dump e strumenti di amministrazione.
 
 È scritto in C++20 con Qt 6 e KDE Frameworks 6 e usa direttamente le
 librerie client dei server (`libmariadb`, `libpq`, `sqlite3`), senza QtSql.
+
 L'interfaccia è in italiano e in inglese, segue il tema chiaro o scuro del sistema ed è liberamente ispirata ad alcuni famosi programmi di gestione database.
+
 Inizialmente avevo pensato di chiamare questo progetto NaviCraft, DBCraft o SqlCraft, ma il mio obiettivo è realizzare uno strumento ispirato ma differente: non tutte le funzionalità dei prodotti commerciali saranno replicate e verranno aggiunte nuove feature. Per questo motivo il nome è differente: SQLNav!
 
 Versione attuale: **0.1.1** — vedi le [note di rilascio](docs/rilasci/0.1.1.md)
