@@ -12,6 +12,7 @@
 #                                    (avvia i container con dev/testdb.sh up)
 #   scripts/build.sh --run           al termine avvia l'app
 #   scripts/build.sh --check         controlla prima la presenza delle dipendenze
+#   scripts/build.sh --intel         solo macOS: build x86_64 (release) invece di arm64
 #
 # Le opzioni si possono combinare. Codice di uscita != 0 al primo errore.
 
@@ -26,6 +27,7 @@ TESTS=1
 DB_TESTS=0
 RUN=0
 CHECK=0
+INTEL=0
 
 for arg in "$@"; do
     case "$arg" in
@@ -36,14 +38,41 @@ for arg in "$@"; do
         --db-tests) DB_TESTS=1 ;;
         --run) RUN=1 ;;
         --check) CHECK=1 ;;
-        -h|--help) sed -n '5,17p' "$0"; exit 0 ;;
+        --intel) INTEL=1 ;;
+        -h|--help) sed -n '5,18p' "$0"; exit 0 ;;
         *) echo "Opzione sconosciuta: $arg" >&2; exit 2 ;;
     esac
 done
 
+MACOS=0
+if [[ $(uname -s) == Darwin ]]; then
+    MACOS=1
+    if [[ $INTEL == 1 ]]; then PRESET=macos-x86_64
+    elif [[ $PRESET == release ]]; then PRESET=macos-arm64
+    else PRESET=macos-arm64-debug; fi
+elif [[ $INTEL == 1 ]]; then
+    echo "--intel vale solo su macOS" >&2; exit 2
+fi
+
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 
-if [[ $CHECK == 1 ]]; then
+if [[ $CHECK == 1 && $MACOS == 1 ]]; then
+    step "Controllo dipendenze"
+    arch=arm64; [[ $INTEL == 1 ]] && arch=x86_64
+    missing=()
+    for tool in cmake ninja; do command -v "$tool" >/dev/null || missing+=("$tool (Homebrew)"); done
+    for f in lib/cmake/KF6TextEditor lib/cmake/Qt6Keychain lib/pkgconfig/libssh.pc; do
+        [[ -e $HOME/CraftRoot-$arch/$f ]] || missing+=("~/CraftRoot-$arch/$f (KDE Craft)")
+    done
+    for f in libmariadb.dylib libpq.dylib; do
+        [[ -e $HOME/CraftExtra-$arch/lib/$f ]] || missing+=("$f (packaging/macos/build-db-libs.sh $arch)")
+    done
+    if ((${#missing[@]})); then
+        printf 'Mancante: %s\n' "${missing[@]}" >&2
+        exit 1
+    fi
+    echo "Dipendenze presenti."
+elif [[ $CHECK == 1 ]]; then
     step "Controllo dipendenze"
     missing=()
     for pkg in build-essential cmake ninja-build kf6-extra-cmake-modules qt6-base-dev \
@@ -95,6 +124,9 @@ fi
 
 if [[ $RUN == 1 ]]; then
     step "Avvio di SQLNav"
+    if [[ $MACOS == 1 ]]; then
+        exec "$BUILD_DIR/bin/sqlnav.app/Contents/MacOS/sqlnav"
+    fi
     exec "$BUILD_DIR/bin/sqlnav"
 fi
 
