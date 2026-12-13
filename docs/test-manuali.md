@@ -97,6 +97,9 @@ Per tornare ai dati di partenza dopo la prova:
 5. Modifiche: cambiare una cella (doppio clic), *Imposta NULL* (Ctrl+0),
    *Aggiungi record* (Ctrl+Ins), *Elimina record* (Ctrl+Canc). Le celle e le
    righe cambiate si colorano e il titolo della scheda prende un `*`.
+   Durante la modifica di una cella Invio, ↑, ↓, Tab e Maiusc+Tab confermano il
+   valore e chiudono l'editor (↑, ↓ e Tab passano alla cella vicina); ← e →
+   si muovono nel testo; Esc annulla.
 6. *Applica modifiche* (Ctrl+S): compare l'anteprima con `BEGIN`, le
    istruzioni e `COMMIT`. *Applica* le esegue; la pagina viene riletta.
 7. Errore voluto: impostare NULL in una colonna NOT NULL e applicare. In alto

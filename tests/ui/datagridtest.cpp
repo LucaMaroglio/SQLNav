@@ -419,6 +419,71 @@ private Q_SLOTS:
         action(&view, "revert")->trigger();
     }
 
+    void editorKeys_data()
+    {
+        QTest::addColumn<int>("key");
+        QTest::addColumn<int>("modifiers");
+        QTest::addColumn<int>("rowStep");
+        QTest::addColumn<int>("columnStep");
+        // Sulle tastiere Mac le frecce arrivano con KeypadModifier.
+        QTest::newRow("su") << int(Qt::Key_Up) << int(Qt::NoModifier) << -1 << 0;
+        QTest::newRow("giu") << int(Qt::Key_Down) << int(Qt::NoModifier) << 1 << 0;
+        QTest::newRow("su mac") << int(Qt::Key_Up) << int(Qt::KeypadModifier) << -1 << 0;
+        QTest::newRow("giu mac") << int(Qt::Key_Down) << int(Qt::KeypadModifier) << 1 << 0;
+        QTest::newRow("tab") << int(Qt::Key_Tab) << int(Qt::NoModifier) << 0 << 1;
+        QTest::newRow("maiusc tab") << int(Qt::Key_Backtab) << int(Qt::ShiftModifier) << 0 << -1;
+    }
+
+    /// Frecce verticali e Tab confermano il valore, chiudono l'editor e spostano
+    /// la cella corrente; le frecce orizzontali restano nel testo.
+    void editorKeys()
+    {
+        QFETCH(int, key);
+        QFETCH(int, modifiers);
+        QFETCH(int, rowStep);
+        QFETCH(int, columnStep);
+        DataView view(m_manager, m_id, ref(QStringLiteral("t")));
+        view.resize(800, 600);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        view.reload();
+        QVERIFY(waitLoaded(&view));
+        TableDataModel *model = modelOf(&view);
+        auto *table = view.findChild<QTableView *>();
+        const int nome = column(model, QStringLiteral("nome"));
+        const QModelIndex cell = model->index(20, nome);
+        const auto editor = [table] {
+            return table->viewport()->findChild<QLineEdit *>();
+        };
+        table->setFocus();
+        table->setCurrentIndex(cell);
+        table->edit(cell);
+        QVERIFY(editor());
+        editor()->setText(QStringLiteral("ab"));
+
+        // Anche al bordo del testo le frecce orizzontali non escono dalla cella.
+        const auto mods = Qt::KeyboardModifiers(modifiers & Qt::KeypadModifier);
+        QTest::keyClick(editor(), Qt::Key_Left, mods);
+        QCOMPARE(editor()->cursorPosition(), 1);
+        QTest::keyClicks(editor(), QStringLiteral("X"));
+        for (int i = 0; i < 4; ++i) {
+            QTest::keyClick(editor(), Qt::Key_Right, mods);
+        }
+        for (int i = 0; i < 5; ++i) {
+            QTest::keyClick(editor(), Qt::Key_Left, mods);
+        }
+        QVERIFY(editor());
+        QCOMPARE(editor()->cursorPosition(), 0);
+        QCOMPARE(table->currentIndex(), cell);
+
+        QTest::keyClick(editor(), Qt::Key(key), Qt::KeyboardModifiers(modifiers));
+        QTRY_VERIFY(!editor());
+        QCOMPARE(model->value(20, nome).toString(), QStringLiteral("aXb"));
+        QCOMPARE(table->currentIndex(), model->index(20 + rowStep, nome + columnStep));
+        QTRY_VERIFY(table->hasFocus());
+        action(&view, "revert")->trigger();
+    }
+
     void connectionClosedKeepsView()
     {
         DataView view(m_manager, m_id, ref(QStringLiteral("t")));

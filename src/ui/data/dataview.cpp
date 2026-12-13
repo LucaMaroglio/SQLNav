@@ -29,6 +29,7 @@
 #include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -37,6 +38,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QStackedWidget>
+#include <QStyledItemDelegate>
 #include <QTableView>
 #include <QToolBar>
 #include <QToolButton>
@@ -70,6 +72,47 @@ bool isNullValue(const QVariant &v)
 {
     return !v.isValid() || v.isNull();
 }
+
+/// Tasti che chiudono l'editor di cella: ↑, ↓, Tab e Maiusc+Tab confermano il
+/// valore e spostano la cella corrente. Senza questo, su macOS le frecce
+/// verticali portano a inizio e fine testo e Tab riapre l'editor nella cella
+/// accanto. ← e → restano all'editor.
+class GridDelegate : public QStyledItemDelegate
+{
+public:
+    explicit GridDelegate(QTableView *table)
+        : QStyledItemDelegate(table)
+        , m_table(table)
+    {
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        auto *editor = qobject_cast<QWidget *>(watched);
+        if (!editor || event->type() != QEvent::KeyPress) {
+            return QStyledItemDelegate::eventFilter(watched, event);
+        }
+        const auto *press = static_cast<QKeyEvent *>(event);
+        const int key = press->key();
+        // Sulle tastiere Mac le frecce arrivano con KeypadModifier.
+        const Qt::KeyboardModifiers modifiers = press->modifiers() & ~Qt::KeypadModifier;
+        const bool plain = (key == Qt::Key_Up || key == Qt::Key_Down || key == Qt::Key_Tab) && modifiers == Qt::NoModifier;
+        const bool back = key == Qt::Key_Backtab && (modifiers & ~Qt::ShiftModifier) == Qt::NoModifier;
+        if (!plain && !back) {
+            return QStyledItemDelegate::eventFilter(watched, event);
+        }
+        Q_EMIT commitData(editor);
+        Q_EMIT closeEditor(editor, QAbstractItemDelegate::NoHint);
+        // Lo spostamento è quello normale della griglia, come senza editor.
+        QKeyEvent move(QEvent::KeyPress, key, modifiers);
+        QCoreApplication::sendEvent(m_table, &move);
+        return true;
+    }
+
+private:
+    QTableView *m_table;
+};
 
 QToolButton *barButton(QAction *action)
 {
@@ -341,6 +384,7 @@ void DataView::setupUi()
 
     m_table = new QTableView;
     m_table->setModel(m_model);
+    m_table->setItemDelegate(new GridDelegate(m_table));
     m_table->setSelectionBehavior(QAbstractItemView::SelectItems);
     m_table->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed | QAbstractItemView::AnyKeyPressed);

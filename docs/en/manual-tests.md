@@ -97,6 +97,9 @@ Only on the **test databases** (containers or the SQLite file in
 5. Changes: edit a cell (double click), *Set to NULL* (Ctrl+0), *Add Record*
    (Ctrl+Ins), *Delete Record* (Ctrl+Del). Changed cells and rows are
    colored and the tab title gets a `*`.
+   While editing a cell, Enter, ↑, ↓, Tab and Shift+Tab confirm the value and
+   close the editor (↑, ↓ and Tab move to the adjacent cell); ← and → move
+   within the text; Esc cancels.
 6. *Apply Changes* (Ctrl+S): the preview shows `BEGIN`, the statements and
    `COMMIT`. *Apply* runs them; the page is read again.
 7. Intentional error: set NULL in a NOT NULL column and apply. The error is
