@@ -37,6 +37,35 @@ NETWORK=sqlnav-test
 # shellcheck disable=SC1091
 [[ -f "$DIR/.env" ]] && source "$DIR/.env"
 
+# Su macOS i container girano nella VM di Podman, che vede solo le cartelle in
+# /Users: i file da montare si copiano lì. L'opzione Z (SELinux) non si applica.
+MOUNT_OPTS=ro,Z
+MOUNT_INIT=$INIT
+MOUNT_SSH=$DATA/ssh
+if [[ $(uname -s) == Darwin ]]; then
+    MOUNT_OPTS=ro
+    MOUNT_INIT=$HOME/Library/Caches/sqlnav-testdb/init
+    MOUNT_SSH=$HOME/Library/Caches/sqlnav-testdb/ssh
+    # Socket locale della VM: il collegamento SSH predefinito di Podman si
+    # ferma se ~/.ssh/known_hosts contiene righe non valide.
+    if [[ -z ${CONTAINER_HOST:-} ]]; then
+        sock=$(podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}' "${PODMAN_MACHINE:-sqlnav-test}" 2>/dev/null) || sock=
+        if [[ ! -S $sock ]]; then
+            echo "VM Podman non attiva. Creala con: podman machine init --cpus 4 --memory 3072 --disk-size 20 sqlnav-test" >&2
+            echo "poi avviala con: podman machine start sqlnav-test" >&2
+            exit 1
+        fi
+        export CONTAINER_HOST="unix://$sock"
+    fi
+fi
+
+mount_files() {
+    [[ $MOUNT_INIT == "$INIT" ]] && return 0
+    mkdir -p "$MOUNT_INIT" "$MOUNT_SSH"
+    cp -R "$INIT/" "$MOUNT_INIT/"
+    cp "$DATA/ssh/authorized_keys" "$MOUNT_SSH/"
+}
+
 CONTAINERS=(sqlnav-mariadb sqlnav-mysql8 sqlnav-postgres sqlnav-ssh)
 
 exists() { podman container exists "$1"; }
@@ -70,6 +99,7 @@ ssh_keys() {
 cmd_up() {
     podman network exists "$NETWORK" || podman network create "$NETWORK" >/dev/null
     ssh_keys
+    mount_files
     if ! podman image exists "$SSH_IMAGE"; then
         podman build -q -t "$SSH_IMAGE" --build-arg SSH_USER="$SSH_USER" --build-arg SSH_PASSWORD="$SSH_PASSWORD" \
             "$DIR/containers/ssh" >/dev/null
@@ -78,7 +108,7 @@ cmd_up() {
     up_one sqlnav-mariadb \
         -p "127.0.0.1:${MARIADB_PORT}:3306" \
         -v sqlnav-mariadb-data:/var/lib/mysql \
-        -v "$INIT/mysql:/docker-entrypoint-initdb.d:ro,Z" \
+        -v "$MOUNT_INIT/mysql:/docker-entrypoint-initdb.d:$MOUNT_OPTS" \
         -e MARIADB_ROOT_PASSWORD="$ROOT_PASSWORD" \
         -e MARIADB_DATABASE="$TEST_DB" \
         -e MARIADB_USER="$TEST_USER" \
@@ -88,7 +118,7 @@ cmd_up() {
     up_one sqlnav-mysql8 \
         -p "127.0.0.1:${MYSQL_PORT}:3306" \
         -v sqlnav-mysql8-data:/var/lib/mysql \
-        -v "$INIT/mysql:/docker-entrypoint-initdb.d:ro,Z" \
+        -v "$MOUNT_INIT/mysql:/docker-entrypoint-initdb.d:$MOUNT_OPTS" \
         -e MYSQL_ROOT_PASSWORD="$ROOT_PASSWORD" \
         -e MYSQL_DATABASE="$TEST_DB" \
         -e MYSQL_USER="$TEST_USER" \
@@ -98,7 +128,7 @@ cmd_up() {
     up_one sqlnav-postgres \
         -p "127.0.0.1:${POSTGRES_PORT}:5432" \
         -v sqlnav-postgres-data:/var/lib/postgresql/data \
-        -v "$INIT/postgres:/docker-entrypoint-initdb.d:ro,Z" \
+        -v "$MOUNT_INIT/postgres:/docker-entrypoint-initdb.d:$MOUNT_OPTS" \
         -e POSTGRES_DB="$TEST_DB" \
         -e POSTGRES_USER="$TEST_USER" \
         -e POSTGRES_PASSWORD="$TEST_PASSWORD" \
@@ -106,7 +136,7 @@ cmd_up() {
 
     up_one sqlnav-ssh \
         -p "127.0.0.1:${SSH_PORT}:22" \
-        -v "$DATA/ssh/authorized_keys:/home/$SSH_USER/.ssh/authorized_keys:ro,Z" \
+        -v "$MOUNT_SSH/authorized_keys:/home/$SSH_USER/.ssh/authorized_keys:$MOUNT_OPTS" \
         "$SSH_IMAGE"
 
     cmd_sqlite

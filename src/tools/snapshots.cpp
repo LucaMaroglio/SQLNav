@@ -55,6 +55,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QBuffer>
+#include <QFileInfo>
 #include <QIcon>
 #include <QImage>
 #include <QLinearGradient>
@@ -76,6 +77,10 @@
 #include <QPixmap>
 #include <QCursor>
 #include <QTreeView>
+
+#ifdef Q_OS_MACOS
+#include <unistd.h>
+#endif
 
 #include <functional>
 
@@ -216,6 +221,18 @@ int main(int argc, char *argv[])
     QDir().mkpath(out + QStringLiteral("/xdg/data"));
     qputenv("XDG_CONFIG_HOME", (out + QStringLiteral("/xdg/config")).toLocal8Bit());
     qputenv("XDG_DATA_HOME", (out + QStringLiteral("/xdg/data")).toLocal8Bit());
+
+#ifdef Q_OS_MACOS
+    // macOS ignora XDG_*: si sposta la home vista dalle librerie di sistema.
+    // Va impostata prima che il processo parta, quindi il programma si rilancia.
+    const QByteArray home = (out + QStringLiteral("/xdg")).toLocal8Bit();
+    if (qgetenv("CFFIXED_USER_HOME") != home) {
+        qputenv("CFFIXED_USER_HOME", home);
+        execv(QFile::encodeName(QFileInfo(QString::fromLocal8Bit(argv[0])).absoluteFilePath()).constData(), argv);
+        qCritical("configurazione temporanea non attiva: mi fermo");
+        return 1;
+    }
+#endif
 
     QApplication app(argc, argv);
     Ui::initLocalization();

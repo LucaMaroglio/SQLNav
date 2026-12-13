@@ -117,5 +117,8 @@ ecm_add_tests(
 set_tests_properties(querybuilderdialogtest PROPERTIES TIMEOUT 120)
 
 # Filtro di LeakSanitizer per le perdite delle librerie esterne (vedi il file).
-get_property(sqlnav_tests DIRECTORY PROPERTY TESTS)
-set_tests_properties(${sqlnav_tests} PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp:print_suppressions=0")
+# Su macOS LeakSanitizer non è supportato.
+if(NOT APPLE)
+    get_property(sqlnav_tests DIRECTORY PROPERTY TESTS)
+    set_tests_properties(${sqlnav_tests} PROPERTIES ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp:print_suppressions=0")
+endif()

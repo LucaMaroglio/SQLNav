@@ -294,6 +294,7 @@ private Q_SLOTS:
         manager->open(m_source, nullptr);
         QTRY_COMPARE_WITH_TIMEOUT(manager->info(m_source).state, ConnectionManager::State::Open, 5000);
         Ui::MainWindow window(manager);
+        window.setAttribute(Qt::WA_DeleteOnClose, false); // sta sullo stack: KMainWindow si eliminerebbe alla chiusura
         window.resize(1200, 800);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -372,6 +373,7 @@ private Q_SLOTS:
         manager->open(work, nullptr);
         QTRY_COMPARE_WITH_TIMEOUT(manager->info(work).state, ConnectionManager::State::Open, 5000);
         Ui::MainWindow window(manager);
+        window.setAttribute(Qt::WA_DeleteOnClose, false); // sta sullo stack: KMainWindow si eliminerebbe alla chiusura
         window.resize(1200, 800);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
@@ -402,6 +404,15 @@ private Q_SLOTS:
                 }
             }
             return QModelIndex();
+        };
+        // Chiusi menu e finestre secondarie, su macOS con "offscreen" la finestra
+        // principale non torna attiva da sola: senza, la lista non riceve il fuoco.
+        auto focusView = [&] {
+            window.activateWindow();
+            view->setFocus();
+            return QTest::qWaitFor([&] {
+                return view->hasFocus();
+            });
         };
         auto click = [&](const QString &name, Qt::KeyboardModifiers modifiers) {
             QTest::mouseClick(view->viewport(), Qt::LeftButton, modifiers, view->visualRect(row(name)).center());
@@ -463,8 +474,7 @@ private Q_SLOTS:
             QStringList two = click(QStringLiteral("t3"), Qt::ControlModifier);
             two.sort();
             QCOMPARE(two, (QStringList{QStringLiteral("t1"), QStringLiteral("t3")}));
-            view->setFocus();
-            QTRY_VERIFY(view->hasFocus());
+            QVERIFY(focusView());
             KActionCollection *ac = window.actionCollection();
             QTRY_VERIFY(ac->action(QStringLiteral("dump_sql_structure"))->isEnabled());
             // Toolbar della lista: Apri (al plurale), Nuovo per la categoria,
@@ -499,8 +509,7 @@ private Q_SLOTS:
         // Azioni sulla selezione della lista: t1 e t2.
         click(QStringLiteral("t1"), Qt::NoModifier);
         QCOMPARE(click(QStringLiteral("t2"), Qt::ShiftModifier), (QStringList{QStringLiteral("t2"), QStringLiteral("t1")}));
-        view->setFocus();
-        QTRY_VERIFY(view->hasFocus());
+        QVERIFY(focusView());
         KActionCollection *ac = window.actionCollection();
         QAction *remove = ac->action(QStringLiteral("delete_object"));
         QAction *empty = ac->action(QStringLiteral("empty_table"));
@@ -553,8 +562,7 @@ private Q_SLOTS:
         // Le scorciatoie valgono solo nella finestra attiva.
         window.activateWindow();
         QVERIFY(QTest::qWaitForWindowActive(&window));
-        view->setFocus();
-        QTRY_VERIFY(view->hasFocus());
+        QVERIFY(focusView());
         confirm(true);
         QTest::keyClick(view, Qt::Key_Delete);
         QTRY_COMPARE_WITH_TIMEOUT(scalar(file, QStringLiteral("SELECT group_concat(name) FROM (SELECT name FROM sqlite_master ORDER BY name)")).toString(),
