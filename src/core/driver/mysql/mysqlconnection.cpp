@@ -3,6 +3,8 @@
 
 #include "core/driver/mysql/mysqlconnection.h"
 
+#include "platform/corepaths.h"
+
 #include <errmsg.h>
 #include <mysql.h>
 
@@ -86,15 +88,20 @@ bool MySqlConnection::connectHandle(st_mysql *handle, const ConnectParams &p, bo
         mysql_optionsv(handle, MYSQL_OPT_COMPRESS, nullptr);
     }
 
+    if (const QString pluginDir = Platform::mysqlPluginDir(); !pluginDir.isEmpty()) {
+        mysql_optionsv(handle, MYSQL_PLUGIN_DIR, pluginDir.toUtf8().constData());
+    }
+
     const QByteArray key = toUtf8OrNull(p.ssl.keyFile);
     const QByteArray cert = toUtf8OrNull(p.ssl.certFile);
-    const QByteArray ca = toUtf8OrNull(p.ssl.caFile);
+    const bool verifyServer = p.ssl.mode == SslMode::VerifyCa || p.ssl.mode == SslMode::VerifyFull;
+    const QByteArray ca = toUtf8OrNull(p.ssl.caFile.isEmpty() && verifyServer ? Platform::systemCaFile() : p.ssl.caFile);
     const QByteArray cipher = toUtf8OrNull(p.ssl.cipher);
     if (useTls) {
         mysql_ssl_set(handle, cstrOrNull(key), cstrOrNull(cert), cstrOrNull(ca), nullptr, cstrOrNull(cipher));
         // libmariadb non separa la verifica della CA da quella del nome host:
         // VerifyCa e VerifyFull attivano entrambe la verifica completa.
-        const my_bool verify = (p.ssl.mode == SslMode::VerifyCa || p.ssl.mode == SslMode::VerifyFull) ? 1 : 0;
+        const my_bool verify = verifyServer ? 1 : 0;
         mysql_optionsv(handle, MYSQL_OPT_SSL_VERIFY_SERVER_CERT, &verify);
         // Attenzione: in libmariadb MYSQL_OPT_SSL_ENFORCE riscrive anche use_ssl,
         // quindi impostarla a 0 disattiverebbe il TLS. Per "Preferred" non si tocca.

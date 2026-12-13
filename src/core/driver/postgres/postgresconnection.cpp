@@ -3,6 +3,11 @@
 
 #include "core/driver/postgres/postgresconnection.h"
 
+#include "platform/corepaths.h"
+
+#include <QDir>
+#include <QFileInfo>
+
 #include <libpq-fe.h>
 
 #include <vector>
@@ -152,7 +157,11 @@ bool PostgresConnection::open(const ConnectParams &p, DbError *error)
     add("application_name", QStringLiteral("SQLNav"));
     add("client_encoding", QStringLiteral("UTF8"));
     add("sslmode", QString::fromLatin1(sslModeKeyword(p.ssl.mode)));
-    add("sslrootcert", p.ssl.caFile);
+    // Con le CA pubbliche la sola VerifyCa accetterebbe il certificato di
+    // qualunque sito: senza un file CA si usano solo se si verifica anche il nome.
+    const bool ownRootCert = QFileInfo::exists(QDir::homePath() + QStringLiteral("/.postgresql/root.crt"));
+    const bool useSystemCa = p.ssl.caFile.isEmpty() && p.ssl.mode == SslMode::VerifyFull && !ownRootCert;
+    add("sslrootcert", useSystemCa ? Platform::systemCaFile() : p.ssl.caFile);
     add("sslcert", p.ssl.certFile);
     add("sslkey", p.ssl.keyFile);
     if (p.keepAliveSeconds > 0) {

@@ -36,6 +36,8 @@ add_library(sqlnav_core STATIC
     driver/mysql/mysqlconnection.cpp
     driver/postgres/postgresconnection.cpp
     driver/sqlite/sqliteconnection.cpp
+    ../platform/corepaths.h
+    ../platform/${SQLNAV_PLATFORM}/corepaths.cpp
 )
 
 target_include_directories(sqlnav_core PUBLIC

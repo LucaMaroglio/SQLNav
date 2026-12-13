@@ -239,6 +239,18 @@ private Q_SLOTS:
         QCOMPARE(!c->tlsInfo().isEmpty(), expectTls);
     }
 
+    void tlsVerificationRejectsUnknownServer()
+    {
+        SKIP_WITHOUT_TEST_DB();
+        // Il certificato autofirmato di MySQL 8 non viene da una CA pubblica.
+        ConnectParams p = params(Engine::MySQL);
+        p.ssl.mode = SslMode::VerifyFull;
+        auto c = createConnection(Engine::MySQL);
+        DbError err;
+        QVERIFY(!c->open(p, &err));
+        QVERIFY2(err.message.contains(QLatin1String("certificate"), Qt::CaseInsensitive), qPrintable(err.message));
+    }
+
     void cancelLongQuery_data()
     {
         networkEngines();
