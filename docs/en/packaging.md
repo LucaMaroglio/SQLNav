@@ -1,6 +1,6 @@
 # Packaging
 
-SQLNav is distributed as a **Flatpak** with the KDE 6 runtime
+On Linux SQLNav is distributed as a **Flatpak** with the KDE 6 runtime
 (`org.kde.Platform//6.11`): the same package works on Plasma 6 (main target)
 and on Plasma 5 (secondary target), because Qt 6 and KDE Frameworks 6 come
 with the runtime, not with the system.
@@ -79,3 +79,47 @@ which is a **destructive** operation (saved connections, history).
   opened only through the portal's file chooser; SQLite files outside the
   home folder must be copied into it, or a permission can be added with
   `flatpak override --user --filesystem=<path> it.lucamaroglio.sqlnav`.
+
+## macOS
+
+Two separate disk images, one for each architecture, each with a
+self-contained application (Qt, KDE Frameworks, database libraries,
+translations):
+
+| File | System |
+|---|---|
+| `SQLNav-<version>-arm64.dmg` | Apple Silicon, macOS 26 or later |
+| `SQLNav-<version>-x86_64.dmg` | Intel, macOS 13.3 or later |
+
+```bash
+scripts/macos-package.sh            # Apple Silicon
+scripts/macos-package.sh --intel    # Intel
+```
+
+Requirements: Xcode 26, the KDE Craft dependencies in
+`~/CraftRoot-<architecture>` and the libraries built by
+`packaging/macos/build-db-libs.sh`. The results are in `out/` (ignored by git)
+and replace the previous ones. The script stops if a file in the package
+depends on anything outside the application, is built for another architecture
+or requires a newer macOS than the declared one.
+
+| File | Contents |
+|---|---|
+| `packaging/macos/Info.plist.in` | identifier, version, icon, file types, permissions |
+| `packaging/macos/build-icon.sh` | icon: `Assets.car` and `SQLNav.icns` from `icons/macos/SQLNav.icon` |
+| `scripts/macos-package.sh` | build, bundle, checks, signature and `.dmg` |
+| `packaging/macos/libcxx-compat.cpp` | Intel only: `std::pmr`, missing from the macOS 13 C++ library and needed by KTextEditor and KConfigWidgets |
+| `packaging/macos/build-test-kit.sh` | test kit (`.zip`) for a Mac without a development environment: automatic tests, screenshots and manual checks |
+
+### Installation and first launch
+
+Open the `.dmg` and drag SQLNav to *Applications*. The application has no Apple
+certificate (ad hoc signature), so macOS blocks it on first launch:
+
+- **macOS 13 and 14**: right-click the application ▸ *Open* ▸ *Open*.
+- **macOS 15 and later**: try to open it, then *System Settings ▸ Privacy &
+  Security ▸ Open Anyway*.
+
+After an update the Keychain may ask again for access to the saved passwords:
+answer *Always Allow*. On macOS 15 and later the first connection to a server on
+the local network asks for permission.

@@ -18,6 +18,14 @@ if(APPLE)
         MACOSX_BUNDLE TRUE
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in"
     )
+    file(GLOB_RECURSE icon_files CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/icons/macos/SQLNav.icon/*")
+    set_target_properties(sqlnav PROPERTIES LINK_DEPENDS
+        "${icon_files};${CMAKE_SOURCE_DIR}/packaging/macos/build-icon.sh")
+    add_custom_command(TARGET sqlnav POST_BUILD
+        COMMAND "${CMAKE_SOURCE_DIR}/packaging/macos/build-icon.sh"
+            "$<TARGET_BUNDLE_CONTENT_DIR:sqlnav>/Resources" "${CMAKE_OSX_DEPLOYMENT_TARGET}"
+        COMMENT "Icona dell'app"
+        VERBATIM)
 endif()
 
 install(TARGETS sqlnav ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})

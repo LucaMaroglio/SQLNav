@@ -10,6 +10,11 @@
 	<string>SQLNav</string>
 	<key>CFBundleExecutable</key>
 	<string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
+	<!-- Create da packaging/macos/build-icon.sh: Assets.car e SQLNav.icns. -->
+	<key>CFBundleIconName</key>
+	<string>SQLNav</string>
+	<key>CFBundleIconFile</key>
+	<string>SQLNav</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

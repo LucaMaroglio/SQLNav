@@ -1,6 +1,6 @@
 # Packaging (fase 8)
 
-SQLNav si distribuisce come **Flatpak** con il runtime KDE 6
+Su Linux SQLNav si distribuisce come **Flatpak** con il runtime KDE 6
 (`org.kde.Platform//6.11`): lo stesso pacchetto vale per Plasma 6 (obiettivo
 principale) e per Plasma 5 (secondario), perché Qt 6 e KDE Frameworks 6 sono
 nel runtime e non nel sistema.
@@ -80,3 +80,45 @@ cronologia).
   aprono solo tramite la finestra di scelta dei file del portale; i file
   SQLite fuori dalla home vanno copiati nella home oppure si aggiunge un
   permesso con `flatpak override --user --filesystem=<percorso> it.lucamaroglio.sqlnav`.
+
+## macOS
+
+Due immagini disco separate, una per architettura, ognuna con un'app
+autosufficiente (Qt, KDE Frameworks, librerie dei database, traduzioni):
+
+| File | Sistema |
+|---|---|
+| `SQLNav-<versione>-arm64.dmg` | Apple Silicon, macOS 26 o successivo |
+| `SQLNav-<versione>-x86_64.dmg` | Intel, macOS 13.3 o successivo |
+
+```bash
+scripts/macos-package.sh            # Apple Silicon
+scripts/macos-package.sh --intel    # Intel
+```
+
+Servono Xcode 26, le dipendenze di KDE Craft in `~/CraftRoot-<architettura>` e
+le librerie di `packaging/macos/build-db-libs.sh`. I risultati sono in `out/`
+(esclusa da git) e sostituiscono quelli precedenti. Lo script si ferma se un
+file del pacchetto dipende da qualcosa che sta fuori dall'app, se è per
+un'altra architettura o se richiede un macOS più recente di quello dichiarato.
+
+| File | Contenuto |
+|---|---|
+| `packaging/macos/Info.plist.in` | identificativo, versione, icona, tipi di file, permessi |
+| `packaging/macos/build-icon.sh` | icona: `Assets.car` e `SQLNav.icns` da `icons/macos/SQLNav.icon` |
+| `scripts/macos-package.sh` | build, bundle, controlli, firma e `.dmg` |
+| `packaging/macos/libcxx-compat.cpp` | solo Intel: `std::pmr`, che manca nella libreria C++ di macOS 13 e serve a KTextEditor e KConfigWidgets |
+| `packaging/macos/build-test-kit.sh` | kit di prova (`.zip`) per un Mac senza ambiente di sviluppo: test automatici, schermate e prove a mano |
+
+### Installazione e primo avvio
+
+Si apre il `.dmg` e si trascina SQLNav in *Applicazioni*. L'app non ha un
+certificato Apple (firma ad hoc), quindi al primo avvio macOS la blocca:
+
+- **macOS 13 e 14**: clic destro sull'app ▸ *Apri* ▸ *Apri*.
+- **macOS 15 e successivi**: si prova ad aprirla, poi *Impostazioni di Sistema ▸
+  Privacy e sicurezza ▸ Apri comunque*.
+
+Dopo un aggiornamento il Portachiavi può chiedere di nuovo l'accesso alle
+password salvate: si risponde *Consenti sempre*. Da macOS 15 il primo
+collegamento a un server della rete locale chiede un permesso.
