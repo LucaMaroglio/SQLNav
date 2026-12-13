@@ -11,6 +11,7 @@
 #include <QAbstractItemModel>
 #include <QApplication>
 #include <QPalette>
+#include <QStyleHints>
 
 namespace SQLNav::Ui
 {
@@ -59,6 +60,21 @@ void applyColorMode()
 
 void applyColorMode(ColorMode mode)
 {
+#ifdef Q_OS_MACOS
+    // Lo stile nativo disegna i controlli con l'aspetto della finestra, non con
+    // la palette: senza questa scelta resterebbero scuri in modalità chiara.
+    switch (mode) {
+    case ColorMode::System:
+        QGuiApplication::styleHints()->unsetColorScheme();
+        break;
+    case ColorMode::Light:
+        QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Light);
+        break;
+    case ColorMode::Dark:
+        QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
+        break;
+    }
+#endif
     KColorSchemeManager *manager = KColorSchemeManager::instance();
     // La scelta è salvata da SQLNav ([General] ColorMode), non dal gestore.
     manager->setAutosaveChanges(false);
