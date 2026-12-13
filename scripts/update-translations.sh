@@ -74,7 +74,9 @@ xgettext --from-code=UTF-8 -C --kde \
     --files-from="$tmp/files" -o "$POT"
 
 # Il percorso temporaneo del file .rc non deve finire nel catalogo.
-sed -i "s|$tmp/rc.cpp|data/sqlnavui.rc|g" "$POT"
+# (-i.bak: forma accettata sia da GNU sed sia da quello di macOS)
+sed -i.bak "s|$tmp/rc.cpp|data/sqlnavui.rc|g" "$POT"
+rm -f -- "$POT.bak"
 
 echo "Estratte $(grep -c '^msgid ' "$POT") stringhe in $POT"
 
