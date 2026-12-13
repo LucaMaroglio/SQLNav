@@ -10,6 +10,7 @@
 #include <QDir>
 
 #include <arpa/inet.h>
+#include <fcntl.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <sys/socket.h>
@@ -305,7 +306,14 @@ SshTunnel::Result SshTunnel::start(const SshSettings &ssh,
     }
 
     // --- Socket locale --------------------------------------------------------
+#ifdef SOCK_CLOEXEC
     d->listenFd = ::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+#else // macOS non ha SOCK_CLOEXEC
+    d->listenFd = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (d->listenFd >= 0) {
+        ::fcntl(d->listenFd, F_SETFD, FD_CLOEXEC);
+    }
+#endif
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
