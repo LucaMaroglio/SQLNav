@@ -3,6 +3,7 @@
 
 #include "ui/navigator/navigator.h"
 
+#include "platform/uiplatform.h"
 #include "ui/appearance.h"
 
 #include "ui/connection/connectionmanager.h"
@@ -223,6 +224,7 @@ Navigator::Navigator(ConnectionManager *manager, QWidget *parent)
     m_view->setSortingEnabled(true);
     m_view->sortByColumn(0, Qt::AscendingOrder);
     m_view->setUniformRowHeights(true);
+    Platform::setupSidebar(m_view);
     // Trascinamento di tabelle (anche più d'una) su un altro database.
     m_view->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_view->setDragEnabled(true);

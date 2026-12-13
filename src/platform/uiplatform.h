@@ -11,6 +11,7 @@
 
 class KPageDialog;
 class KXmlGuiWindow;
+class QAbstractItemView;
 class QObject;
 
 /// Differenze dell'interfaccia fra Linux (Plasma) e macOS, raccolte qui per non
@@ -39,6 +40,9 @@ void setupMainWindow(KXmlGuiWindow *window, const std::function<void()> &copyFal
 
 /// Aspetto di una finestra a pagine (Impostazioni); da chiamare dopo aver aggiunto le pagine.
 void setupPageDialog(KPageDialog *dialog);
+
+/// Sfondo di un elenco usato come barra laterale (Pannello di navigazione).
+void setupSidebar(QAbstractItemView *view);
 
 /// Vero se le voci del menu Modifica restano attive e agiscono sul controllo
 /// che ha il fuoco (macOS); falso se si abilitano con i componenti.

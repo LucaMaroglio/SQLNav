@@ -158,6 +158,37 @@ private:
     std::function<void(const QString &)> m_open;
 };
 
+/// In modalità scura il colore degli elenchi è quasi nero: una barra laterale usa
+/// quello della finestra, come il Pannello informazioni. Segue i cambi di tema.
+class SidebarBackground : public QObject
+{
+public:
+    explicit SidebarBackground(QAbstractItemView *view)
+        : QObject(view)
+        , m_view(view)
+    {
+        view->installEventFilter(this);
+        update();
+    }
+
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::PaletteChange) {
+            update();
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    void update()
+    {
+        const bool dark = m_view->palette().color(QPalette::Window).lightness() < 128;
+        m_view->viewport()->setBackgroundRole(dark ? QPalette::Window : QPalette::Base);
+    }
+
+    QAbstractItemView *m_view;
+};
+
 /// Esegue un comando standard sul controllo che ha il fuoco: prima fra le sue
 /// azioni (editor di Kate, griglie), poi fra i suoi slot (campi di testo).
 /// Si risale fino alla finestra, esclusa.
@@ -366,7 +397,13 @@ void setupPageDialog(KPageDialog *dialog)
         }
         list->setFont(QApplication::font());
         list->setFixedWidth(qMax(list->width(), 150));
+        setupSidebar(list);
     }
+}
+
+void setupSidebar(QAbstractItemView *view)
+{
+    new SidebarBackground(view);
 }
 
 bool editMenuFollowsFocus()

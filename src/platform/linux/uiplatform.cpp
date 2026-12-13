@@ -36,6 +36,10 @@ void setupPageDialog(KPageDialog *)
 {
 }
 
+void setupSidebar(QAbstractItemView *)
+{
+}
+
 bool editMenuFollowsFocus()
 {
     return false;
