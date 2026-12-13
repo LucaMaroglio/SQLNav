@@ -210,6 +210,9 @@ void runSteps(QObject *context, std::shared_ptr<QList<std::function<void()>>> st
     }
     auto step = steps->takeFirst();
     step();
+    if (steps->isEmpty()) {
+        return; // l'ultimo passo chiude la finestra, che è anche il contesto del timer
+    }
     QTimer::singleShot(delayMs, context, [context, steps, delayMs] {
         runSteps(context, steps, delayMs);
     });
@@ -1008,6 +1011,10 @@ int main(int argc, char *argv[])
                 list->close();
             }
             if (Ui::UserEditor *e = *editor) {
+                if (!e->isLoaded()) { // senza il server di prova la scheda resta vuota
+                    e->deleteLater();
+                    return;
+                }
                 qobject_cast<QLineEdit *>(e->field(QStringLiteral("user_name")))->setText(QStringLiteral("lettore"));
                 e->setServerPrivilege(QStringLiteral("LOGIN"), true);
                 e->addGrant({Core::GrantLevel::Database, QStringLiteral("sqlnav_test"), QString(), QString(), {QStringLiteral("CONNECT")}});
@@ -1224,6 +1231,15 @@ int main(int argc, char *argv[])
         QApplication::processEvents();
         save(dlgLite, out, QStringLiteral("15-dialogo-sqlite"));
         dlgLite->close();
+    });
+    // Senza i server di prova restano aperti i messaggi di errore: si chiudono prima
+    // della finestra principale, che li contiene.
+    steps->append([] {
+        while (QWidget *modal = QApplication::activeModalWidget()) {
+            if (!modal->close()) {
+                break;
+            }
+        }
     });
     steps->append([window, &app] {
         window->close();
