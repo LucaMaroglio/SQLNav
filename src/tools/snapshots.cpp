@@ -10,6 +10,7 @@
 //
 //   sqlnav-snapshots <cartella-di-output>
 
+#include "platform/uiplatform.h"
 #include "core/connection/connectionstore.h"
 #include "core/connection/secretstore.h"
 #include "ui/connection/connectiondialog.h"
@@ -106,7 +107,13 @@ Core::ConnectionProfile make(const QString &name, Core::Engine engine, int port,
 void save(QWidget *w, const QString &dir, const QString &name)
 {
     const QString path = dir + QLatin1Char('/') + name + QStringLiteral(".png");
-    w->grab().save(path);
+    // Su macOS lo sfondo della finestra lo disegna il sistema e grab() lo lascia trasparente.
+    const QPixmap content = w->grab();
+    QPixmap image(content.size());
+    image.setDevicePixelRatio(content.devicePixelRatio());
+    image.fill(w->palette().color(QPalette::Window));
+    QPainter(&image).drawPixmap(0, 0, content);
+    image.save(path);
     qInfo("%s", qPrintable(path));
 }
 
@@ -234,7 +241,9 @@ int main(int argc, char *argv[])
     }
 #endif
 
+    SQLNav::Platform::beforeApplication();
     QApplication app(argc, argv);
+    SQLNav::Platform::setupApplication();
     Ui::initLocalization();
     KAboutData about(QStringLiteral("sqlnav"), QStringLiteral("SQLNav"), QStringLiteral("dev"));
     about.setShortDescription(i18n("Database client for MySQL, MariaDB, PostgreSQL and SQLite"));

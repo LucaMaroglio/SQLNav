@@ -5,6 +5,7 @@
 
 #include "core/design/objectsource.h"
 
+#include "platform/uiplatform.h"
 #include "ui/admin/servermonitorview.h"
 #include "ui/design/structuresyncdialog.h"
 #include "ui/admin/usereditor.h"
@@ -41,6 +42,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QIcon>
 #include <QLabel>
 #include <QCursor>
@@ -170,6 +172,9 @@ MainWindow::MainWindow(ConnectionManager *manager, QWidget *parent)
     // Crea menu e toolbar da sqlnavui.rc; aggiunge il menu Impostazioni
     // (toolbar, scorciatoie, barra di stato) e salva/ripristina la geometria.
     setupGUI(QSize(1280, 800), Default, QStringLiteral("sqlnavui.rc"));
+    Platform::setupMainWindow(this, [this] {
+        copy();
+    });
 
     updateActions();
     updateInfoPane();
@@ -318,7 +323,7 @@ void MainWindow::setupActions()
     // Canc solo nel navigatore e nella scheda Oggetti (non nelle griglie o
     // negli editor, dove ha il suo significato).
     deleteObject->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-    KActionCollection::setDefaultShortcut(deleteObject, QKeySequence(Qt::Key_Delete));
+    KActionCollection::setDefaultShortcuts(deleteObject, Platform::deleteObjectShortcuts());
     m_navigator->view()->addAction(deleteObject);
     m_objectList->view()->addAction(deleteObject);
     QAction *emptyTable = ac->addAction(QStringLiteral("empty_table"), this, &MainWindow::emptyTables);
@@ -367,7 +372,12 @@ void MainWindow::setupActions()
     exportConn->setText(i18n("Export Connections…"));
     exportConn->setIcon(QIcon::fromTheme(QStringLiteral("document-export")));
 
-    KStandardActions::close(this, &MainWindow::notImplemented, ac)->setEnabled(false);
+    KStandardActions::close(
+        this,
+        [this] {
+            closeTab(m_tabs->currentIndex());
+        },
+        ac);
     KStandardActions::quit(this, &MainWindow::close, ac);
     KStandardActions::preferences(this, &MainWindow::configure, ac);
 
@@ -508,17 +518,23 @@ void MainWindow::newConnection(Engine engine)
     if (isNetworkEngine(engine)) {
         p.user = engine == Engine::PostgreSQL ? QStringLiteral("postgres") : QStringLiteral("root");
     }
-    ConnectionDialog dlg(p, true, m_manager, this);
+    createConnection(p);
+}
+
+bool MainWindow::createConnection(const ConnectionProfile &profile)
+{
+    ConnectionDialog dlg(profile, true, m_manager, this);
     if (dlg.exec() != QDialog::Accepted) {
-        return;
+        return false;
     }
     QString error;
     const ConnectionProfile saved = dlg.profile();
     if (!m_manager->saveProfile(saved, dlg.secrets(), &error)) {
         KMessageBox::error(this, i18n("Cannot save the connection:\n%1", error));
-        return;
+        return false;
     }
     m_navigator->selectConnection(saved.id);
+    return true;
 }
 
 void MainWindow::editConnection()
@@ -726,6 +742,40 @@ void MainWindow::newQuery()
         m_manager->open(id, this);
     }
     openQuery(id, database);
+}
+
+void MainWindow::openFile(const QString &path)
+{
+    raise();
+    activateWindow();
+    if (QFileInfo(path).suffix().compare(QLatin1String("sql"), Qt::CaseInsensitive) == 0) {
+        const int before = m_tabs->count();
+        newQuery();
+        QueryView *view = currentQueryView();
+        if (m_tabs->count() > before && view) {
+            view->openFile(path);
+        } else {
+            KMessageBox::information(this, i18n("To open “%1”, first select or create a connection.", QFileInfo(path).fileName()));
+        }
+        return;
+    }
+    // Database SQLite: la connessione esistente, altrimenti una nuova già compilata.
+    const QString canonical = QFileInfo(path).canonicalFilePath();
+    const auto profiles = m_manager->store()->profiles();
+    for (const ConnectionProfile &p : profiles) {
+        if (p.engine == Engine::SQLite && QFileInfo(p.sqliteFile).canonicalFilePath() == canonical) {
+            m_navigator->selectConnection(p.id);
+            m_manager->open(p.id, this);
+            return;
+        }
+    }
+    ConnectionProfile p;
+    p.engine = Engine::SQLite;
+    p.name = QFileInfo(path).fileName();
+    p.sqliteFile = path;
+    if (createConnection(p)) {
+        openConnection();
+    }
 }
 
 QueryView *MainWindow::openQuery(const QUuid &id, const QString &database)
@@ -1108,7 +1158,8 @@ void MainWindow::updateActions()
     closeAction->setText(opening ? i18n("Cancel Connection") : i18n("Close Connection"));
     closeAction->setIcon(QIcon::fromTheme(opening ? QStringLiteral("process-stop") : QStringLiteral("network-disconnect")));
     ac->action(QStringLiteral("refresh_connection"))->setEnabled((hasConnection && state == ConnectionManager::State::Open) || currentDataView());
-    ac->action(QStringLiteral("edit_copy"))->setEnabled(currentDataView() != nullptr);
+    ac->action(QStringLiteral("file_close"))->setEnabled(m_tabs->currentWidget() != m_objectList);
+    ac->action(QStringLiteral("edit_copy"))->setEnabled(currentDataView() != nullptr || Platform::editMenuFollowsFocus());
     const bool open = hasConnection && state == ConnectionManager::State::Open;
     ac->action(QStringLiteral("execute_sql_file"))->setEnabled(open);
     const ObjectContext ctx = objectContext();

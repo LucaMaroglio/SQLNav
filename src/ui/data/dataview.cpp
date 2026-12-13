@@ -3,6 +3,7 @@
 
 #include "ui/data/dataview.h"
 
+#include "platform/uiplatform.h"
 #include "ui/connection/connectionmanager.h"
 #include "ui/data/filterpanel.h"
 #include "ui/data/formview.h"
@@ -173,17 +174,18 @@ void DataView::setupActions()
     m_applyAction = make(icon(QStringLiteral("sqlnav-commit")), i18n("Apply Changes"), &DataView::applyChanges);
     m_applyAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_S));
     m_applyAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-    m_applyAction->setToolTip(i18n("Apply the changes in a single transaction (Ctrl+S)"));
+    m_applyAction->setToolTip(i18n("Apply the changes in a single transaction (%1)", m_applyAction->shortcut().toString(QKeySequence::NativeText)));
     addAction(m_applyAction);
     m_revertAction = make(icon(QStringLiteral("sqlnav-rollback")), i18n("Discard Changes"), &DataView::revertChanges);
     m_addAction = make(QIcon::fromTheme(QStringLiteral("list-add")), i18n("Add Record"), &DataView::addRecord);
-    m_addAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Insert));
+    m_addAction->setShortcuts(Platform::addRecordShortcuts());
     m_addAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     addAction(m_addAction);
     m_deleteAction = make(QIcon::fromTheme(QStringLiteral("list-remove")), i18n("Delete Record"), &DataView::deleteRecords);
-    m_deleteAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Delete));
+    m_deleteAction->setShortcuts(Platform::deleteRecordShortcuts());
     m_deleteAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-    m_deleteAction->setToolTip(i18n("Mark the selected records for deletion, or restore them (Ctrl+Del)"));
+    m_deleteAction->setToolTip(
+        i18n("Mark the selected records for deletion, or restore them (%1)", m_deleteAction->shortcut().toString(QKeySequence::NativeText)));
     addAction(m_deleteAction);
     // F5 è della finestra principale, che lo inoltra a questa scheda.
     m_refreshAction = make(QIcon::fromTheme(QStringLiteral("view-refresh")), i18n("Refresh"), &DataView::reload);

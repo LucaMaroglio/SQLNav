@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include "core/buildinfo.h"
+#include "platform/uiplatform.h"
 #include "sqlnav-version.h"
 #include "ui/appearance.h"
 #include "ui/icons.h"
@@ -17,7 +18,9 @@
 
 int main(int argc, char *argv[])
 {
+    SQLNav::Platform::beforeApplication();
     QApplication app(argc, argv);
+    SQLNav::Platform::setupApplication();
     SQLNav::Ui::initLocalization();
 
     KAboutData about(QStringLiteral("sqlnav"),
@@ -51,6 +54,9 @@ int main(int argc, char *argv[])
     auto *window = new SQLNav::Ui::MainWindow;
     window->setAttribute(Qt::WA_DeleteOnClose);
     window->show();
+    SQLNav::Platform::onFileOpened(window, [window](const QString &path) {
+        window->openFile(path);
+    });
 
     return app.exec();
 }

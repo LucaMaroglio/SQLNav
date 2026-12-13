@@ -1,0 +1,4 @@
+/* Testi di Info.plist mostrati da macOS. */
+NSLocalNetworkUsageDescription = "SQLNav si collega ai server di database e SSH della rete locale.";
+"SQL script" = "Script SQL";
+"SQLite database" = "Database SQLite";

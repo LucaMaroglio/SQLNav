@@ -4,6 +4,7 @@
 #pragma once
 
 #include "core/catalog/catalog.h"
+#include "core/connection/connectionprofile.h"
 #include "core/driver/engine.h"
 #include "ui/catalog/catalogui.h"
 
@@ -46,6 +47,9 @@ public:
     ConnectionManager *connectionManager() const;
     ~MainWindow() override;
 
+    /// Apre un file .sql in una nuova query o un database SQLite come connessione.
+    void openFile(const QString &path);
+
 protected:
     bool queryClose() override;
     void changeEvent(QEvent *event) override;
@@ -57,6 +61,8 @@ private:
     void configure();
 
     void newConnection(Core::Engine engine);
+    /// Finestra di una nuova connessione già compilata; vero se è stata salvata.
+    bool createConnection(const Core::ConnectionProfile &profile);
     void editConnection();
     void duplicateConnection();
     void deleteConnection();

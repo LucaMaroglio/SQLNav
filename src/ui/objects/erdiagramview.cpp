@@ -3,6 +3,7 @@
 
 #include "ui/objects/erdiagramview.h"
 
+#include "platform/uiplatform.h"
 #include "ui/connection/connectionmanager.h"
 #include "ui/icons.h"
 
@@ -630,7 +631,7 @@ ErDiagramView::ErDiagramView(ConnectionManager *manager, QWidget *parent)
     m_zoomSlider->setRange(kMinZoom, kMaxZoom);
     m_zoomSlider->setValue(100);
     m_zoomSlider->setFixedWidth(120);
-    m_zoomSlider->setToolTip(i18n("Zoom (Ctrl+wheel)"));
+    m_zoomSlider->setToolTip(i18nc("@info:tooltip %1 is the Ctrl key (⌘ on macOS)", "Zoom (%1+wheel)", Platform::commandKeyName()));
     bar->addWidget(m_zoomSlider);
     connect(m_zoomSlider, &QSlider::valueChanged, this, [this](int value) {
         if (!m_settingZoom) {

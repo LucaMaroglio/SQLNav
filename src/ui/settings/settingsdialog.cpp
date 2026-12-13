@@ -3,6 +3,7 @@
 
 #include "ui/settings/settingsdialog.h"
 
+#include "platform/uiplatform.h"
 #include "ui/appearance.h"
 #include "ui/icons.h"
 
@@ -129,6 +130,7 @@ SettingsDialog::SettingsDialog(QWidget *parent)
         m_rowsPerInsert->setValue(500);
         m_dropObjects->setChecked(true);
     });
+    Platform::setupPageDialog(this);
     resize(640, 420);
 }
 

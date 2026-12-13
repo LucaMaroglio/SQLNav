@@ -3,6 +3,7 @@
 
 #include "ui/query/queryview.h"
 
+#include "platform/uiplatform.h"
 #include "ui/query/querybuilderdialog.h"
 
 #include "core/catalog/catalog.h"
@@ -244,6 +245,7 @@ void QueryView::setupUi()
                     QKeySequence(Qt::CTRL | Qt::Key_O),
                     QKeySequence(Qt::Key_F5),
                     QKeySequence(Qt::CTRL | Qt::Key_Y)});
+    stripShortcuts(m_view, Platform::reservedShortcuts());
     QString mode = QStringLiteral("SQL");
     if (isMySqlFamily(m_engine)) {
         mode = QStringLiteral("SQL (MySQL)");

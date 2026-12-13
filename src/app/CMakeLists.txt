@@ -6,4 +6,18 @@ target_link_libraries(sqlnav PRIVATE
     KF6::I18n
 )
 
+if(APPLE)
+    # Le cartelle .lproj dichiarano le lingue: senza, macOS lascia in inglese
+    # le sue voci di menu e le sue finestre.
+    foreach(language en it)
+        set(strings "${CMAKE_SOURCE_DIR}/packaging/macos/${language}.lproj/InfoPlist.strings")
+        target_sources(sqlnav PRIVATE "${strings}")
+        set_source_files_properties("${strings}" PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/${language}.lproj")
+    endforeach()
+    set_target_properties(sqlnav PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in"
+    )
+endif()
+
 install(TARGETS sqlnav ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})

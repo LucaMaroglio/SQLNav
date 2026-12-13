@@ -61,6 +61,8 @@ add_library(sqlnav_ui STATIC
     info/infopane.h
     mainwindow/mainwindow.cpp
     mainwindow/mainwindow.h
+    ../platform/uiplatform.h
+    ../platform/${SQLNAV_PLATFORM}/uiplatform.cpp
 )
 
 # Il file .rc di KXmlGui è incorporato come risorsa Qt: KXmlGui lo cerca in
@@ -106,4 +108,10 @@ target_link_libraries(sqlnav_ui
 
 # Usato da initLocalization() per trovare i cataloghi .mo nella cartella di build.
 set_source_files_properties(localization.cpp PROPERTIES COMPILE_DEFINITIONS SQLNAV_BUILD_DIR="${CMAKE_BINARY_DIR}")
+if(APPLE)
+    # Cataloghi di KDE Frameworks durante lo sviluppo (nel bundle: Resources/locale).
+    find_path(SQLNAV_FRAMEWORK_LOCALE_DIR it/LC_MESSAGES/ktexteditor6.mo PATH_SUFFIXES share/locale)
+    set_source_files_properties(../platform/mac/uiplatform.cpp PROPERTIES COMPILE_DEFINITIONS
+        "SQLNAV_BUILD_DIR=\"${CMAKE_BINARY_DIR}\";SQLNAV_FRAMEWORK_LOCALE_DIR=\"${SQLNAV_FRAMEWORK_LOCALE_DIR}\"")
+endif()
 target_compile_definitions(sqlnav_ui PRIVATE TRANSLATION_DOMAIN="sqlnav")
