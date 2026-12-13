@@ -201,6 +201,13 @@ ConnectionManager *MainWindow::connectionManager() const
 
 bool MainWindow::queryClose()
 {
+    // Con un messaggio o una finestra modale aperti non si esce: prima si risponde.
+    // Chiudere ora distruggerebbe la finestra che li contiene mentre sono in uso.
+    if (QWidget *modal = QApplication::activeModalWidget()) {
+        modal->raise();
+        modal->activateWindow();
+        return false;
+    }
     for (QueryView *view : queryViews()) {
         if (view->isModified()) {
             m_tabs->setCurrentWidget(view);

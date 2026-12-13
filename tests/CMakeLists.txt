@@ -64,6 +64,13 @@ ecm_add_tests(
 target_compile_definitions(transferdialogtest PRIVATE SQLNAV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 set_tests_properties(transferdialogtest PROPERTIES TIMEOUT 120)
 
+# Chiusura della finestra principale con un messaggio di errore aperto.
+ecm_add_tests(
+    ui/mainwindowclosetest.cpp
+    LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::XmlGui
+)
+set_tests_properties(mainwindowclosetest PROPERTIES TIMEOUT 60)
+
 # Procedure di export e import dei dati su file SQLite temporanei.
 ecm_add_tests(
     ui/datawizardtest.cpp
