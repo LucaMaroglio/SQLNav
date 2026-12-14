@@ -213,13 +213,15 @@ section { padding: 96px 0; }
 /* Motori supportati */
 .engines { padding: 54px 0 64px; }
 .engines h2 { font-size: 1.15rem; font-weight: 700; color: var(--muted); text-align: center; margin-bottom: 26px; letter-spacing: 0; }
-.engine-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; list-style: none; padding: 0; margin: 0; }
+.engine-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0; }
+@media (max-width: 1080px) { .engine-list { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 640px; margin-inline: auto; } }
+@media (max-width: 600px) { .engine-list { grid-template-columns: minmax(0, 1fr); max-width: 360px; } }
 .engine {
-    display: flex; align-items: center; gap: 12px; min-width: 200px;
+    display: flex; align-items: center; gap: 12px;
     padding: 16px 22px; border-radius: var(--radius-sm);
     background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm);
 }
-.engine .badge { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: #fff; }
+.engine .badge { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: #fff; }
 .engine .badge .icon { width: 26px; height: 26px; }
 .engine strong { display: block; color: var(--heading); font-size: 1.05rem; line-height: 1.2; }
 .engine small { color: var(--muted); font-size: .82rem; }
@@ -325,6 +327,8 @@ section { padding: 96px 0; }
 
 /* Sistemi supportati */
 .engine .badge.b-system { background: linear-gradient(135deg, var(--teal), var(--navy-2)); }
+.engine-list.systems { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; }
+@media (max-width: 900px) { .engine-list.systems { grid-template-columns: minmax(0, 1fr); max-width: 460px; } }
 .systems-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 36px; align-items: center; margin-top: 48px; }
 @media (max-width: 900px) { .systems-grid { grid-template-columns: minmax(0, 1fr); } }
 .systems-grid figure { margin: 0; }
