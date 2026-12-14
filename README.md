@@ -3,6 +3,14 @@
     <img src="icons/logoDark.png#gh-dark-mode-only" height="200" width="200" alt="SQLNav"/>
 </p>
 
+<div align="center">
+
+[![Release](https://img.shields.io/github/v/release/LucaMaroglio/SQLNav?style=flat&color=orange)](https://github.com/LucaMaroglio/SQLNav/releases)
+[![Last Commit](https://img.shields.io/github/last-commit/LucaMaroglio/SQLNav?style=flat&color=green)](YYYYYYYY)
+[![Downloads](https://img.shields.io/github/downloads/LucaMaroglio/SQLNav/total?style=flat&color=yellow)](XXXXXXX)
+[![License](https://img.shields.io/github/license/LucaMaroglio/SQLNav?style=flat&color=red)](LICENSE)
+</div>
+
 # SQLNav
 
 *[Leggi in italiano](README.it.md)*
@@ -15,6 +23,8 @@
 editing, an SQL editor, SQL dumps and administration tools together in a
 single window.
 
+Initially, I considered naming this project NaviCraft, DBCraft, or SqlCraft, but my goal is to create a tool that draws inspiration from existing products while remaining distinct: not all the features of commercial products will be replicated, and new ones will be introduced. That's why I chose a different name: SQLNav!
+
 It is written in C++20 with Qt 6 and KDE Frameworks 6 and talks to the
 servers through their native client libraries (`libmariadb`, `libpq`,
 `sqlite3`), without QtSql. The same source code builds both versions.
@@ -22,8 +32,6 @@ servers through their native client libraries (`libmariadb`, `libpq`,
 The user interface is available in English and Italian, follows the system's
 light or dark appearance, and is loosely inspired by a well-known database
 management tool (Navicat).
-
-Initially, I considered naming this project NaviCraft, DBCraft, or SqlCraft, but my goal is to create a tool that draws inspiration from existing products while remaining distinct: not all the features of commercial products will be replicated, and new ones will be introduced. That's why I chose a different name: SQLNav!
 
 Current version: **0.2.0** — see the [release notes](docs/en/releases/0.2.0.md)
 (previous versions: [0.1.1](docs/en/releases/0.1.1.md),
