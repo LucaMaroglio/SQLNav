@@ -95,6 +95,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.1" date="2026-12-14">
+      <description>
+        <p>Databases can be created, edited and deleted on MySQL, MariaDB and PostgreSQL servers, from the File menu and from the context menus of the connection tree. New Connection is also in the context menu of the connections.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-14">
       <description>
         <p>First version for macOS too. The Edit menu acts on the active control (text fields, SQL editor, grids), Ctrl+W closes the current tab, arrow keys and Tab leave the cell editor, and SQLNav does not close while a message is open.</p>

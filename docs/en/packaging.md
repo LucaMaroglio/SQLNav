@@ -45,12 +45,12 @@ the KDE 6 runtime is downloaded from Flathub (the package references it):
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user sqlnav-0.2.0.flatpak
+flatpak install --user sqlnav-0.2.1.flatpak
 flatpak run it.lucamaroglio.sqlnav
 ```
 
 To update with a newer package:
-`flatpak install --user --reinstall sqlnav-0.2.0.flatpak` (replaces the
+`flatpak install --user --reinstall sqlnav-0.2.1.flatpak` (replaces the
 installed version; connections and settings are kept). Translations are
 inside the application (`separate-locales: false`): with the separate
 `.Locale` extension, the flatpak-builder default, the `.flatpak` bundle would

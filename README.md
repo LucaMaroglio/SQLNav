@@ -33,7 +33,7 @@ The user interface is available in English and Italian, follows the system's
 light or dark appearance, and is loosely inspired by a well-known database
 management tool (Navicat).
 
-Current version: **0.2.0** — see the [release notes](docs/en/releases/0.2.0.md)
+Current version: **0.2.1** — see the [release notes](docs/en/releases/0.2.1.md)
 (previous versions: [0.1.1](docs/en/releases/0.1.1.md),
 [0.1.0](docs/en/releases/0.1.0.md)).
 
@@ -45,10 +45,10 @@ Current version: **0.2.0** — see the [release notes](docs/en/releases/0.2.0.md
 
 | System | Requirements | Package |
 |---|---|---|
-| Linux | KDE Plasma 6 (main target) or Plasma 5; other desktops with Flatpak | `sqlnav-0.2.0.flatpak` |
-| macOS, Apple Silicon | macOS 26 or later | `SQLNav-0.2.0-arm64.dmg` |
-| macOS, Intel | macOS 13.3 or later | `SQLNav-0.2.0-x86_64.dmg` |
-| macOS, Apple Silicon with macOS 13.3–15 | Rosetta | `SQLNav-0.2.0-x86_64.dmg` |
+| Linux | KDE Plasma 6 (main target) or Plasma 5; other desktops with Flatpak | `sqlnav-0.2.1.flatpak` |
+| macOS, Apple Silicon | macOS 26 or later | `SQLNav-0.2.1-arm64.dmg` |
+| macOS, Intel | macOS 13.3 or later | `SQLNav-0.2.1-x86_64.dmg` |
+| macOS, Apple Silicon with macOS 13.3–15 | Rosetta | `SQLNav-0.2.1-x86_64.dmg` |
 
 Features are the same on every system. Only the integration with the system
 changes:
@@ -101,6 +101,8 @@ changes:
 
 **Administration**
 - server monitor: processes (with termination), variables, status;
+- databases: create, edit and delete them on the server (MySQL/MariaDB and
+  PostgreSQL);
 - basic users and privileges (MySQL/MariaDB and PostgreSQL roles).
 
 Out of scope: Oracle, SQL Server, MongoDB, events, automation, ER modeling,
@@ -117,7 +119,7 @@ backup/restore, cloud services, HTTP tunnels.
 
 ## Installation
 
-All the packages are attached to the [**v0.2.0** release](https://github.com/LucaMaroglio/SQLNav/releases/tag/v0.2.0).
+All the packages are attached to the [**v0.2.1** release](https://github.com/LucaMaroglio/SQLNav/releases/tag/v0.2.1).
 
 ### Linux (Flatpak)
 
@@ -126,7 +128,7 @@ and Plasma 5:
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user sqlnav-0.2.0.flatpak
+flatpak install --user sqlnav-0.2.1.flatpak
 flatpak run it.lucamaroglio.sqlnav
 ```
 
