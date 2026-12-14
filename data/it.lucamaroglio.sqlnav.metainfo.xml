@@ -13,12 +13,14 @@
   </developer>
   <description>
     <p>
-      SQLNav is a graphical database client for KDE Plasma. It connects to
-      MySQL, MariaDB, PostgreSQL and SQLite, also through an SSH tunnel.
+      SQLNav is a native graphical database client for Linux and macOS. It
+      connects to MySQL, MariaDB, PostgreSQL and SQLite, also through an SSH
+      tunnel.
     </p>
     <p xml:lang="it">
-      SQLNav è un client grafico per database per KDE Plasma. Si collega a
-      MySQL, MariaDB, PostgreSQL e SQLite, anche tramite un tunnel SSH.
+      SQLNav è un client grafico nativo per database per Linux e macOS. Si
+      collega a MySQL, MariaDB, PostgreSQL e SQLite, anche tramite un tunnel
+      SSH.
     </p>
     <ul>
       <li>Object browser with tables, views, routines, triggers and DDL</li>
@@ -39,7 +41,7 @@
       <li xml:lang="it">Sincronizzazione della struttura, diagramma ER in sola lettura e generatore visuale di query</li>
     </ul>
   </description>
-  <url type="homepage">https://github.com/LucaMaroglio/SQLNav</url>
+  <url type="homepage">https://sqlnav.com/</url>
   <url type="bugtracker">https://github.com/LucaMaroglio/SQLNav/issues</url>
   <url type="vcs-browser">https://github.com/LucaMaroglio/SQLNav</url>
   <screenshots>
@@ -93,6 +95,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0" date="2026-12-14">
+      <description>
+        <p>First version for macOS too. The Edit menu acts on the active control (text fields, SQL editor, grids), Ctrl+W closes the current tab, arrow keys and Tab leave the cell editor, and SQLNav does not close while a message is open.</p>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-12-04">
       <description>
         <p>The Objects tab has its own toolbar (Open, Design, New, Delete, Import, Export, Refresh) acting on all the selected objects: several tables can be opened, exported or dumped together.</p>

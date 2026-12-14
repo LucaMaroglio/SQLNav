@@ -31,7 +31,7 @@ int main(int argc, char *argv[])
                      i18n("© 2026 Luca Maroglio"));
     about.setOrganizationDomain("lucamaroglio.it");
     about.addAuthor(i18n("Luca Maroglio"), i18n("Author"), QString(), QStringLiteral("https://github.com/LucaMaroglio"));
-    about.setHomepage(QStringLiteral("https://github.com/LucaMaroglio/SQLNav"));
+    about.setHomepage(QStringLiteral("https://sqlnav.com/"));
     about.setBugAddress("https://github.com/LucaMaroglio/SQLNav/issues");
     about.setDesktopFileName(QStringLiteral("it.lucamaroglio.sqlnav"));
 
