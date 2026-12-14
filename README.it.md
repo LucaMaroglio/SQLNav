@@ -3,30 +3,56 @@
     <img src="icons/logoDark.png#gh-dark-mode-only" height="200" width="200" alt="SQLNav"/>
 </p>
 
-# SQLNav per Linux
+# SQLNav
 
 *[Read in English](README.md)*
 
-🌐 **Sito:** [lucamaroglio.github.io/SQLNav](https://lucamaroglio.github.io/SQLNav/it/)
+🌐 **Sito:** [sqlnav.com](https://sqlnav.com/it/)
 
-**SQLNav** è un client grafico per database pensato per **KDE Plasma 6**: si
-collega a **MySQL**, **MariaDB**, **PostgreSQL** e **SQLite**, anche tramite un
-tunnel SSH, e riunisce in un'unica finestra navigazione degli oggetti,
-modifica dei dati, editor SQL, dump e strumenti di amministrazione.
+**SQLNav** è un client grafico per database, libero e nativo, per **Linux** e
+**macOS**. Si collega a **MySQL**, **MariaDB**, **PostgreSQL** e **SQLite**,
+anche tramite un tunnel SSH, e riunisce in un'unica finestra navigazione degli
+oggetti, modifica dei dati, editor SQL, dump SQL e strumenti di
+amministrazione.
 
-È scritto in C++20 con Qt 6 e KDE Frameworks 6 e usa direttamente le
-librerie client dei server (`libmariadb`, `libpq`, `sqlite3`), senza QtSql.
+È scritto in C++20 con Qt 6 e KDE Frameworks 6 e dialoga con i server tramite
+le loro librerie client native (`libmariadb`, `libpq`, `sqlite3`), senza QtSql.
+Le due versioni nascono dallo stesso codice sorgente.
 
-L'interfaccia è in italiano e in inglese, segue il tema chiaro o scuro del sistema ed è liberamente ispirata ad un famoso programma di gestione database (Navicat).
+L'interfaccia è disponibile in italiano e in inglese, segue l'aspetto chiaro o
+scuro del sistema ed è liberamente ispirata a un famoso programma di gestione
+database (Navicat).
 
 Inizialmente avevo pensato di chiamare questo progetto NaviCraft, DBCraft o SqlCraft, ma il mio obiettivo è realizzare uno strumento ispirato ma differente: non tutte le funzionalità dei prodotti commerciali saranno replicate e verranno aggiunte nuove feature. Per questo motivo il nome è differente: SQLNav!
 
-Versione attuale: **0.1.1** — vedi le [note di rilascio](docs/rilasci/0.1.1.md)
-(versione precedente: [0.1.0](docs/rilasci/0.1.0.md)).
+Versione attuale: **0.2.0** — vedi le [note di rilascio](docs/rilasci/0.2.0.md)
+(versioni precedenti: [0.1.1](docs/rilasci/0.1.1.md),
+[0.1.0](docs/rilasci/0.1.0.md)).
 
 <p align="center">
     <img src="docs/screenshot/tema-chiaro-avvio.png" width="800" alt="Finestra principale"/>
 </p>
+
+## Sistemi supportati
+
+| Sistema | Requisiti | Pacchetto |
+|---|---|---|
+| Linux | KDE Plasma 6 (obiettivo principale) o Plasma 5; altri desktop con Flatpak | `sqlnav-0.2.0.flatpak` |
+| macOS, Apple Silicon | macOS 26 o successivo | `SQLNav-0.2.0-arm64.dmg` |
+| macOS, Intel | macOS 13.3 o successivo | `SQLNav-0.2.0-x86_64.dmg` |
+| macOS, Apple Silicon con macOS 13.3–15 | Rosetta | `SQLNav-0.2.0-x86_64.dmg` |
+
+Le funzioni sono le stesse su tutti i sistemi. Cambia solo l'integrazione con
+il sistema:
+
+| | Linux | macOS |
+|---|---|---|
+| Password | KWallet o Secret Service | Portachiavi |
+| Menu | nella finestra | nella barra dei menu; *Impostazioni* ed *Esci* nel menu *SQLNav* |
+| Tasto dei comandi | Ctrl | ⌘ |
+| Eliminare un oggetto | Canc | ⌘⌫ |
+| Aggiungere / eliminare un record | Ctrl+Ins / Ctrl+Canc | ⌘I / ⌘⌫ |
+| Apertura dal gestore di file | no | file `.sql` e SQLite dal Finder |
 
 ## Funzioni
 
@@ -35,15 +61,15 @@ Versione attuale: **0.1.1** — vedi le [note di rilascio](docs/rilasci/0.1.1.md
   colore per ambiente (sviluppo, test, produzione);
 - TLS, tunnel SSH (password, chiave, agente) con verifica della chiave
   dell'host su `~/.ssh/known_hosts`;
-- password nel portachiavi di sistema (KWallet o Secret Service), mai nel
-  file dei profili; import ed export dei profili.
+- password nel portachiavi di sistema (KWallet o Secret Service su Linux,
+  Portachiavi su macOS), mai nel file dei profili; import ed export dei profili.
 
 **Navigazione e dati**
 - navigatore con database, schemi, tabelle, viste, funzioni, procedure,
   trigger, indici e sequenze; scheda *Oggetti* con elenco dettagliato o
   **diagramma ER** in sola lettura e una toolbar (*Apri, Progetta, Nuovo,
   Elimina, Importa, Esporta*) che agisce su tutti gli oggetti selezionati con
-  Ctrl/Maiusc+clic; pannello informazioni con il DDL;
+  Ctrl/Maiusc+clic (⌘/Maiusc+clic su macOS); pannello informazioni con il DDL;
 - griglia dei dati con filtri, ordinamento su più colonne e paginazione;
   modifica di righe in **un'unica transazione** con anteprima SQL; editor dei
   valori (testo, JSON, esadecimale, immagini); vista Form.
@@ -79,40 +105,62 @@ modellazione ER, backup/restore, servizi cloud, tunnel HTTP.
 | ![Griglia dei dati](docs/screenshot/fase3-griglia-modifiche.png) | ![Editor SQL](docs/screenshot/fase4-risultati.png) |
 | ![Designer di tabelle](docs/screenshot/fase6-designer-campi.png) | ![Diagramma ER](docs/screenshot/fase9-er-diagramma.png) |
 | ![Sincronizzazione della struttura](docs/screenshot/fase9-sync-confronto.png) | ![Generatore di query](docs/screenshot/fase9-query-builder.png) |
-| ![Tema scuro](docs/screenshot/tema-scuro-query.png) | ![Dump SQL](docs/screenshot/fase5-dump.png) |
+| ![Tema scuro](docs/screenshot/tema-scuro-query.png) | ![Azioni su più tabelle selezionate](docs/screenshot/fase7-oggetti-menu.png) |
 
-## Installazione (Flatpak)
+## Installazione
 
-Il pacchetto `sqlnav-0.1.1.flatpak` è allegato al
-[rilascio **v0.1.1**](https://github.com/LucaMaroglio/SQLNav/releases). Usa il
-runtime KDE 6 di Flathub, quindi funziona sia su Plasma 6 sia su Plasma 5:
+Tutti i pacchetti sono allegati al [rilascio **v0.2.0**](https://github.com/LucaMaroglio/SQLNav/releases/tag/v0.2.0).
+
+### Linux (Flatpak)
+
+Il pacchetto usa il runtime KDE 6 di Flathub, quindi funziona sia su Plasma 6
+sia su Plasma 5:
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user sqlnav-0.1.1.flatpak
+flatpak install --user sqlnav-0.2.0.flatpak
 flatpak run it.lucamaroglio.sqlnav
 ```
 
 La prima installazione scarica anche il runtime `org.kde.Platform//6.11`
 (circa 400 MB). Dopo l'installazione SQLNav compare nel menu delle
-applicazioni, in *Sviluppo*. Permessi, aggiornamento e disinstallazione sono
-descritti in [docs/packaging.md](docs/packaging.md).
+applicazioni, in *Sviluppo*.
+
+### macOS (DMG)
+
+Si scarica l'immagine adatta al proprio Mac (vedi la tabella sopra), la si apre
+e si trascina SQLNav in *Applicazioni*. L'app non è firmata con un certificato
+Apple, quindi la prima volta macOS la blocca:
+
+- **macOS 13 e 14**: clic destro sull'app ▸ *Apri* ▸ *Apri*;
+- **macOS 15 e successivi**: si prova ad aprirla, poi *Impostazioni di Sistema ▸
+  Privacy e sicurezza ▸ Apri comunque*.
+
+Dopo un aggiornamento il Portachiavi può chiedere di nuovo l'accesso alle
+password salvate: si sceglie *Consenti sempre*.
+
+Permessi, aggiornamento e disinstallazione sono descritti in
+[docs/packaging.md](docs/packaging.md).
 
 ## Compilazione dai sorgenti
 
 Requisiti: CMake ≥ 3.25, Ninja, un compilatore C++20, Qt ≥ 6.6, KDE
 Frameworks ≥ 6.10 (CoreAddons, Config, I18n, XmlGui, IconThemes,
-WidgetsAddons, TextEditor, SyntaxHighlighting, Archive, ColorScheme), Extra CMake Modules,
-`libmariadb`, `libpq`, `sqlite3`, `libssh`, QtKeychain per Qt 6, `zlib`.
+WidgetsAddons, TextEditor, SyntaxHighlighting, Archive, ColorScheme), Extra
+CMake Modules, `libmariadb`, `libpq`, `sqlite3`, `libssh`, QtKeychain per
+Qt 6, `zlib`. Su macOS serve anche Xcode 26; Qt e KDE Frameworks arrivano da
+KDE Craft.
 
 ```bash
 scripts/build.sh --check --release   # controlla le dipendenze, compila ed esegue i test
-build/release/bin/sqlnav
+scripts/build.sh --release --run     # compila, esegue i test e avvia SQLNav
 ```
 
-`scripts/build.sh` senza opzioni produce una build di debug con
-AddressSanitizer e UndefinedBehaviorSanitizer. Il Flatpak si costruisce con
-`scripts/flatpak.sh` (vedi [docs/packaging.md](docs/packaging.md)).
+Senza opzioni, `scripts/build.sh` produce una build di debug con
+AddressSanitizer e UndefinedBehaviorSanitizer; su macOS `--intel` compila per
+Intel. I pacchetti si costruiscono con `scripts/flatpak.sh` (Linux) e
+`scripts/macos-package.sh` (macOS): vedi
+[docs/packaging.md](docs/packaging.md).
 
 ### Test
 
@@ -127,12 +175,13 @@ scripts/build.sh --db-tests          # compila ed esegue tutti i test
 
 ## Documentazione
 
-- [docs/packaging.md](docs/packaging.md) — Flatpak e metadati;
+- [docs/packaging.md](docs/packaging.md) — Flatpak, DMG e metadati;
 - [docs/localizzazione.md](docs/localizzazione.md) — traduzioni;
 - [docs/test-manuali.md](docs/test-manuali.md) — verifiche da fare a mano;
+- [docs/en/icons.md](docs/en/icons.md) — icone dell'applicazione (in inglese);
 - [docs/rilasci/](docs/rilasci/) — note di rilascio.
 
-La documentazione in inglese è in [docs/en/](docs/en/).
+I commenti nel codice sorgente sono in italiano.
 
 ## Licenza
 

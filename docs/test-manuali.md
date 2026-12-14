@@ -1,6 +1,7 @@
 # SQLNav — Test manuali nella GUI
 
-Verifiche che i test automatici non coprono, da fare a mano sulla VM Plasma 6.
+Verifiche che i test automatici non coprono, da fare a mano su Linux con
+Plasma 6 e su macOS (differenze e prove specifiche nella [sezione 13](#13-macos)).
 Tutte usano i **DB di prova** di `dev/testdb.sh`.
 
 ## 1. Password nel portachiavi (KWallet) e chiave SSH sconosciuta
@@ -73,7 +74,7 @@ che rimuove anche le password dal portachiavi.
 `XDG_CONFIG_HOME=/tmp/sqlnav-test` al comando di avvio isola
 `connections.json`; KWallet e `~/.ssh/known_hosts` restano invece quelli reali.
 
-## 2. Griglia dati (fase 3)
+## 2. Griglia dati
 
 Da fare **solo sui DB di prova** (container o file SQLite di `dev/data/`).
 Per tornare ai dati di partenza dopo la prova:
@@ -118,7 +119,7 @@ Per tornare ai dati di partenza dopo la prova:
     conferma ed elimina subito. Una riga nuova si inserisce lasciandola.
     Con l'interruttore disattivo si torna al comportamento dei punti 5–6.
 
-## 3. Editor SQL (fase 4)
+## 3. Editor SQL
 
 Da fare **solo sui DB di prova**. Gli script che modificano dati vanno
 provati su tabelle create apposta (es. `CREATE TABLE prova_query …`), da
@@ -175,7 +176,7 @@ solo sulla tabella di prova).
 4. Avvio dal menu di Plasma (dopo `cmake --install`): l'icona è la barca con il
    database (`it.lucamaroglio.sqlnav`), anche nella barra delle applicazioni.
 
-## 5. Dump ed esecuzione di file SQL (fase 5)
+## 5. Dump ed esecuzione di file SQL
 
 Solo sui database di prova (container Podman o file SQLite di prova).
 
@@ -207,7 +208,7 @@ Solo sui database di prova (container Podman o file SQLite di prova).
    `mysql -h 127.0.0.1 -P 13306 -u root -p prova_rt < sqlnav_test.sql`
    (le routine sono fra `DELIMITER ;;`).
 
-## 6. Designer di tabelle, viste e routine (fase 6)
+## 6. Designer di tabelle, viste e routine
 
 Solo sui database di prova (container Podman o file SQLite di prova).
 
@@ -235,7 +236,7 @@ Solo sui database di prova (container Podman o file SQLite di prova).
 7. Chiudere una scheda di designer con modifiche: la domanda *Salva /
    Scarta / Annulla*.
 
-## 7. Copia di tabelle per trascinamento (fase 7)
+## 7. Copia di tabelle per trascinamento
 
 Solo sui database di prova. Come destinazione usare un database o uno schema
 creato per la prova (es. `CREATE SCHEMA prova_copia` in PostgreSQL, oppure un
@@ -277,7 +278,7 @@ file SQLite vuoto): la sostituzione **elimina** le tabelle già presenti.
    l'errore compare nell'elenco. Canc in una griglia dati o nell'editor SQL
    non elimina tabelle.
 
-## 8. Importazione ed esportazione guidate (fase 7)
+## 8. Importazione ed esportazione guidate
 
 Solo sui database di prova. Per l'import usare una tabella di prova o un nome
 nuovo: *Elimina* e *Copia* **eliminano record**.
@@ -315,7 +316,7 @@ nuovo: *Elimina* e *Copia* **eliminano record**.
    registro dice che la tabella non è cambiata; con l'opzione il record
    rifiutato si conta fra gli errori e gli altri entrano.
 
-## 9. Monitor del server (fase 7)
+## 9. Monitor del server
 
 Solo sui container di prova. **Termina processo chiude una connessione
 altrui: è un'operazione invasiva**; per provarla aprire una connessione di
@@ -335,7 +336,7 @@ e terminare quella. In sola lettura bastano i punti 1–3.
    perde la connessione. Il processo del monitor non si può terminare.
 5. Stessi passi con *PostgreSQL…* sul container PostgreSQL.
 
-## 10. Utenti e privilegi (fase 7)
+## 10. Utenti e privilegi
 
 Solo sui container di prova, con un nome di utente nuovo (es. `prova_ui`):
 **creare, modificare ed eliminare utenti cambia i permessi del server.** Su
@@ -358,14 +359,14 @@ MySQL/MariaDB serve una connessione come `root` (l'utente `sqlnav` non legge
 6. **Distruttivo:** *Elimina utente…* su `prova_ui` ▸ conferma: l'utente
    sparisce dall'elenco e dal server.
 
-## 11. Flatpak su Plasma 6 e Plasma 5 (fase 8)
+## 11. Flatpak su Plasma 6 e Plasma 5
 
 Pacchetto creato con `scripts/flatpak.sh --bundle` (vedi `packaging.md`).
 Le connessioni del Flatpak sono separate da quelle della build nativa.
 
-1. Plasma 5: copiare `sqlnav-0.1.0.flatpak` sulla VM, poi
+1. Plasma 5: copiare `sqlnav-0.2.0.flatpak` sulla VM, poi
    `flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`
-   e `flatpak install --user sqlnav-0.1.0.flatpak` (scarica anche il runtime
+   e `flatpak install --user sqlnav-0.2.0.flatpak` (scarica anche il runtime
    KDE 6.11, circa 400 MB).
 2. Avvio dal menu delle applicazioni (*Sviluppo ▸ SQLNav*) e con
    `flatpak run it.lucamaroglio.sqlnav`: finestra in italiano, icone, tema
@@ -385,7 +386,7 @@ Le connessioni del Flatpak sono separate da quelle della build nativa.
    (senza `--delete-data` le connessioni restano in
    `~/.var/app/it.lucamaroglio.sqlnav/`).
 
-## 12. Funzioni della fase 9
+## 12. Sincronizzazione della struttura, diagramma ER, generatore di query
 
 **Solo sui container di prova.** La sincronizzazione esegue `ALTER`, `CREATE` e
 (se selezionati) `DROP` sulla **destinazione**: scegliere sempre come
@@ -420,3 +421,42 @@ Preparazione (PostgreSQL, sola scrittura su schemi nuovi):
 6. Pulizia (⚠️ distruttivo, solo sugli schemi di prova):
    `DROP SCHEMA prova_a CASCADE; DROP SCHEMA prova_b CASCADE;`
 
+## 13. macOS
+
+Pacchetto creato con `scripts/macos-package.sh` (vedi `packaging.md`). Le sezioni
+1–10 e 12 valgono anche su macOS, con queste differenze:
+
+| Linux | macOS |
+|---|---|
+| Ctrl | ⌘ |
+| Canc (oggetto), Ctrl+Canc (record) | ⌘⌫ |
+| Ctrl+Ins | ⌘I |
+| KWallet | Portachiavi, app *Accesso Portachiavi* |
+| `~/.config/sqlnav/` | `~/Library/Preferences/sqlnav/` |
+| *Impostazioni ▸ Configura SQLNav…* | *SQLNav ▸ Impostazioni…* (⌘,) |
+
+`XDG_CONFIG_HOME` non ha effetto: per isolare la configurazione si avvia
+l'eseguibile con `CFFIXED_USER_HOME=/tmp/sqlnav-test HOME=/tmp/sqlnav-test`.
+
+1. Copiare il `.dmg` con AirDrop o scaricarlo dal browser (così macOS mette la
+   quarantena), trascinare SQLNav in *Applicazioni*: al primo avvio macOS lo
+   blocca; seguire i passaggi di `packaging.md`. Dalla volta dopo basta il doppio
+   clic.
+2. Icona nitida in Finder, Dock e Launchpad; menu e finestre nella lingua del Mac.
+3. Menu *Modifica* sempre attivo. ⌘C, ⌘V, ⌘X, ⌘Z, ⇧⌘Z e ⌘A, da tastiera e dal menu,
+   in un campo *Cerca* e nell'editor SQL; ⌘F nell'editor. ⌘C in una griglia copia le
+   celle selezionate.
+4. Editor SQL: ⌘⌫ cancella fino a inizio riga, ⌥⌫ la parola. Nell'albero ⌘⌫ chiede
+   conferma prima di eliminare l'oggetto.
+5. ⌘W chiude la scheda. Con un messaggio aperto *SQLNav ▸ Esci* è disattivato e
+   *Dock ▸ Esci* non chiude l'app.
+6. Clic destro sull'icona nel Dock: *Nuova connessione* e *Nuova query*.
+7. Finder: *Apri con ▸ SQLNav* su un file `.sql` e su un file SQLite di prova.
+8. Connessione con *Salva la password*: la voce compare nel Portachiavi e alla
+   riapertura la password non viene chiesta.
+9. Tema chiaro e scuro dalle Impostazioni di Sistema, con l'app aperta.
+10. macOS 15 o successivo: il primo collegamento a un server della rete locale
+    chiede il permesso.
+
+Su un Mac senza ambiente di sviluppo si usa il kit di
+`packaging/macos/build-test-kit.sh`.

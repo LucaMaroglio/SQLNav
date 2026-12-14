@@ -1,7 +1,8 @@
 # SQLNav — Manual GUI tests
 
-Checks that the automated tests do not cover, to be performed by hand on a
-Plasma 6 system. They all use the **test databases** of `dev/testdb.sh`.
+Checks that the automated tests do not cover, to be performed by hand on Linux
+with Plasma 6 and on macOS (differences and specific checks in
+[section 13](#13-macos)). They all use the **test databases** of `dev/testdb.sh`.
 
 ## 1. Passwords in the keychain (KWallet) and unknown SSH key
 
@@ -420,3 +421,43 @@ function.
    then OK: the query goes into the editor (Ctrl+Z removes it) and runs.
 6. Cleanup (⚠️ destructive, only on the test schemas):
    `DROP SCHEMA test_a CASCADE; DROP SCHEMA test_b CASCADE;`
+
+## 13. macOS
+
+Package built with `scripts/macos-package.sh` (see `packaging.md`). Sections 1–10
+and 12 also apply to macOS, with these differences:
+
+| Linux | macOS |
+|---|---|
+| Ctrl | ⌘ |
+| Delete (object), Ctrl+Delete (record) | ⌘⌫ |
+| Ctrl+Ins | ⌘I |
+| KWallet | Keychain, *Keychain Access* app |
+| `~/.config/sqlnav/` | `~/Library/Preferences/sqlnav/` |
+| *Settings ▸ Configure SQLNav…* | *SQLNav ▸ Settings…* (⌘,) |
+
+`XDG_CONFIG_HOME` has no effect: to isolate the configuration, start the
+executable with `CFFIXED_USER_HOME=/tmp/sqlnav-test HOME=/tmp/sqlnav-test`.
+
+1. Copy the `.dmg` with AirDrop or download it with a browser (so that macOS
+   quarantines it), drag SQLNav to *Applications*: on first launch macOS blocks
+   it; follow the steps in `packaging.md`. From then on a double click is enough.
+2. Sharp icon in Finder, Dock and Launchpad; menus and windows in the language of
+   the Mac.
+3. *Edit* menu always enabled. ⌘C, ⌘V, ⌘X, ⌘Z, ⇧⌘Z and ⌘A, from the keyboard and from
+   the menu, in a *Search* field and in the SQL editor; ⌘F in the editor. ⌘C in a
+   grid copies the selected cells.
+4. SQL editor: ⌘⌫ deletes to the beginning of the line, ⌥⌫ the word. In the tree ⌘⌫
+   asks for confirmation before deleting the object.
+5. ⌘W closes the tab. While a message is open *SQLNav ▸ Quit* is disabled and
+   *Dock ▸ Quit* does not close the application.
+6. Right-click the Dock icon: *New Connection* and *New Query*.
+7. Finder: *Open With ▸ SQLNav* on an `.sql` file and on a test SQLite file.
+8. Connection with *Save password*: the entry appears in the Keychain and the
+   password is not asked for again on reopening.
+9. Light and dark appearance from System Settings, with the application running.
+10. macOS 15 or later: the first connection to a server on the local network asks
+    for permission.
+
+On a Mac without a development environment, use the kit built by
+`packaging/macos/build-test-kit.sh`.

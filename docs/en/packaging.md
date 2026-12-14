@@ -1,5 +1,10 @@
 # Packaging
 
+SQLNav is distributed as a **Flatpak** for Linux and as a **DMG** for
+[macOS](#macos). Metadata and version are shared.
+
+## Linux
+
 On Linux SQLNav is distributed as a **Flatpak** with the KDE 6 runtime
 (`org.kde.Platform//6.11`): the same package works on Plasma 6 (main target)
 and on Plasma 5 (secondary target), because Qt 6 and KDE Frameworks 6 come
@@ -40,12 +45,12 @@ the KDE 6 runtime is downloaded from Flathub (the package references it):
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user sqlnav-0.1.1.flatpak
+flatpak install --user sqlnav-0.2.0.flatpak
 flatpak run it.lucamaroglio.sqlnav
 ```
 
 To update with a newer package:
-`flatpak install --user --reinstall sqlnav-0.1.1.flatpak` (replaces the
+`flatpak install --user --reinstall sqlnav-0.2.0.flatpak` (replaces the
 installed version; connections and settings are kept). Translations are
 inside the application (`separate-locales: false`): with the separate
 `.Locale` extension, the flatpak-builder default, the `.flatpak` bundle would
@@ -89,7 +94,7 @@ translations):
 | File | System |
 |---|---|
 | `SQLNav-<version>-arm64.dmg` | Apple Silicon, macOS 26 or later |
-| `SQLNav-<version>-x86_64.dmg` | Intel, macOS 13.3 or later |
+| `SQLNav-<version>-x86_64.dmg` | Intel, macOS 13.3 or later; Apple Silicon with macOS 13.3–15, through Rosetta |
 
 ```bash
 scripts/macos-package.sh            # Apple Silicon
@@ -123,3 +128,19 @@ certificate (ad hoc signature), so macOS blocks it on first launch:
 After an update the Keychain may ask again for access to the saved passwords:
 answer *Always Allow*. On macOS 15 and later the first connection to a server on
 the local network asks for permission.
+
+As an alternative to the steps above, remove the quarantine from the Terminal.
+⚠️ The command skips the macOS check: use it only with a package downloaded from
+the releases page.
+
+```bash
+xattr -dr com.apple.quarantine /Applications/SQLNav.app
+```
+
+### Update and removal
+
+To update, drag the new version to *Applications*, replacing the existing one:
+connections and settings are kept. To uninstall, move the app to the Trash. The
+data stays in `~/Library/Preferences/sqlnav/` (connections, without passwords)
+and `~/Library/Preferences/sqlnavrc` (settings); to remove the passwords from
+the Keychain, first delete the connections in SQLNav.

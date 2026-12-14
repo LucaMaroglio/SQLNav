@@ -55,7 +55,8 @@ KI18n (gettext).
 
 ## User interface language
 
-It follows the Plasma system language (System Settings ▸ Region & Language).
+It follows the system language (Plasma: System Settings ▸ Region & Language;
+macOS: System Settings ▸ General ▸ Language & Region).
 To try another language without changing the system:
 
 ```bash
