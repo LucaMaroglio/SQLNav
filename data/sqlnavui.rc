@@ -2,13 +2,18 @@
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
 <!-- Incrementare "version" a ogni modifica, altrimenti KXmlGui può
      continuare a usare la copia personalizzata dall'utente. -->
-<gui name="sqlnav" version="11" translationDomain="sqlnav"
+<gui name="sqlnav" version="12" translationDomain="sqlnav"
      xmlns="http://www.kde.org/standards/kxmlgui/1.0"
      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:schemaLocation="http://www.kde.org/standards/kxmlgui/1.0 http://www.kde.org/standards/kxmlgui/1.0/kxmlgui.xsd">
   <MenuBar>
     <Menu name="file">
       <Action name="new_connection"/>
+      <Separator/>
+      <Action name="new_database"/>
+      <Action name="edit_database"/>
+      <Action name="delete_database"/>
+      <Separator/>
       <Action name="new_query"/>
       <Separator/>
       <Action name="execute_sql_file"/>

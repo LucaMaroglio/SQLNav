@@ -409,8 +409,11 @@ void MySqlConnection::cancel()
         return;
     }
     // KILL QUERY va inviato da una seconda connessione con gli stessi parametri.
+    // Senza database: quello iniziale può essere stato eliminato nel frattempo.
+    ConnectParams params = m_params;
+    params.database.clear();
     MYSQL *service = mysql_init(nullptr);
-    if (connectHandle(service, m_params, m_params.ssl.mode != SslMode::Disabled, nullptr)) {
+    if (connectHandle(service, params, params.ssl.mode != SslMode::Disabled, nullptr)) {
         const QByteArray kill = "KILL QUERY " + QByteArray::number(qulonglong(id));
         mysql_real_query(service, kill.constData(), static_cast<unsigned long>(kill.size()));
     }

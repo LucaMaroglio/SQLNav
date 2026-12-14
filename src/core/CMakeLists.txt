@@ -1,6 +1,7 @@
 # Nucleo: nessuna dipendenza da Qt Widgets.
 add_library(sqlnav_core STATIC
     buildinfo.cpp
+    admin/databaseadmin.cpp
     admin/servermonitor.cpp
     admin/useradmin.cpp
     catalog/catalog.cpp

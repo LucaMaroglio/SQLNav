@@ -3,9 +3,11 @@
 
 #include "ui/mainwindow/mainwindow.h"
 
+#include "core/admin/databaseadmin.h"
 #include "core/design/objectsource.h"
 
 #include "platform/uiplatform.h"
+#include "ui/admin/databasedialog.h"
 #include "ui/admin/servermonitorview.h"
 #include "ui/mainwindow/editmenu.h"
 #include "ui/design/structuresyncdialog.h"
@@ -294,6 +296,22 @@ void MainWindow::setupActions()
         a->setText(i18nc("@action new connection of type", "%1…", engineDisplayName(engine)));
         a->setIcon(engineIcon(engine));
         newConnection->addAction(a);
+    }
+
+    const struct {
+        const char *name;
+        QIcon icon;
+        KLazyLocalizedString text;
+        void (MainWindow::*slot)();
+    } databaseActions[] = {
+        {"new_database", icon(QStringLiteral("sqlnav-new-database")), kli18n("New Database…"), &MainWindow::newDatabase},
+        {"edit_database", QIcon::fromTheme(QStringLiteral("document-edit")), kli18n("Edit Database…"), &MainWindow::editDatabase},
+        {"delete_database", QIcon::fromTheme(QStringLiteral("edit-delete")), kli18n("Delete Database…"), &MainWindow::deleteDatabase},
+    };
+    for (const auto &d : databaseActions) {
+        QAction *a = ac->addAction(QString::fromLatin1(d.name), this, d.slot);
+        a->setText(d.text.toString());
+        a->setIcon(d.icon);
     }
 
     QAction *newQuery = ac->addAction(QStringLiteral("new_query"), this, &MainWindow::newQuery);
@@ -1264,6 +1282,11 @@ void MainWindow::updateActions()
     empty->setEnabled(open && !ctx.objects.isEmpty() && std::all_of(ctx.objects.cbegin(), ctx.objects.cend(), isTable));
     const bool inDatabase = open && !m_navigator->currentDatabase().isEmpty();
     const bool routines = hasConnection && m_manager->engine(id) != Engine::SQLite;
+    const bool serverDatabases = open && DatabaseAdmin::supports(engine);
+    const bool ownDatabase = serverDatabases && inDatabase && !DatabaseAdmin::isSystem(engine, m_navigator->currentDatabase());
+    ac->action(QStringLiteral("new_database"))->setEnabled(serverDatabases);
+    ac->action(QStringLiteral("edit_database"))->setEnabled(ownDatabase);
+    ac->action(QStringLiteral("delete_database"))->setEnabled(ownDatabase);
     ac->action(QStringLiteral("new_table"))->setEnabled(inDatabase);
     ac->action(QStringLiteral("new_view"))->setEnabled(inDatabase);
     ac->action(QStringLiteral("new_function"))->setEnabled(inDatabase && routines);
@@ -1615,6 +1638,12 @@ void MainWindow::showContextMenu(const QPoint &globalPos, bool fromList)
             }
         }
         menu.addSeparator();
+        if (!fromList && kind == Navigator::Kind::Database && DatabaseAdmin::supports(m_manager->engine(ctx.id))) {
+            for (const char *name : {"edit_database", "new_database", "delete_database"}) {
+                menu.addAction(ac->action(QString::fromLatin1(name)));
+            }
+            menu.addSeparator();
+        }
         menu.addAction(ac->action(QStringLiteral("new_query")));
         menu.addSeparator();
         menu.addAction(ac->action(QStringLiteral("execute_sql_file")));
@@ -1642,17 +1671,131 @@ void MainWindow::showContextMenu(const QPoint &globalPos, bool fromList)
             menu.addAction(ac->action(QString::fromLatin1(name)));
         }
         menu.addSeparator();
-        for (const char *name : {"edit_connection", "duplicate_connection", "delete_connection"}) {
+        for (const char *name : {"new_connection", "edit_connection", "duplicate_connection", "delete_connection"}) {
             menu.addAction(ac->action(QString::fromLatin1(name)));
         }
         menu.addSeparator();
-        menu.addAction(ac->action(QStringLiteral("new_query")));
-        menu.addAction(ac->action(QStringLiteral("execute_sql_file")));
-        menu.addAction(ac->action(QStringLiteral("refresh_connection")));
-        menu.addSeparator();
+        if (DatabaseAdmin::supports(m_manager->engine(m_navigator->currentConnection()))) {
+            menu.addAction(ac->action(QStringLiteral("new_database")));
+        }
+        for (const char *name : {"new_query", "execute_sql_file", "refresh_connection"}) {
+            menu.addAction(ac->action(QString::fromLatin1(name)));
+        }
+    } else {
+        menu.addAction(ac->action(QStringLiteral("new_connection")));
     }
-    menu.addAction(ac->action(QStringLiteral("new_connection")));
     menu.exec(globalPos);
+}
+
+// --- Database del server -----------------------------------------------------
+
+void MainWindow::newDatabase()
+{
+    const QUuid id = m_navigator->currentConnection();
+    if (!actionCollection()->action(QStringLiteral("new_database"))->isEnabled()) {
+        return;
+    }
+    DatabaseDialog dialog(m_manager, id, QString(), this);
+    if (dialog.exec() == QDialog::Accepted) {
+        m_navigator->selectDatabase(id, dialog.properties().name);
+    }
+}
+
+void MainWindow::editDatabase()
+{
+    const QUuid id = m_navigator->currentConnection();
+    const QString database = m_navigator->currentDatabase();
+    if (!actionCollection()->action(QStringLiteral("edit_database"))->isEnabled()) {
+        return;
+    }
+    DatabaseDialog dialog(m_manager, id, database, this);
+    dialog.setBeforeRename([this, id, database] {
+        // Le schede del database si chiudono: prima si salvano le modifiche.
+        for (DataView *view : dataViews()) {
+            if (view->connectionId() == id && view->object().database == database && view->hasChanges()) {
+                m_tabs->setCurrentWidget(view);
+                if (!view->confirmDiscard()) {
+                    return false;
+                }
+            }
+        }
+        for (EditorTab *view : editorTabs()) {
+            if (view->connectionId() == id && view->object().database == database && view->hasChanges()) {
+                m_tabs->setCurrentWidget(view);
+                if (!view->confirmDiscard()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    });
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+    const QString name = dialog.properties().name;
+    if (name != database) {
+        closeDatabaseTabs(id, database);
+        for (QueryView *view : queryViews()) {
+            if (view->connectionId() == id && view->database() == database) {
+                view->setConnection(id, name);
+            }
+        }
+    }
+    m_navigator->selectDatabase(id, name);
+}
+
+void MainWindow::deleteDatabase()
+{
+    const QUuid id = m_navigator->currentConnection();
+    const QString database = m_navigator->currentDatabase();
+    if (!actionCollection()->action(QStringLiteral("delete_database"))->isEnabled()) {
+        return;
+    }
+    const QString title = i18nc("@title:window", "Delete Database");
+    if (m_manager->isConnectedDatabase(id, database)) {
+        KMessageBox::error(this,
+                           i18n("The connection uses the database \"%1\", so the server does not allow deleting it.\n\n"
+                                "Set another database in the connection properties, then try again.",
+                                database),
+                           title);
+        return;
+    }
+    const ConnectionProfile *p = m_manager->store()->find(id);
+    if (KMessageBox::warningContinueCancel(this,
+                                           i18n("Delete the database \"%1\" from %2?\n\nAll its tables and data are deleted. This cannot be undone.",
+                                                database,
+                                                p ? p->name : QString()),
+                                           title,
+                                           KStandardGuiItem::del(),
+                                           KStandardGuiItem::cancel(),
+                                           QString(),
+                                           KMessageBox::Dangerous)
+        != KMessageBox::Continue) {
+        return;
+    }
+    m_manager->dropDatabase(id, database, this, [this, id, database, title](const DbError &error) {
+        if (!error.isEmpty()) {
+            KMessageBox::error(this, error.message, title);
+            return;
+        }
+        closeDatabaseTabs(id, database);
+        m_navigator->selectConnection(id);
+        statusBar()->showMessage(i18n("Database \"%1\" deleted.", database), 5000);
+    });
+}
+
+void MainWindow::closeDatabaseTabs(const QUuid &id, const QString &database)
+{
+    for (int i = m_tabs->count() - 1; i >= 0; --i) {
+        QWidget *w = m_tabs->widget(i);
+        auto *data = qobject_cast<DataView *>(w);
+        auto *editor = qobject_cast<EditorTab *>(w);
+        if ((data && data->connectionId() == id && data->object().database == database)
+            || (editor && editor->connectionId() == id && editor->object().database == database)) {
+            m_tabs->removeTab(i);
+            w->deleteLater();
+        }
+    }
 }
 
 // --- Oggetti selezionati: elimina, svuota, duplica ---------------------------

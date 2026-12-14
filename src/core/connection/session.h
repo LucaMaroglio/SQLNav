@@ -56,6 +56,16 @@ public:
     /// con gli stessi parametri e lo stesso tunnel. Richiede il lock.
     Connection *connectionFor(const QString &database, DbError *error);
 
+    /// Chiude le connessioni aggiuntive e dedicate aperte su un database, prima
+    /// di rinominarlo o eliminarlo: PostgreSQL rifiuta se ci sono altre
+    /// sessioni, MySQL/MariaDB attende la fine delle transazioni. Le istruzioni
+    /// in corso sono annullate; le schede si ricollegano al prossimo uso.
+    /// Bloccante. Richiede il lock.
+    void releaseDatabase(const QString &database);
+    /// Il database non esiste più: se era quello iniziale (MySQL/MariaDB), le
+    /// connessioni successive si aprono senza database. Richiede il lock.
+    void forgetDatabase(const QString &database);
+
     /// Annulla l'istruzione in corso (thread-safe, non prende il lock).
     /// Non tocca le connessioni dedicate.
     void cancel();

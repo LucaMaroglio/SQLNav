@@ -10,6 +10,8 @@
 #include <QFutureWatcher>
 #include <QtConcurrent>
 
+#include <algorithm>
+
 namespace SQLNav::Ui
 {
 
@@ -302,22 +304,28 @@ void ConnectionManager::closeAll()
     }
 }
 
-void ConnectionManager::refresh(const QUuid &id)
+void ConnectionManager::refresh(const QUuid &id, std::function<void()> then)
 {
     auto session = m_sessions.value(id);
     const ConnectionProfile *profile = m_store->find(id);
     if (!session || !profile || !isOpen(id)) {
+        if (then) {
+            then();
+        }
         return;
     }
     const ConnectionProfile copy = *profile;
     clearCatalog(id);
     auto *watcher = new QFutureWatcher<QStringList>(this);
-    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, id, copy]() {
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, id, copy, then]() {
         const QStringList dbs = watcher->result();
         watcher->deleteLater();
         if (isOpen(id)) {
             m_info[id].databases = applyCustomList(copy, dbs);
             Q_EMIT stateChanged(id);
+        }
+        if (then) {
+            then();
         }
     });
     watcher->setFuture(QtConcurrent::run([session]() {
@@ -326,6 +334,155 @@ void ConnectionManager::refresh(const QUuid &id)
         Connection *c = session->connection();
         return c ? c->databases(&err) : QStringList();
     }));
+}
+
+bool ConnectionManager::isConnectedDatabase(const QUuid &id, const QString &database) const
+{
+    if (engine(id) != Engine::PostgreSQL) {
+        return false;
+    }
+    const auto session = m_sessions.value(id);
+    const QString initial = session ? session->profile().initialDatabase : QString();
+    return database == (initial.isEmpty() ? QStringLiteral("postgres") : initial);
+}
+
+void ConnectionManager::changeDatabases(const QUuid &id,
+                                        QObject *context,
+                                        std::function<void(Session &, Connection &, DbError *)> work,
+                                        std::function<void(ConnectionProfile &)> updateProfile,
+                                        std::function<void(const DbError &)> done)
+{
+    auto session = m_sessions.value(id);
+    if (!session || !isOpen(id)) {
+        DbError error;
+        error.message = i18n("The connection is closed.");
+        done(error);
+        return;
+    }
+    auto *watcher = new QFutureWatcher<DbError>(this);
+    QPointer<QObject> guard(context);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, guard, id, updateProfile, done]() {
+        const DbError error = watcher->result();
+        watcher->deleteLater();
+        if (!error.isEmpty()) {
+            if (guard) {
+                done(error); // l'elenco dei database non è cambiato
+            }
+            return;
+        }
+        if (const ConnectionProfile *p = m_store->find(id)) {
+            ConnectionProfile changed = *p;
+            updateProfile(changed);
+            QString message;
+            if (changed != *p && !m_store->upsert(changed, &message)) {
+                qWarning("SQLNav: connections: %s", qPrintable(message));
+            }
+        }
+        refresh(id, [guard, done] {
+            if (guard) {
+                done(DbError());
+            }
+        });
+    });
+    watcher->setFuture(QtConcurrent::run([session, work]() {
+        DbError error;
+        auto lock = session->lock();
+        if (Connection *c = session->isOpen() ? session->connection() : nullptr) {
+            // MySQL/MariaDB attendono la fine delle transazioni che usano il
+            // database, di norma per ore: meglio un errore dopo pochi secondi.
+            QueryResult timeout;
+            DbError ignored;
+            const bool limited = isMySqlFamily(c->engine()) && c->execute(QStringLiteral("SELECT @@SESSION.lock_wait_timeout"), &timeout, &ignored)
+                && !timeout.rows.isEmpty() && c->execute(QStringLiteral("SET SESSION lock_wait_timeout = 5"), nullptr, &ignored);
+            work(*session, *c, &error);
+            if (limited) {
+                c->execute(QStringLiteral("SET SESSION lock_wait_timeout = ") + timeout.rows.first().value(0).toString(), nullptr, &ignored);
+            }
+        } else {
+            error.message = i18n("The connection is closed.");
+        }
+        return error;
+    }));
+}
+
+void ConnectionManager::createDatabase(const QUuid &id,
+                                       const DatabaseProperties &database,
+                                       QObject *context,
+                                       std::function<void(const DbError &, const QString &)> done)
+{
+    auto name = std::make_shared<QString>(database.name);
+    changeDatabases(
+        id,
+        context,
+        [database, name](Session &, Connection &c, DbError *error) {
+            if (!c.execute(DatabaseAdmin::createSql(c.dialect(), database), nullptr, error)) {
+                return;
+            }
+            // MySQL/MariaDB con lower_case_table_names=1 salva il nome in minuscolo.
+            DbError ignored;
+            const QStringList all = c.databases(&ignored);
+            if (!all.contains(database.name)) {
+                if (const qsizetype i = all.indexOf(database.name, 0, Qt::CaseInsensitive); i >= 0) {
+                    *name = all.at(i);
+                }
+            }
+        },
+        [name](ConnectionProfile &p) {
+            // Con l'elenco personalizzato il database nuovo non si vedrebbe.
+            if (p.customDatabaseList && !p.databases.isEmpty() && !p.databases.contains(*name)) {
+                p.databases.append(*name);
+            }
+        },
+        [name, done](const DbError &error) {
+            done(error, *name);
+        });
+}
+
+void ConnectionManager::alterDatabase(const QUuid &id,
+                                      const DatabaseProperties &before,
+                                      const DatabaseProperties &after,
+                                      QObject *context,
+                                      std::function<void(const DbError &)> done)
+{
+    changeDatabases(
+        id,
+        context,
+        [before, after](Session &session, Connection &c, DbError *error) {
+            if (before.name != after.name) {
+                session.releaseDatabase(before.name);
+            }
+            const QStringList statements = DatabaseAdmin::alterSql(c.dialect(), before, after);
+            for (const QString &sql : statements) {
+                if (!c.execute(sql, nullptr, error)) {
+                    return;
+                }
+            }
+        },
+        [before, after](ConnectionProfile &p) {
+            std::replace(p.databases.begin(), p.databases.end(), before.name, after.name);
+        },
+        done);
+}
+
+void ConnectionManager::dropDatabase(const QUuid &id, const QString &database, QObject *context, std::function<void(const DbError &)> done)
+{
+    changeDatabases(
+        id,
+        context,
+        [database](Session &session, Connection &c, DbError *error) {
+            session.releaseDatabase(database);
+            if (c.execute(DatabaseAdmin::dropSql(c.dialect(), database), nullptr, error)) {
+                session.forgetDatabase(database);
+            }
+        },
+        [database](ConnectionProfile &p) {
+            p.databases.removeAll(database);
+            // Un database iniziale che non esiste più impedirebbe di ricollegarsi.
+            if (isMySqlFamily(p.engine) && p.initialDatabase == database) {
+                p.initialDatabase.clear();
+            }
+        },
+        done);
 }
 
 bool ConnectionManager::removeProfile(const QUuid &id, QString *error)

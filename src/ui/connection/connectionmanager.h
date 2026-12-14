@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "core/admin/databaseadmin.h"
 #include "core/catalog/catalog.h"
 #include "core/connection/connectionstore.h"
 #include "core/connection/secretstore.h"
@@ -60,8 +61,31 @@ public:
     /// lavoro in corso termina in background e il risultato viene scartato).
     void close(const QUuid &id);
     void closeAll();
-    /// Rilegge l'elenco dei database di una connessione aperta.
-    void refresh(const QUuid &id);
+    /// Rilegge l'elenco dei database di una connessione aperta. then è chiamata
+    /// quando l'elenco è aggiornato (subito, se la connessione non è aperta).
+    void refresh(const QUuid &id, std::function<void()> then = {});
+
+    // --- Database del server -------------------------------------------------
+    //
+    // Le istruzioni si eseguono in un thread di lavoro sulla connessione
+    // principale. Se riescono si aggiornano il profilo (elenco personalizzato,
+    // database iniziale) e l'elenco dei database; done arriva per ultima, nel
+    // thread principale e solo se context esiste ancora.
+
+    /// true se è il database della connessione principale (PostgreSQL): il
+    /// server non permette di rinominarlo o eliminarlo.
+    bool isConnectedDatabase(const QUuid &id, const QString &database) const;
+    /// name: nome nel server, che può averlo convertito in minuscolo.
+    void createDatabase(const QUuid &id,
+                        const Core::DatabaseProperties &database,
+                        QObject *context,
+                        std::function<void(const Core::DbError &error, const QString &name)> done);
+    void alterDatabase(const QUuid &id,
+                       const Core::DatabaseProperties &before,
+                       const Core::DatabaseProperties &after,
+                       QObject *context,
+                       std::function<void(const Core::DbError &error)> done);
+    void dropDatabase(const QUuid &id, const QString &database, QObject *context, std::function<void(const Core::DbError &error)> done);
 
     /// Elimina il profilo e le sue password.
     bool removeProfile(const QUuid &id, QString *error);
@@ -179,6 +203,13 @@ private:
     void clearCatalog(const QUuid &id);
 
     void setState(const QUuid &id, State state);
+    /// Esegue work sulla connessione principale con il lock della sessione, poi
+    /// updateProfile e refresh() se è andata bene, infine done.
+    void changeDatabases(const QUuid &id,
+                         QObject *context,
+                         std::function<void(Core::Session &session, Core::Connection &connection, Core::DbError *error)> work,
+                         std::function<void(Core::ConnectionProfile &profile)> updateProfile,
+                         std::function<void(const Core::DbError &error)> done);
     void startOpen(const QUuid &id, const Core::Secrets &secrets, QPointer<QWidget> parent);
 
     Core::ConnectionStore *m_store;

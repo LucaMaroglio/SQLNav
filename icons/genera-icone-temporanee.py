@@ -135,6 +135,7 @@ ICONS = {
 
     # Toolbar principale
     "sqlnav-new-connection": cylinder(2, 2, 13, 17) + plus(),
+    "sqlnav-new-database": cylinder(2, 2, 13, 17, "#95a5a6", DARK) + plus(),
     "sqlnav-new-query": doc() + text("SQL", 11, 14, 5, DBLUE) + plus(),
 
     # Griglia dati

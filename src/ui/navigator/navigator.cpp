@@ -595,6 +595,15 @@ void Navigator::selectConnection(const QUuid &id)
     }
 }
 
+void Navigator::selectDatabase(const QUuid &id, const QString &database)
+{
+    if (QStandardItem *item = findContainer(id, database, QString())) {
+        const QModelIndex idx = m_proxy->mapFromSource(item->index());
+        m_view->setCurrentIndex(idx);
+        m_view->scrollTo(idx);
+    }
+}
+
 void Navigator::selectObject(const QUuid &id, const ObjectRef &object)
 {
     ObjectCategory cat;

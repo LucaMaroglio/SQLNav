@@ -461,3 +461,25 @@ executable with `CFFIXED_USER_HOME=/tmp/sqlnav-test HOME=/tmp/sqlnav-test`.
 
 On a Mac without a development environment, use the kit built by
 `packaging/macos/build-test-kit.sh`.
+
+## 14. Server databases
+
+Only on the test servers (Podman containers); MySQL and MariaDB need the `root`
+user. The same commands are in the *File* menu.
+
+1. Right-click an open connection: *New Connection* comes before *Edit
+   Connection…* and *New Database…* before *New Query*. With a closed connection
+   *New Database…* is disabled; with SQLite it does not appear.
+2. *New Database…*: name `test_db`, character set `utf8mb4`; the collation list
+   shows only those of the chosen set. With OK the database appears in the tree,
+   selected. With a name already in use the dialog stays open and shows the
+   server error.
+3. Right-click the database ▸ *Edit Database…*: with MySQL and MariaDB you change
+   the character set and the collation, with PostgreSQL the name and the owner. A
+   query tab open on a renamed PostgreSQL database switches to the new name.
+4. ⚠️ **Destructive, only on `test_db`:** *Delete Database…* asks for confirmation
+   (the default button is *Cancel*), deletes the database and closes its data and
+   design tabs.
+5. *Edit* and *Delete* are disabled for `mysql`, `information_schema`,
+   `performance_schema` and `sys`. With PostgreSQL the database set in the
+   connection cannot be deleted: a message explains why.

@@ -58,6 +58,8 @@ public:
     QList<Core::ObjectRef> selectedObjects() const;
 
     void selectConnection(const QUuid &id);
+    /// Seleziona un database, se la connessione è aperta.
+    void selectDatabase(const QUuid &id, const QString &database);
     /// Seleziona un oggetto, se il suo ramo è già caricato.
     void selectObject(const QUuid &id, const Core::ObjectRef &object);
     QTreeView *view() const;

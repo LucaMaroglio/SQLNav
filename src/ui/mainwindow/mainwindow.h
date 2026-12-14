@@ -66,6 +66,12 @@ private:
     void editConnection();
     void duplicateConnection();
     void deleteConnection();
+    void newDatabase();
+    void editDatabase();
+    /// Elimina il database selezionato nel navigatore (con conferma).
+    void deleteDatabase();
+    /// Chiude senza chiedere le schede dei dati e degli editor di un database.
+    void closeDatabaseTabs(const QUuid &id, const QString &database);
     void openConnection();
     void closeConnection();
     void refreshConnection();

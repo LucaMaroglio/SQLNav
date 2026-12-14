@@ -46,6 +46,8 @@ add_library(sqlnav_ui STATIC
     transfer/tablecopydialog.cpp
     transfer/executesqlfiledialog.cpp
     transfer/transferwizard.cpp
+    admin/databasedialog.cpp
+    admin/databasedialog.h
     admin/servermonitorview.cpp
     admin/userlist.cpp
     admin/usereditor.cpp

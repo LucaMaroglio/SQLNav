@@ -161,6 +161,39 @@ Connection *Session::connectionFor(const QString &database, DbError *error)
     return raw;
 }
 
+void Session::releaseDatabase(const QString &database)
+{
+    QList<std::shared_ptr<Dedicated>> dedicated;
+    {
+        std::lock_guard guard(m_cancelMutex);
+        if (auto it = m_extra.find(database); it != m_extra.end()) {
+            it->second->close();
+            m_extra.erase(it);
+        }
+        for (auto it = m_dedicated.begin(); it != m_dedicated.end();) {
+            if (it->second->database == database) {
+                dedicated.append(it->second);
+                it = m_dedicated.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
+    for (const auto &d : std::as_const(dedicated)) {
+        closeDedicated(d);
+    }
+}
+
+void Session::forgetDatabase(const QString &database)
+{
+    if (!isMySqlFamily(m_profile.engine) || m_params.database != database) {
+        return;
+    }
+    m_params.database.clear();
+    std::lock_guard guard(m_cancelMutex);
+    m_dedicatedParams.database.clear();
+}
+
 bool Session::isOpen() const
 {
     return m_connection && m_connection->isOpen();

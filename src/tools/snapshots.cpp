@@ -21,6 +21,7 @@
 #include "ui/data/valueeditor.h"
 #include "ui/design/structuresyncdialog.h"
 #include "ui/design/tabledesigner.h"
+#include "ui/admin/databasedialog.h"
 #include "ui/admin/servermonitorview.h"
 #include "ui/admin/usereditor.h"
 #include "ui/admin/userlist.h"
@@ -68,6 +69,7 @@
 #include <QTreeWidgetItemIterator>
 #include <QLineEdit>
 #include <QTableView>
+#include <QDialog>
 #include <QDir>
 #include <QFile>
 #include <QTabWidget>
@@ -393,6 +395,56 @@ int main(int argc, char *argv[])
     });
     steps->append([window, out] {
         save(window, out, QStringLiteral("07-dopo-aggiornamento"));
+    });
+    // Database del server: menu contestuali, finestra e conferma di eliminazione.
+    const auto contextMenu = [window, tree, out](const QString &name) {
+        QTimer::singleShot(300, window, [window, out, name] {
+            if (QWidget *menu = QApplication::activePopupWidget()) {
+                QPixmap shot = window->grab();
+                QPainter painter(&shot);
+                painter.drawPixmap(window->mapFromGlobal(menu->mapToGlobal(QPoint(0, 0))), menu->grab());
+                painter.end();
+                shot.save(out + QLatin1Char('/') + name);
+                qInfo("%s", qPrintable(out + QLatin1Char('/') + name));
+                menu->close();
+            }
+        });
+        const QPoint at = tree->viewport()->mapToGlobal(tree->visualRect(tree->currentIndex()).center());
+        Q_EMIT window->findChild<Ui::Navigator *>()->contextMenuRequested(at);
+    };
+    steps->append([select, contextMenu] {
+        select({QStringLiteral("MariaDB 11.4")});
+        contextMenu(QStringLiteral("10-menu-connessione.png"));
+    });
+    steps->append([select, contextMenu] {
+        select({QStringLiteral("PostgreSQL 17"), QStringLiteral("postgres")});
+        contextMenu(QStringLiteral("11-menu-database.png"));
+    });
+    const auto databaseDialog = [window, out](const QUuid &id, const QString &database, const QString &name) {
+        auto *dialog = new Ui::DatabaseDialog(window->connectionManager(), id, database, window);
+        dialog->show();
+        QTimer::singleShot(700, dialog, [dialog, out, name] {
+            save(dialog, out, name);
+            dialog->deleteLater();
+        });
+    };
+    steps->append([databaseDialog, id = profiles.at(1).id] {
+        databaseDialog(id, QString(), QStringLiteral("12-nuovo-database"));
+    });
+    steps->append([databaseDialog, id = profiles.at(1).id] {
+        databaseDialog(id, QStringLiteral("sqlnav_test"), QStringLiteral("13-modifica-database-mysql"));
+    });
+    steps->append([databaseDialog, id = profiles.at(2).id] {
+        databaseDialog(id, QStringLiteral("postgres"), QStringLiteral("14-modifica-database-postgresql"));
+    });
+    steps->append([window, out] {
+        QTimer::singleShot(300, window, [out] {
+            if (auto *question = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+                save(question, out, QStringLiteral("15-elimina-database"));
+                question->reject(); // niente viene eliminato
+            }
+        });
+        window->actionCollection()->action(QStringLiteral("delete_database"))->trigger();
     });
     // --- Fase 3: griglia dati ------------------------------------------------
     const auto activate = [tree, select](const QStringList &path) {
