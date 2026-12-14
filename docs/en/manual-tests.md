@@ -364,9 +364,9 @@ Package created with `scripts/flatpak.sh --bundle` (see
 [packaging.md](packaging.md)). The Flatpak's connections are separate from
 those of the native build.
 
-1. Plasma 5: copy `sqlnav-<version>.flatpak` to the system, then
+1. Plasma 5: copy `SQLNav-<version>.flatpak` to the system, then
    `flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`
-   and `flatpak install --user sqlnav-<version>.flatpak` (it also downloads
+   and `flatpak install --user SQLNav-<version>.flatpak` (it also downloads
    the KDE 6.11 runtime, about 400 MB).
 2. Start from the application menu (*Development ▸ SQLNav*) and with
    `flatpak run it.lucamaroglio.sqlnav`: window in the system language,

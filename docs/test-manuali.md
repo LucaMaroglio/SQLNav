@@ -364,9 +364,9 @@ MySQL/MariaDB serve una connessione come `root` (l'utente `sqlnav` non legge
 Pacchetto creato con `scripts/flatpak.sh --bundle` (vedi `packaging.md`).
 Le connessioni del Flatpak sono separate da quelle della build nativa.
 
-1. Plasma 5: copiare `sqlnav-0.2.1.flatpak` sulla VM, poi
+1. Plasma 5: copiare `SQLNav-<versione>.flatpak` sulla VM, poi
    `flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`
-   e `flatpak install --user sqlnav-0.2.1.flatpak` (scarica anche il runtime
+   e `flatpak install --user SQLNav-<versione>.flatpak` (scarica anche il runtime
    KDE 6.11, circa 400 MB).
 2. Avvio dal menu delle applicazioni (*Sviluppo ▸ SQLNav*) e con
    `flatpak run it.lucamaroglio.sqlnav`: finestra in italiano, icone, tema

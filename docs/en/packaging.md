@@ -29,7 +29,7 @@ appstreamcli validate --no-net --pedantic data/it.lucamaroglio.sqlnav.metainfo.x
 ```bash
 scripts/flatpak.sh --deps      # first time only: SDK and runtime from Flathub (--user, ~1.6 GB)
 scripts/flatpak.sh             # builds and installs for the current user
-scripts/flatpak.sh --bundle    # also creates sqlnav-<version>.flatpak
+scripts/flatpak.sh --bundle    # also creates SQLNav-<version>.flatpak
 flatpak run it.lucamaroglio.sqlnav
 ```
 
@@ -40,17 +40,18 @@ commit.
 
 ## Installing on another system (e.g. Plasma 5)
 
-Copy `sqlnav-<version>.flatpak` to the system and install it for the user;
-the KDE 6 runtime is downloaded from Flathub (the package references it):
+Copy `SQLNav-<version>.flatpak` to the system and install it for the user;
+the KDE 6 runtime is downloaded from Flathub (the package references it). Up to
+0.2.1 the file name is in lower case (`sqlnav-0.2.1.flatpak`):
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user sqlnav-0.2.1.flatpak
+flatpak install --user SQLNav-<version>.flatpak
 flatpak run it.lucamaroglio.sqlnav
 ```
 
 To update with a newer package:
-`flatpak install --user --reinstall sqlnav-0.2.1.flatpak` (replaces the
+`flatpak install --user --reinstall SQLNav-<version>.flatpak` (replaces the
 installed version; connections and settings are kept). Translations are
 inside the application (`separate-locales: false`): with the separate
 `.Locale` extension, the flatpak-builder default, the `.flatpak` bundle would

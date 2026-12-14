@@ -5,7 +5,7 @@
 # SQLNav — build del Flatpak (runtime KDE 6) per l'utente corrente.
 #
 #   scripts/flatpak.sh               compila e installa per l'utente (--user)
-#   scripts/flatpak.sh --bundle      crea anche sqlnav-<versione>.flatpak
+#   scripts/flatpak.sh --bundle      crea anche SQLNav-<versione>.flatpak
 #                                    (file unico da copiare sulla VM Plasma 5)
 #   scripts/flatpak.sh --deps        installa prima SDK e runtime da Flathub
 #                                    (--user; circa 1,6 GB da scaricare)
@@ -64,8 +64,8 @@ fi
 
 if ((BUNDLE)); then
     flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
-        flatpak-repo "sqlnav-$VERSION.flatpak" "$APP_ID"
-    echo "Pacchetto: $ROOT/sqlnav-$VERSION.flatpak"
+        flatpak-repo "SQLNav-$VERSION.flatpak" "$APP_ID"
+    echo "Pacchetto: $ROOT/SQLNav-$VERSION.flatpak"
 fi
 
 echo "Avvio: flatpak run $APP_ID"
