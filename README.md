@@ -6,8 +6,8 @@
 <div align="center">
 
 [![Release](https://img.shields.io/github/v/release/LucaMaroglio/SQLNav?style=flat&color=orange)](https://github.com/LucaMaroglio/SQLNav/releases)
-[![Last Commit](https://img.shields.io/github/last-commit/LucaMaroglio/SQLNav?style=flat&color=green)](YYYYYYYY)
-[![Downloads](https://img.shields.io/github/downloads/LucaMaroglio/SQLNav/total?style=flat&color=yellow)](XXXXXXX)
+[![Last Commit](https://img.shields.io/github/last-commit/LucaMaroglio/SQLNav?style=flat&color=green)](https://github.com/LucaMaroglio/SQLNav/commits/main)
+[![Downloads](https://img.shields.io/github/downloads/LucaMaroglio/SQLNav/total?style=flat&color=yellow)](https://github.com/LucaMaroglio/SQLNav/releases)
 [![License](https://img.shields.io/github/license/LucaMaroglio/SQLNav?style=flat&color=red)](LICENSE)
 </div>
 
