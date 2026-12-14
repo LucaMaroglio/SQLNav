@@ -3,6 +3,14 @@
     <img src="icons/logoDark.png#gh-dark-mode-only" height="200" width="200" alt="SQLNav"/>
 </p>
 
+<div align="center">
+
+[![Release](https://img.shields.io/github/v/release/LucaMaroglio/SQLNav?style=flat&color=orange)](https://github.com/LucaMaroglio/SQLNav/releases)
+[![Last Commit](https://img.shields.io/github/last-commit/LucaMaroglio/SQLNav?style=flat&color=green)](YYYYYYYY)
+[![Downloads](https://img.shields.io/github/downloads/LucaMaroglio/SQLNav/total?style=flat&color=yellow)](XXXXXXX)
+[![License](https://img.shields.io/github/license/LucaMaroglio/SQLNav?style=flat&color=red)](LICENSE)
+</div>
+
 # SQLNav
 
 *[Read in English](README.md)*
@@ -15,6 +23,8 @@ anche tramite un tunnel SSH, e riunisce in un'unica finestra navigazione degli
 oggetti, modifica dei dati, editor SQL, dump SQL e strumenti di
 amministrazione.
 
+Inizialmente avevo pensato di chiamare questo progetto NaviCraft, DBCraft o SqlCraft, ma il mio obiettivo è realizzare uno strumento ispirato ma differente: non tutte le funzionalità dei prodotti commerciali saranno replicate e verranno aggiunte nuove feature. Per questo motivo il nome è differente: SQLNav!
+
 È scritto in C++20 con Qt 6 e KDE Frameworks 6 e dialoga con i server tramite
 le loro librerie client native (`libmariadb`, `libpq`, `sqlite3`), senza QtSql.
 Le due versioni nascono dallo stesso codice sorgente.
@@ -22,8 +32,6 @@ Le due versioni nascono dallo stesso codice sorgente.
 L'interfaccia è disponibile in italiano e in inglese, segue l'aspetto chiaro o
 scuro del sistema ed è liberamente ispirata a un famoso programma di gestione
 database (Navicat).
-
-Inizialmente avevo pensato di chiamare questo progetto NaviCraft, DBCraft o SqlCraft, ma il mio obiettivo è realizzare uno strumento ispirato ma differente: non tutte le funzionalità dei prodotti commerciali saranno replicate e verranno aggiunte nuove feature. Per questo motivo il nome è differente: SQLNav!
 
 Versione attuale: **0.2.0** — vedi le [note di rilascio](docs/rilasci/0.2.0.md)
 (versioni precedenti: [0.1.1](docs/rilasci/0.1.1.md),
