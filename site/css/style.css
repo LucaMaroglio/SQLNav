@@ -329,17 +329,20 @@ section { padding: 96px 0; }
 .engine .badge.b-system { background: linear-gradient(135deg, var(--teal), var(--navy-2)); }
 .engine-list.systems { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; }
 @media (max-width: 900px) { .engine-list.systems { grid-template-columns: minmax(0, 1fr); max-width: 460px; } }
-.systems-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 36px; align-items: center; margin-top: 48px; }
-@media (max-width: 900px) { .systems-grid { grid-template-columns: minmax(0, 1fr); } }
-.systems-grid figure { margin: 0; }
+.systems-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; margin-top: 48px; }
+.systems-grid figure { width: 100%; max-width: 900px; margin: 0 auto; }
 .systems-grid figcaption { margin-top: 12px; text-align: center; color: var(--muted); font-size: .9rem; }
-.table-wrap { overflow-x: auto; }
-.compare { width: 100%; border-collapse: collapse; font-size: .95rem; }
-.compare caption { text-align: left; font-weight: 800; color: var(--heading); margin-bottom: 10px; }
-.compare th, .compare td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
-.compare thead th, .compare tbody th { color: var(--heading); }
-.compare tbody th { font-weight: 600; }
-.compare kbd { padding: 1px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-family: inherit; font-size: .86em; white-space: nowrap; }
+.os-title { text-align: center; margin-bottom: 22px; }
+.os-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 740px) { .os-cards { grid-template-columns: minmax(0, 1fr); } }
+.card.os-card { padding: 28px 28px 18px; }
+.os-card h4 { display: flex; align-items: center; gap: .5em; margin: 0 0 14px; color: var(--heading); font-size: 1.2rem; line-height: 1.2; }
+.os-card h4 .icon { width: 26px; height: 26px; color: var(--accent); }
+.os-card dl { margin: 0; }
+.os-card dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding: 11px 0; border-top: 1px solid var(--border); }
+.os-card dt { color: var(--muted); font-size: .95rem; }
+.os-card dd { margin: 0; color: var(--heading); font-size: .95rem; font-weight: 600; }
+.os-card kbd { padding: 1px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); font-family: inherit; font-size: .86em; white-space: nowrap; }
 
 /* Download */
 .download-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; align-items: start; }

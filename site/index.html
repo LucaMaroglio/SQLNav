@@ -397,20 +397,35 @@
           </picture>
           <figcaption>The main window on macOS: native controls, menus in the menu bar.</figcaption>
         </figure>
-        <div class="table-wrap reveal">
-          <table class="compare">
-            <caption>Differences between the two versions</caption>
-            <thead><tr><td></td><th scope="col">Linux</th><th scope="col">macOS</th></tr></thead>
-            <tbody>
-            <tr><th scope="row">Passwords</th><td>KWallet or Secret Service</td><td>Keychain</td></tr>
-            <tr><th scope="row">Menus</th><td>in the window</td><td>in the menu bar</td></tr>
-            <tr><th scope="row">Command key</th><td><kbd>Ctrl</kbd></td><td><kbd>⌘</kbd></td></tr>
-            <tr><th scope="row">Delete an object</th><td><kbd>Delete</kbd></td><td><kbd>⌘</kbd> <kbd>⌫</kbd></td></tr>
-            <tr><th scope="row">Add / delete a record</th><td><kbd>Ctrl</kbd> <kbd>Ins</kbd> / <kbd>Ctrl</kbd> <kbd>Delete</kbd></td><td><kbd>⌘</kbd> <kbd>I</kbd> / <kbd>⌘</kbd> <kbd>⌫</kbd></td></tr>
-            <tr><th scope="row">Files from the file manager</th><td>—</td><td><code>.sql</code> and SQLite from the Finder</td></tr>
-            <tr><th scope="row">Package</th><td>Flatpak</td><td>DMG</td></tr>
-            </tbody>
-          </table>
+        <div class="reveal">
+          <h3 class="os-title">Differences between the two versions</h3>
+          <div class="os-cards">
+            <article class="card os-card">
+              <h4><svg class="icon" aria-hidden="true"><use href="img/icons.svg#laptop"/></svg>Linux</h4>
+              <dl>
+              <div><dt>Passwords</dt><dd>KWallet or Secret Service</dd></div>
+              <div><dt>Menus</dt><dd>in the window</dd></div>
+              <div><dt>Command key</dt><dd><kbd>Ctrl</kbd></dd></div>
+              <div><dt>Delete an object</dt><dd><kbd>Delete</kbd></dd></div>
+              <div><dt>Add a record</dt><dd><kbd>Ctrl</kbd> <kbd>Ins</kbd></dd></div>
+              <div><dt>Delete a record</dt><dd><kbd>Ctrl</kbd> <kbd>Delete</kbd></dd></div>
+              <div><dt>Package</dt><dd>Flatpak</dd></div>
+              </dl>
+            </article>
+            <article class="card os-card">
+              <h4><svg class="icon" aria-hidden="true"><use href="img/icons.svg#laptop"/></svg>macOS</h4>
+              <dl>
+              <div><dt>Passwords</dt><dd>Keychain</dd></div>
+              <div><dt>Menus</dt><dd>in the menu bar</dd></div>
+              <div><dt>Command key</dt><dd><kbd>⌘</kbd></dd></div>
+              <div><dt>Delete an object</dt><dd><kbd>⌘</kbd> <kbd>⌫</kbd></dd></div>
+              <div><dt>Add a record</dt><dd><kbd>⌘</kbd> <kbd>I</kbd></dd></div>
+              <div><dt>Delete a record</dt><dd><kbd>⌘</kbd> <kbd>⌫</kbd></dd></div>
+              <div><dt>Package</dt><dd>DMG</dd></div>
+              <div><dt>Files from the file manager</dt><dd><code>.sql</code> and SQLite from the Finder</dd></div>
+              </dl>
+            </article>
+          </div>
         </div>
       </div>
     </div>

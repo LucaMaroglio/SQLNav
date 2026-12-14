@@ -397,20 +397,35 @@
           </picture>
           <figcaption>La finestra principale su macOS: controlli nativi, menu nella barra dei menu.</figcaption>
         </figure>
-        <div class="table-wrap reveal">
-          <table class="compare">
-            <caption>Differenze fra le due versioni</caption>
-            <thead><tr><td></td><th scope="col">Linux</th><th scope="col">macOS</th></tr></thead>
-            <tbody>
-            <tr><th scope="row">Password</th><td>KWallet o Secret Service</td><td>Portachiavi</td></tr>
-            <tr><th scope="row">Menu</th><td>nella finestra</td><td>nella barra dei menu</td></tr>
-            <tr><th scope="row">Tasto dei comandi</th><td><kbd>Ctrl</kbd></td><td><kbd>⌘</kbd></td></tr>
-            <tr><th scope="row">Eliminare un oggetto</th><td><kbd>Canc</kbd></td><td><kbd>⌘</kbd> <kbd>⌫</kbd></td></tr>
-            <tr><th scope="row">Aggiungere / eliminare un record</th><td><kbd>Ctrl</kbd> <kbd>Ins</kbd> / <kbd>Ctrl</kbd> <kbd>Canc</kbd></td><td><kbd>⌘</kbd> <kbd>I</kbd> / <kbd>⌘</kbd> <kbd>⌫</kbd></td></tr>
-            <tr><th scope="row">File dal gestore di file</th><td>—</td><td><code>.sql</code> e SQLite dal Finder</td></tr>
-            <tr><th scope="row">Pacchetto</th><td>Flatpak</td><td>DMG</td></tr>
-            </tbody>
-          </table>
+        <div class="reveal">
+          <h3 class="os-title">Differenze fra le due versioni</h3>
+          <div class="os-cards">
+            <article class="card os-card">
+              <h4><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#laptop"/></svg>Linux</h4>
+              <dl>
+              <div><dt>Password</dt><dd>KWallet o Secret Service</dd></div>
+              <div><dt>Menu</dt><dd>nella finestra</dd></div>
+              <div><dt>Tasto dei comandi</dt><dd><kbd>Ctrl</kbd></dd></div>
+              <div><dt>Eliminare un oggetto</dt><dd><kbd>Canc</kbd></dd></div>
+              <div><dt>Aggiungere un record</dt><dd><kbd>Ctrl</kbd> <kbd>Ins</kbd></dd></div>
+              <div><dt>Eliminare un record</dt><dd><kbd>Ctrl</kbd> <kbd>Canc</kbd></dd></div>
+              <div><dt>Pacchetto</dt><dd>Flatpak</dd></div>
+              </dl>
+            </article>
+            <article class="card os-card">
+              <h4><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#laptop"/></svg>macOS</h4>
+              <dl>
+              <div><dt>Password</dt><dd>Portachiavi</dd></div>
+              <div><dt>Menu</dt><dd>nella barra dei menu</dd></div>
+              <div><dt>Tasto dei comandi</dt><dd><kbd>⌘</kbd></dd></div>
+              <div><dt>Eliminare un oggetto</dt><dd><kbd>⌘</kbd> <kbd>⌫</kbd></dd></div>
+              <div><dt>Aggiungere un record</dt><dd><kbd>⌘</kbd> <kbd>I</kbd></dd></div>
+              <div><dt>Eliminare un record</dt><dd><kbd>⌘</kbd> <kbd>⌫</kbd></dd></div>
+              <div><dt>Pacchetto</dt><dd>DMG</dd></div>
+              <div><dt>File dal gestore di file</dt><dd><code>.sql</code> e SQLite dal Finder</dd></div>
+              </dl>
+            </article>
+          </div>
         </div>
       </div>
     </div>
