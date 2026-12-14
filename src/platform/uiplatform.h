@@ -14,6 +14,11 @@ class KXmlGuiWindow;
 class QAbstractItemView;
 class QObject;
 
+namespace KTextEditor
+{
+class View;
+}
+
 /// Differenze dell'interfaccia fra Linux (Plasma) e macOS, raccolte qui per non
 /// spargere condizioni sul sistema nel resto dell'app.
 namespace SQLNav::Platform
@@ -60,5 +65,8 @@ QList<QKeySequence> deleteRecordShortcuts();
 
 /// Scorciatoie del sistema che l'editor non deve usare per sé.
 QList<QKeySequence> reservedShortcuts();
+
+/// Comandi del sistema che mancano all'editor di testo (macOS: ⌘⌫ cancella fino a inizio riga).
+void setupTextEditor(KTextEditor::View *view);
 
 } // namespace SQLNav::Platform

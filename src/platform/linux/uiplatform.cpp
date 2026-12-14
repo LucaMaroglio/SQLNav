@@ -74,4 +74,8 @@ QList<QKeySequence> reservedShortcuts()
     return {};
 }
 
+void setupTextEditor(KTextEditor::View *)
+{
+}
+
 } // namespace SQLNav::Platform

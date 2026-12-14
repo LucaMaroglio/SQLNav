@@ -3,6 +3,8 @@
 
 #include "ui/design/objecteditor.h"
 
+#include "platform/uiplatform.h"
+
 #include "core/connection/connectionstore.h"
 #include "core/design/objectsource.h"
 #include "ui/catalog/catalogui.h"
@@ -79,6 +81,7 @@ ObjectEditor::ObjectEditor(ConnectionManager *manager, const QUuid &connection, 
     m_doc = KTextEditor::Editor::instance()->createDocument(this);
     m_view = m_doc->createView(this);
     m_view->setContextMenu(m_view->defaultContextMenu());
+    Platform::setupTextEditor(m_view);
     m_view->setConfigValue(QStringLiteral("line-numbers"), true);
     m_view->setConfigValue(QStringLiteral("folding-bar"), true);
     m_view->setConfigValue(QStringLiteral("scrollbar-minimap"), false);

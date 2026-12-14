@@ -8,6 +8,8 @@
 #include <KLocalizedString>
 #include <KPageDialog>
 #include <KPageWidget>
+#include <KTextEditor/Document>
+#include <KTextEditor/View>
 #include <KXmlGuiWindow>
 
 #include <QAbstractItemView>
@@ -381,6 +383,36 @@ QList<QKeySequence> reservedShortcuts()
             QKeySequence(Qt::CTRL | Qt::Key_Comma),
             QKeySequence(Qt::CTRL | Qt::Key_Q),
             QKeySequence(Qt::CTRL | Qt::Key_W)};
+}
+
+void setupTextEditor(KTextEditor::View *view)
+{
+    // Kate assegna ⌥⌫ (parola) ma non ⌘⌫, che nei campi di testo funziona già.
+    auto *action = new QAction(view);
+    action->setObjectName(QStringLiteral("delete_to_line_start"));
+    action->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Backspace));
+    action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    QObject::connect(action, &QAction::triggered, view, [view] {
+        KTextEditor::Document *document = view->document();
+        if (!document->isReadWrite()) {
+            return;
+        }
+        if (view->selection()) {
+            view->removeSelectionText();
+            return;
+        }
+        const KTextEditor::Cursor cursor = view->cursorPosition();
+        KTextEditor::Cursor start(cursor.line(), 0);
+        if (cursor.column() == 0) {
+            if (cursor.line() == 0) {
+                return;
+            }
+            // A inizio riga unisce la riga alla precedente, come negli editor di macOS.
+            start = KTextEditor::Cursor(cursor.line() - 1, document->lineLength(cursor.line() - 1));
+        }
+        document->removeText(KTextEditor::Range(start, cursor));
+    });
+    view->addAction(action);
 }
 
 } // namespace SQLNav::Platform

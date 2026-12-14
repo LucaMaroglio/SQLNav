@@ -246,6 +246,7 @@ void QueryView::setupUi()
                     QKeySequence(Qt::Key_F5),
                     QKeySequence(Qt::CTRL | Qt::Key_Y)});
     stripShortcuts(m_view, Platform::reservedShortcuts());
+    Platform::setupTextEditor(m_view);
     QString mode = QStringLiteral("SQL");
     if (isMySqlFamily(m_engine)) {
         mode = QStringLiteral("SQL (MySQL)");

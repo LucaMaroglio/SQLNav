@@ -308,6 +308,47 @@ private Q_SLOTS:
         }));
     }
 
+    /// macOS: ⌘⌫ cancella fino a inizio riga; altrove l'azione non esiste.
+    void deleteToLineStart()
+    {
+        auto view = newView();
+        auto *erase = view->editor()->findChild<QAction *>(QStringLiteral("delete_to_line_start"));
+#ifdef Q_OS_MACOS
+        QVERIFY(erase);
+        view->show();
+        view->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(view.get()));
+        view->editor()->setFocus();
+        QTRY_VERIFY(QApplication::focusWidget());
+        const auto press = [] {
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Backspace, Qt::ControlModifier);
+        };
+
+        view->setText(QStringLiteral("SELECT 1;\nSELECT 2;"));
+        view->editor()->setCursorPosition(KTextEditor::Cursor(1, 7));
+        press();
+        QCOMPARE(view->document()->text(), QStringLiteral("SELECT 1;\n2;"));
+        press(); // a inizio riga: unisce alla precedente
+        QCOMPARE(view->document()->text(), QStringLiteral("SELECT 1;2;"));
+        auto *undo = view->editor()->actionCollection()->action(QStringLiteral("edit_undo"));
+        QVERIFY(undo);
+        undo->trigger();
+        QCOMPARE(view->document()->text(), QStringLiteral("SELECT 1;\n2;"));
+
+        // Con una selezione toglie solo quella; a inizio documento non fa nulla.
+        view->setText(QStringLiteral("SELECT abc"));
+        view->editor()->setSelection(KTextEditor::Range(0, 7, 0, 9));
+        press();
+        QCOMPARE(view->document()->text(), QStringLiteral("SELECT c"));
+        view->editor()->setCursorPosition(KTextEditor::Cursor(0, 0));
+        press();
+        QCOMPARE(view->document()->text(), QStringLiteral("SELECT c"));
+        view->document()->setModified(false);
+#else
+        QVERIFY(!erase);
+#endif
+    }
+
     void closedConnection()
     {
         auto view = newView();
