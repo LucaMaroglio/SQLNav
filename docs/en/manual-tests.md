@@ -483,3 +483,19 @@ user. The same commands are in the *File* menu.
 5. *Edit* and *Delete* are disabled for `mysql`, `information_schema`,
    `performance_schema` and `sys`. With PostgreSQL the database set in the
    connection cannot be deleted: a message explains why.
+
+## 15. Updates
+
+Use a package with a version older than the one published on GitHub.
+
+1. Startup: the main window can be used right away; after a few seconds *Software
+   Update* appears, without blocking the rest or taking the focus.
+2. *Download and Update*: bar, downloaded amount and animated indicator. *Stop* goes
+   back to the offer; *Continue in Background* hides the window, which comes back at
+   the end.
+3. *Later*: you can keep working; the new version starts the next time SQLNav is
+   opened (*Help ▸ About*; *SQLNav* menu on macOS).
+4. *Restart Now* with a modified query: it asks whether to save; if you cancel, the
+   application stays open.
+5. Without a network: no message at startup; *Check for Updates…* shows the error.
+6. With the latest version: *Check for Updates…* answers that SQLNav is up to date.

@@ -5,6 +5,7 @@
 
 #include "core/admin/databaseadmin.h"
 #include "core/design/objectsource.h"
+#include "core/update/updater.h"
 
 #include "platform/uiplatform.h"
 #include "ui/admin/databasedialog.h"
@@ -32,6 +33,7 @@
 #include "ui/transfer/executesqlfiledialog.h"
 #include "ui/transfer/exportwizard.h"
 #include "ui/transfer/importwizard.h"
+#include "ui/update/updatedialog.h"
 
 #include <KActionCollection>
 #include <KActionMenu>
@@ -82,6 +84,9 @@ QString placeholderHtml(const QString &text)
 {
     return QStringLiteral("<p style='color:%INACTIVE%'>%1</p>").replace(QStringLiteral("%INACTIVE%"), semanticColorName(SemanticColor::Inactive)).arg(text.toHtmlEscaped());
 }
+
+/// Attesa prima del controllo degli aggiornamenti, per non pesare sull'avvio.
+constexpr int kUpdateCheckDelayMs = 3000;
 
 /// Azioni della toolbar per le categorie di oggetti.
 const struct {
@@ -518,6 +523,29 @@ void MainWindow::setupActions()
     QAction *structureSync = ac->addAction(QStringLiteral("structure_sync"), this, &MainWindow::openStructureSync);
     structureSync->setText(i18n("Structure Synchronization…"));
     structureSync->setIcon(icon(QStringLiteral("sqlnav-structure-sync")));
+
+    // --- Aiuto ------------------------------------------------------------------
+    QAction *checkUpdates = ac->addAction(QStringLiteral("check_updates"), this, [this] {
+        m_updateDialog->checkNow();
+    });
+    checkUpdates->setText(i18n("Check for Updates…"));
+    checkUpdates->setIcon(QIcon::fromTheme(QStringLiteral("update-none")));
+    checkUpdates->setVisible(false); // fino a setUpdater()
+}
+
+void MainWindow::setUpdater(Updater *updater)
+{
+    m_updateDialog = new UpdateDialog(updater, this);
+    actionCollection()->action(QStringLiteral("check_updates"))->setVisible(true);
+    connect(m_updateDialog, &UpdateDialog::restartRequested, this, [this, updater] {
+        // Chiusura normale: se ci sono modifiche non salvate si può annullare.
+        updater->setRestart(true);
+        if (!close()) {
+            updater->setRestart(false);
+        }
+    });
+    // Dopo la comparsa della finestra e l'apertura automatica delle connessioni.
+    QTimer::singleShot(kUpdateCheckDelayMs, updater, &Updater::check);
 }
 
 void MainWindow::configure()

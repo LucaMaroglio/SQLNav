@@ -4,7 +4,9 @@ target_link_libraries(sqlnav PRIVATE
     sqlnav_ui
     KF6::CoreAddons
     KF6::I18n
+    KF6::WidgetsAddons
 )
+target_compile_definitions(sqlnav PRIVATE SQLNAV_UPDATE_URL="${SQLNAV_UPDATE_URL}")
 
 if(APPLE)
     # Le cartelle .lproj dichiarano le lingue: senza, macOS lascia in inglese

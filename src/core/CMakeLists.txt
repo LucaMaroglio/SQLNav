@@ -31,6 +31,10 @@ add_library(sqlnav_core STATIC
     connection/secretstore.cpp
     connection/session.cpp
     connection/sshtunnel.cpp
+    update/release.cpp
+    update/updater.cpp
+    update/updater.h
+    update/updateinstaller.h
     driver/connection.cpp
     driver/engine.cpp
     driver/sqldialect.cpp
@@ -39,6 +43,7 @@ add_library(sqlnav_core STATIC
     driver/sqlite/sqliteconnection.cpp
     ../platform/corepaths.h
     ../platform/${SQLNAV_PLATFORM}/corepaths.cpp
+    ../platform/${SQLNAV_PLATFORM}/updateinstaller.cpp
 )
 
 target_include_directories(sqlnav_core PUBLIC
@@ -50,6 +55,8 @@ target_link_libraries(sqlnav_core
     PUBLIC
         Qt6::Core
     PRIVATE
+        Qt6::Concurrent
+        Qt6::Network
         KF6::I18n
         KF6::Archive
         PkgConfig::MariaDB

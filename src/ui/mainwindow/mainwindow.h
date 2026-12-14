@@ -22,6 +22,11 @@ class QTabWidget;
 class QWidget;
 class KToggleAction;
 
+namespace SQLNav::Core
+{
+class Updater;
+}
+
 namespace SQLNav::Ui
 {
 
@@ -34,6 +39,7 @@ class QueryView;
 class ServerMonitorView;
 class EditorTab;
 class TableDesigner;
+class UpdateDialog;
 
 /// Finestra principale: navigatore | area a schede | pannello informazioni.
 /// Menu e toolbar sono definiti in data/sqlnavui.rc (KXmlGui).
@@ -49,6 +55,10 @@ public:
 
     /// Apre un file .sql in una nuova query o un database SQLite come connessione.
     void openFile(const QString &path);
+
+    /// Attiva gli aggiornamenti: voce di menu, finestra e, dopo l'avvio, un
+    /// controllo automatico. updater deve durare più della finestra.
+    void setUpdater(Core::Updater *updater);
 
 protected:
     bool queryClose() override;
@@ -160,6 +170,7 @@ private:
     QTabWidget *m_tabs = nullptr;
     ObjectList *m_objectList = nullptr;
     InfoPane *m_infoPane = nullptr;
+    UpdateDialog *m_updateDialog = nullptr;
     QLabel *m_statusLabel = nullptr;
     QLabel *m_objectsLabel = nullptr;
 

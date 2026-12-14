@@ -483,3 +483,20 @@ Solo sui server di prova (container Podman); per MySQL e MariaDB serve l'utente
 5. *Modifica* ed *Elimina* sono disattivate per `mysql`, `information_schema`,
    `performance_schema` e `sys`. Con PostgreSQL il database indicato nella
    connessione non si elimina: compare un messaggio che lo spiega.
+
+## 15. Aggiornamenti
+
+Serve un pacchetto con una versione precedente a quella pubblicata su GitHub.
+
+1. Avvio: la finestra principale è subito utilizzabile; dopo qualche secondo compare
+   *Aggiornamento software*, che non blocca il resto e non toglie il fuoco.
+2. *Scarica e aggiorna*: barra, quantità scaricata e indicatore animato.
+   *Interrompi* torna alla proposta; *Continua in background* nasconde la finestra,
+   che ricompare alla fine.
+3. *Più tardi*: si continua a lavorare; all'apertura successiva parte la nuova
+   versione (*Aiuto ▸ Informazioni*; su macOS menu *SQLNav*).
+4. *Riavvia ora* con una query modificata: chiede se salvare; annullando, l'app
+   resta aperta.
+5. Senza rete: all'avvio nessun messaggio; *Controlla aggiornamenti…* mostra l'errore.
+6. Con la versione più recente: *Controlla aggiornamenti…* risponde che SQLNav è
+   aggiornato.

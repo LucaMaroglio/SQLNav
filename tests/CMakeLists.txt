@@ -19,6 +19,18 @@ ecm_add_tests(
     LINK_LIBRARIES sqlnav_core Qt6::Test
 )
 
+# Aggiornamenti, con un server HTTP locale al posto di GitHub.
+ecm_add_tests(
+    core/updatertest.cpp
+    LINK_LIBRARIES sqlnav_core Qt6::Test Qt6::Network
+)
+ecm_add_tests(
+    ui/updatedialogtest.cpp
+    LINK_LIBRARIES sqlnav_ui Qt6::Test Qt6::Network
+)
+target_include_directories(updatedialogtest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/core)
+set_tests_properties(updatertest updatedialogtest PROPERTIES TIMEOUT 60)
+
 # I test che usano i DB di prova leggono i file generati in dev/data/.
 foreach(t databaseadmintest catalogtest connectionprofiletest drivertest sqldumptest sshtunneltest tabledatatest tabledesigntest tablecopytest datatransfertest servermonitortest useradmintest structuresynctest erdiagramtest)
     target_compile_definitions(${t} PRIVATE SQLNAV_SOURCE_DIR="${CMAKE_SOURCE_DIR}")

@@ -61,6 +61,8 @@ add_library(sqlnav_ui STATIC
     objects/objectlist.h
     info/infopane.cpp
     info/infopane.h
+    update/updatedialog.cpp
+    update/updatedialog.h
     mainwindow/editmenu.cpp
     mainwindow/editmenu.h
     mainwindow/mainwindow.cpp

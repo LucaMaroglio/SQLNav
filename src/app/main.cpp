@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include "core/buildinfo.h"
+#include "core/update/updater.h"
 #include "platform/uiplatform.h"
 #include "sqlnav-version.h"
 #include "ui/appearance.h"
@@ -11,10 +12,12 @@
 
 #include <KAboutData>
 #include <KLocalizedString>
+#include <KMessageBox>
 
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QIcon>
+#include <QStandardPaths>
 
 int main(int argc, char *argv[])
 {
@@ -51,12 +54,23 @@ int main(int argc, char *argv[])
     parser.process(app);
     about.processCommandLine(&parser);
 
+    SQLNav::Core::Updater updater(QStringLiteral(SQLNAV_VERSION_STRING),
+                                  QUrl(QStringLiteral(SQLNAV_UPDATE_URL)),
+                                  QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/updates"),
+                                  SQLNav::Platform::createUpdateInstaller());
+
     auto *window = new SQLNav::Ui::MainWindow;
     window->setAttribute(Qt::WA_DeleteOnClose);
+    window->setUpdater(&updater);
     window->show();
     SQLNav::Platform::onFileOpened(window, [window](const QString &path) {
         window->openFile(path);
     });
 
-    return app.exec();
+    const int code = app.exec();
+    QString error;
+    if (!updater.finish(&error)) {
+        KMessageBox::error(nullptr, error, i18n("Software Update"));
+    }
+    return code;
 }

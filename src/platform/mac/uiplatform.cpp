@@ -267,6 +267,7 @@ void setupMainWindow(KXmlGuiWindow *window)
         {"help_about_app", QAction::AboutRole},
         {"options_configure", QAction::PreferencesRole},
         {"file_quit", QAction::QuitRole},
+        {"check_updates", QAction::ApplicationSpecificRole}, // nel menu dell'app, come di consueto
     };
     for (const auto &r : roles) {
         if (QAction *action = ac->action(QString::fromLatin1(r.name))) {

@@ -50,7 +50,7 @@ flatpak install --user SQLNav-<version>.flatpak
 flatpak run it.lucamaroglio.sqlnav
 ```
 
-To update with a newer package:
+SQLNav [updates itself](#updating-from-the-application). To do it by hand:
 `flatpak install --user --reinstall SQLNav-<version>.flatpak` (replaces the
 installed version; connections and settings are kept). Translations are
 inside the application (`separate-locales: false`): with the separate
@@ -71,6 +71,14 @@ which is a **destructive** operation (saved connections, history).
 | `--filesystem=home` | SQLite files (with `-journal`/`-wal` in the same folder: the document portal exposes a single file), dumps, import/export, keys and `known_hosts` in `~/.ssh` |
 | `--talk-name=org.kde.kwalletd6`, `org.kde.kwalletd5`, `org.freedesktop.secrets` | passwords in the keychain (KWallet on Plasma 6 and 5, Secret Service) |
 | `--talk-name=org.freedesktop.Notifications` | notifications |
+| `--talk-name=org.freedesktop.Flatpak` | updating from the application: runs `flatpak install` on the system |
+
+⚠️ `org.freedesktop.Flatpak` allows commands to run outside the sandbox. It can be
+removed: SQLNav then offers the download page instead of updating itself.
+
+```bash
+flatpak override --user --no-talk-name=org.freedesktop.Flatpak it.lucamaroglio.sqlnav
+```
 
 ## Differences from the native build
 
@@ -85,6 +93,36 @@ which is a **destructive** operation (saved connections, history).
   opened only through the portal's file chooser; SQLite files outside the
   home folder must be copied into it, or a permission can be added with
   `flatpak override --user --filesystem=<path> it.lucamaroglio.sqlnav`.
+
+## Updating from the application
+
+A few seconds after it starts, SQLNav reads the latest release from the GitHub API
+in the background. If it is newer, a window with *Download and Update* appears;
+without a network, or if there is nothing new, nothing is shown. *Check for Updates…*
+(*Help* menu; *SQLNav* menu on macOS) repeats the check. When the update is
+finished you can restart right away or later.
+
+| System | Package | Installation |
+|---|---|---|
+| Linux, x86_64 Flatpak | `SQLNav-<version>.flatpak` | `flatpak install --reinstall` for the user or the system, like the copy in use |
+| macOS | `SQLNav-<version>-<architecture>.dmg` | the new application is copied next to the one in use and replaces it on exit |
+| Windows (future) | `SQLNav-<version>-<architecture>.exe` | setup program started on exit; requirements in `src/platform/windows/updateinstaller.cpp` |
+| Build from source, folder not writable | — | the release page opens |
+
+Rules for releases:
+
+- the tag is `v<version>` and the release is neither a draft nor a pre-release;
+- the file names are those in the table: with a different name SQLNav opens the
+  release page instead of updating itself;
+- the files must be uploaded before the release is published.
+
+The downloaded file is installed only if its size and SHA-256 are those reported by
+GitHub. This is an integrity check: the packages have no signature of their own, so
+authenticity depends on the GitHub account and on HTTPS.
+
+The shared code is in `src/core/update/` and `src/ui/update/`; the only part that
+differs between systems is `src/platform/<system>/updateinstaller.cpp`. To test with a
+local server, change the address with `-DSQLNAV_UPDATE_URL=…`.
 
 ## macOS
 
@@ -145,7 +183,7 @@ xattr -dr com.apple.quarantine /Applications/SQLNav.app
 
 ### Update and removal
 
-To update, drag the new version to *Applications*, replacing the existing one:
+SQLNav [updates itself](#updating-from-the-application). To do it by hand, drag the new version to *Applications*, replacing the existing one:
 connections and settings are kept. To uninstall, move the app to the Trash. The
 data stays in `~/Library/Preferences/sqlnav/` (connections, without passwords)
 and `~/Library/Preferences/sqlnavrc` (settings); to remove the passwords from

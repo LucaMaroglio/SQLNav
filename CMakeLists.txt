@@ -28,7 +28,7 @@ ecm_setup_version(${PROJECT_VERSION}
 )
 
 # --- Qt e KDE Frameworks ---------------------------------------------------
-find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Widgets Svg Concurrent Test)
+find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui Widgets Network Svg Concurrent Test)
 find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS
     Archive
     CoreAddons
@@ -56,6 +56,9 @@ set_package_properties(PostgreSQL PROPERTIES DESCRIPTION "libpq" TYPE REQUIRED)
 set_package_properties(SQLite3 PROPERTIES DESCRIPTION "SQLite 3" TYPE REQUIRED)
 set_package_properties(LibSSH PROPERTIES DESCRIPTION "libssh (tunnel SSH)" TYPE REQUIRED)
 set_package_properties(Qt6Keychain PROPERTIES DESCRIPTION "QtKeychain (password nel portachiavi)" TYPE REQUIRED)
+
+# Controllo degli aggiornamenti. Si cambia solo per provarlo con un server locale.
+set(SQLNAV_UPDATE_URL "https://api.github.com/repos/LucaMaroglio/SQLNav/releases/latest" CACHE STRING "Ultimo rilascio di SQLNav (API di GitHub)")
 
 add_definitions(
     -DQT_NO_CAST_FROM_ASCII

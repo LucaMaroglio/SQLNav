@@ -27,6 +27,9 @@ finish-args:
   - --talk-name=org.kde.kwalletd5
   - --talk-name=org.freedesktop.secrets
   - --talk-name=org.freedesktop.Notifications
+  # Aggiornamento dall'app: esegue "flatpak install" sul sistema (flatpak-spawn --host).
+  # Permette comandi fuori dalla sandbox; senza, SQLNav propone la pagina di download.
+  - --talk-name=org.freedesktop.Flatpak
 cleanup:
   - /include
   - /lib/pkgconfig

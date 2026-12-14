@@ -1,6 +1,9 @@
-# Differenze fra i sistemi: src/platform/linux o src/platform/mac.
+# Differenze fra i sistemi: src/platform/linux, mac o windows. Per Windows c'è
+# solo l'installatore degli aggiornamenti.
 if(APPLE)
     set(SQLNAV_PLATFORM mac)
+elseif(WIN32)
+    set(SQLNAV_PLATFORM windows)
 else()
     set(SQLNAV_PLATFORM linux)
 endif()
