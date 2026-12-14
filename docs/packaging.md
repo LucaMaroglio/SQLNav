@@ -102,8 +102,11 @@ scripts/macos-package.sh            # Apple Silicon
 scripts/macos-package.sh --intel    # Intel
 ```
 
-Servono Xcode 26, le dipendenze di KDE Craft in `~/CraftRoot-<architettura>` e
-le librerie di `packaging/macos/build-db-libs.sh`. I risultati sono in `out/`
+Servono Xcode 26, le dipendenze di KDE Craft in `~/CraftRoot-<architettura>`, le
+librerie di `packaging/macos/build-db-libs.sh` e la correzione di Qt di
+`packaging/macos/build-qtbase.sh`. Senza quest'ultima, Qt 6.11.1 può far chiudere
+l'app con macOS 27.2, 26.7.2, 15.8.2 e successivi (QTBUG-147602): lo script se ne
+accorge e non crea il pacchetto. I risultati sono in `out/`
 (esclusa da git) e sostituiscono quelli precedenti. Lo script si ferma se un
 file del pacchetto dipende da qualcosa che sta fuori dall'app, se è per
 un'altra architettura o se richiede un macOS più recente di quello dichiarato.
@@ -114,6 +117,8 @@ un'altra architettura o se richiede un macOS più recente di quello dichiarato.
 | `packaging/macos/build-icon.sh` | icona: `Assets.car` e `SQLNav.icns` da `icons/macos/SQLNav.icon` |
 | `scripts/macos-package.sh` | build, bundle, controlli, firma e `.dmg` |
 | `packaging/macos/libcxx-compat.cpp` | solo Intel: `std::pmr`, che manca nella libreria C++ di macOS 13 e serve a KTextEditor e KConfigWidgets |
+| `packaging/macos/build-qtbase.sh` | corregge QtGui 6.11.1 con la patch ufficiale in `packaging/macos/qt-patches/`; non serve più da Qt 6.11.2 |
+| `packaging/macos/qt-colorspace-check.c` | controllo della correzione, eseguito da `macos-package.sh` |
 | `packaging/macos/build-test-kit.sh` | kit di prova (`.zip`) per un Mac senza ambiente di sviluppo: test automatici, schermate e prove a mano |
 
 ### Installazione e primo avvio

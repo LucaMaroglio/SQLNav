@@ -103,8 +103,11 @@ scripts/macos-package.sh --intel    # Intel
 ```
 
 Requirements: Xcode 26, the KDE Craft dependencies in
-`~/CraftRoot-<architecture>` and the libraries built by
-`packaging/macos/build-db-libs.sh`. The results are in `out/` (ignored by git)
+`~/CraftRoot-<architecture>`, the libraries built by
+`packaging/macos/build-db-libs.sh` and the Qt fix applied by
+`packaging/macos/build-qtbase.sh`. Without the latter, Qt 6.11.1 can crash the
+application on macOS 27.2, 26.7.2, 15.8.2 and later (QTBUG-147602): the script
+detects it and does not create the package. The results are in `out/` (ignored by git)
 and replace the previous ones. The script stops if a file in the package
 depends on anything outside the application, is built for another architecture
 or requires a newer macOS than the declared one.
@@ -115,6 +118,8 @@ or requires a newer macOS than the declared one.
 | `packaging/macos/build-icon.sh` | icon: `Assets.car` and `SQLNav.icns` from `icons/macos/SQLNav.icon` |
 | `scripts/macos-package.sh` | build, bundle, checks, signature and `.dmg` |
 | `packaging/macos/libcxx-compat.cpp` | Intel only: `std::pmr`, missing from the macOS 13 C++ library and needed by KTextEditor and KConfigWidgets |
+| `packaging/macos/build-qtbase.sh` | fixes QtGui 6.11.1 with the official patch in `packaging/macos/qt-patches/`; no longer needed from Qt 6.11.2 |
+| `packaging/macos/qt-colorspace-check.c` | check for the fix, run by `macos-package.sh` |
 | `packaging/macos/build-test-kit.sh` | test kit (`.zip`) for a Mac without a development environment: automatic tests, screenshots and manual checks |
 
 ### Installation and first launch

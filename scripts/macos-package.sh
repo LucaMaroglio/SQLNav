@@ -184,6 +184,19 @@ for f in "$APP"/Contents/Frameworks/*.framework; do codesign "${options[@]}" "$f
 codesign "${options[@]}" "$APP"
 codesign --verify --deep --strict "$APP"
 
+if [[ $IDENTITY == - ]]; then # con il runtime protetto la libreria non si caricherebbe
+    step "Spazio colore delle immagini (QTBUG-147602)"
+    CHECK=$(mktemp -d)
+    xcrun clang -arch "$ARCH" -dynamiclib packaging/macos/qt-colorspace-check.c \
+        -framework CoreGraphics -framework CoreFoundation -o "$CHECK/check.dylib"
+    # --version imposta l'icona dell'app ed esce senza aprire finestre.
+    result=$(DYLD_INSERT_LIBRARIES="$CHECK/check.dylib" "$APP/Contents/MacOS/sqlnav" --version 2>&1 >/dev/null | grep '^colorspace-check:') || true
+    rm -rf -- "$CHECK"
+    echo "$result"
+    [[ $result =~ ^colorspace-check:\ [1-9][0-9]*\ immagini,\ 0\ errori$ ]] \
+        || { echo "Qt senza la correzione (packaging/macos/build-qtbase.sh $ARCH): pacchetto non creato." >&2; exit 1; }
+fi
+
 step "Immagine disco"
 IMAGE=$(mktemp -d)
 trap 'rm -rf -- "$IMAGE"' EXIT
