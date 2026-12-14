@@ -8,6 +8,9 @@
 #   LANGUAGE=it LANG=it_IT.UTF-8 LC_ALL=it_IT.UTF-8 build/debug/bin/sqlnav-snapshots <dir>/snap-it [--dark]
 # (cartelle snap-en, snap-en-dark, snap-it, snap-it-dark; servono i container di prova).
 #
+# main-window-macos(-dark).webp non passano da qui: sono schermate della finestra
+# vera su macOS, riprese a mano (sqlnav-snapshots non include la barra del titolo).
+#
 # Uso: scripts/site-images.py <dir>
 import sys
 from pathlib import Path
@@ -38,9 +41,9 @@ FONT_BOLD = "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"
 FONT_REG = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
 
 OG_TEXT = {
-    "en": ("Native database client for KDE Plasma",
+    "en": ("Native database client for Linux and macOS",
            "MySQL · MariaDB · PostgreSQL · SQLite  —  free and open source"),
-    "it": ("Client database nativo per KDE Plasma",
+    "it": ("Client database nativo per Linux e macOS",
            "MySQL · MariaDB · PostgreSQL · SQLite  —  libero e open source"),
 }
 

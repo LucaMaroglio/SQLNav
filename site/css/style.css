@@ -3,7 +3,7 @@
  *
  * Landing page di SQLNav. Colori presi dal logo: blu notte e verde acqua
  * dello sfondo, ciano dell'onda, arancio della bandiera e di "Nav".
- * Il tema segue prefers-color-scheme, come l'applicazione segue Plasma. */
+ * Il tema segue prefers-color-scheme, come l'applicazione segue il sistema. */
 
 :root {
     --navy: #0c1265;
@@ -323,16 +323,30 @@ section { padding: 96px 0; }
 .scope { margin: 44px auto 0; max-width: 860px; text-align: center; color: #9fb5d3; font-size: .95rem; }
 .scope b { color: #fff; }
 
+/* Sistemi supportati */
+.engine .badge.b-system { background: linear-gradient(135deg, var(--teal), var(--navy-2)); }
+.systems-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 36px; align-items: center; margin-top: 48px; }
+@media (max-width: 900px) { .systems-grid { grid-template-columns: minmax(0, 1fr); } }
+.systems-grid figure { margin: 0; }
+.systems-grid figcaption { margin-top: 12px; text-align: center; color: var(--muted); font-size: .9rem; }
+.table-wrap { overflow-x: auto; }
+.compare { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.compare caption { text-align: left; font-weight: 800; color: var(--heading); margin-bottom: 10px; }
+.compare th, .compare td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+.compare thead th, .compare tbody th { color: var(--heading); }
+.compare tbody th { font-weight: 600; }
+.compare kbd { padding: 1px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-family: inherit; font-size: .86em; white-space: nowrap; }
+
 /* Download */
-.download-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 26px; align-items: start; }
+.download-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; align-items: start; }
+.card.wide { grid-column: 1 / -1; }
 @media (max-width: 900px) { .download-grid { grid-template-columns: minmax(0, 1fr); } }
 .card { min-width: 0; padding: 32px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
-.card.featured { border: 2px solid var(--orange); box-shadow: var(--shadow); position: relative; }
-.card .label { position: absolute; top: -13px; left: 28px; background: var(--orange); color: #fff; padding: 2px 12px; border-radius: 999px; font-size: .8rem; font-weight: 800; }
 .card h3 { display: flex; align-items: center; gap: .5em; font-size: 1.35rem; }
 .card h3 .icon { color: var(--accent); width: 28px; height: 28px; }
 .card p { color: var(--muted); }
 .card .btn { margin: 4px 0 18px; }
+#download-macos .btn { display: flex; justify-content: center; margin: 4px 0 12px; }
 .steps { counter-reset: step; list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 14px; }
 .steps li { counter-increment: step; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 6px 12px; align-items: start; }
 .steps li::before {

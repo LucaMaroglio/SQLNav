@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SQLNav — native database client for KDE Plasma</title>
-<meta name="description" content="SQLNav is a free and open source database client for KDE Plasma 6: MySQL, MariaDB, PostgreSQL and SQLite, SSH tunnels, data editing, SQL editor, SQL dumps and structure synchronization.">
+<title>SQLNav — native database client for Linux and macOS</title>
+<meta name="description" content="SQLNav is a free and open source database client for Linux and macOS: MySQL, MariaDB, PostgreSQL and SQLite, SSH tunnels, data editing, SQL editor, SQL dumps and structure synchronization.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5f8fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#070c2b" media="(prefers-color-scheme: dark)">
-<link rel="canonical" href="https://lucamaroglio.github.io/SQLNav/">
-<link rel="alternate" hreflang="en" href="https://lucamaroglio.github.io/SQLNav/">
-<link rel="alternate" hreflang="it" href="https://lucamaroglio.github.io/SQLNav/it/">
-<link rel="alternate" hreflang="x-default" href="https://lucamaroglio.github.io/SQLNav/">
+<link rel="canonical" href="https://sqlnav.com/">
+<link rel="alternate" hreflang="en" href="https://sqlnav.com/">
+<link rel="alternate" hreflang="it" href="https://sqlnav.com/it/">
+<link rel="alternate" hreflang="x-default" href="https://sqlnav.com/">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="SQLNav — native database client for KDE Plasma">
-<meta property="og:description" content="MySQL, MariaDB, PostgreSQL and SQLite in one native KDE window. Free and open source.">
-<meta property="og:url" content="https://lucamaroglio.github.io/SQLNav/">
-<meta property="og:image" content="https://lucamaroglio.github.io/SQLNav/img/og-en.png">
+<meta property="og:title" content="SQLNav — native database client for Linux and macOS">
+<meta property="og:description" content="MySQL, MariaDB, PostgreSQL and SQLite in a single native window, on Linux and macOS. Free and open source.">
+<meta property="og:url" content="https://sqlnav.com/">
+<meta property="og:image" content="https://sqlnav.com/img/og-en.png">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
@@ -43,6 +43,7 @@
       <li><a href="#features">Features</a></li>
       <li><a href="#screenshots">Screenshots</a></li>
       <li><a href="#why">Why SQLNav</a></li>
+      <li><a href="#systems">Systems</a></li>
       <li><a href="#download">Download</a></li>
       <li><a href="#faq">FAQ</a></li>
     </ul>
@@ -63,23 +64,26 @@
   <!-- Hero -->
   <section class="hero" id="top">
     <div class="container hero-inner">
-      <a class="eyebrow" href="https://github.com/LucaMaroglio/SQLNav/releases/tag/v0.1.1">
-        <b>New</b> Version 0.1.1: one toolbar for many selected tables
+      <a class="eyebrow" href="https://github.com/LucaMaroglio/SQLNav/releases/tag/v0.2.0">
+        <b>New</b> Version 0.2.0: SQLNav comes to macOS
         <svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow"/></svg>
       </a>
-      <h1>Navigate your databases,<br><span class="hl">natively on KDE Plasma</span></h1>
-      <p class="lead">SQLNav is a free database client for Linux. Browse, edit, query and dump
+      <h1>Navigate your databases,<br><span class="hl">natively on Linux and macOS</span></h1>
+      <p class="lead">SQLNav is a free, native database client for Linux and macOS. Browse, edit, query and dump
         MySQL, MariaDB, PostgreSQL and SQLite from a single window, also through an SSH tunnel.</p>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.1.1/sqlnav-0.1.1.flatpak">
+        <a class="btn btn-primary" href="#download-linux">
           <svg class="icon" aria-hidden="true"><use href="img/icons.svg#download"/></svg> Download for Linux
+        </a>
+        <a class="btn btn-primary" href="#download-macos">
+          <svg class="icon" aria-hidden="true"><use href="img/icons.svg#download"/></svg> Download for macOS
         </a>
         <a class="btn btn-ghost" href="https://github.com/LucaMaroglio/SQLNav">
           <svg class="icon" aria-hidden="true"><use href="img/icons.svg#github"/></svg> Source code
         </a>
       </div>
       <p class="hero-meta">
-        <span><svg class="icon" aria-hidden="true"><use href="img/icons.svg#flatpak"/></svg> Flatpak for Plasma 6 and 5</span>
+        <span><svg class="icon" aria-hidden="true"><use href="img/icons.svg#laptop"/></svg> Linux, macOS on Apple Silicon and Intel</span>
         <span><svg class="icon" aria-hidden="true"><use href="img/icons.svg#open"/></svg> Open source, GPL-3.0</span>
         <span><svg class="icon" aria-hidden="true"><use href="img/icons.svg#contrast"/></svg> Light and dark</span>
       </p>
@@ -126,7 +130,7 @@
         <span class="kicker">Features</span>
         <h2 id="features-title">Everything you need for your daily work with databases</h2>
         <p>From the first connection to the SQL dump, SQLNav gives you the tools you reach for every day,
-          in an interface that fits in with the rest of your Plasma desktop.</p>
+          in an interface that fits in with your system, on Linux and on macOS.</p>
       </div>
 
       <article class="feature reveal">
@@ -145,7 +149,7 @@
           <ul class="checks">
             <li><svg class="icon" aria-hidden="true"><use href="img/icons.svg#check"/></svg> TLS and SSH tunnels with password, key or agent</li>
             <li><svg class="icon" aria-hidden="true"><use href="img/icons.svg#check"/></svg> host key checked against <code>~/.ssh/known_hosts</code></li>
-            <li><svg class="icon" aria-hidden="true"><use href="img/icons.svg#check"/></svg> passwords in KWallet or Secret Service, never in the profile file</li>
+            <li><svg class="icon" aria-hidden="true"><use href="img/icons.svg#check"/></svg> passwords in the system keychain, never in the profile file</li>
             <li><svg class="icon" aria-hidden="true"><use href="img/icons.svg#check"/></svg> import and export of profiles</li>
           </ul>
         </div>
@@ -276,9 +280,9 @@
         <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#users"/></svg>
           <h3>Users and privileges</h3><p>Basic management of MySQL and MariaDB users and of PostgreSQL roles.</p></div>
         <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#contrast"/></svg>
-          <h3>Light and dark</h3><p>Follows the color scheme of your Plasma desktop, Breeze Dark included.</p></div>
+          <h3>Light and dark</h3><p>Follows the appearance of the system, or the one you choose in the settings.</p></div>
         <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#keyboard"/></svg>
-          <h3>Your shortcuts</h3><p>Toolbars and keyboard shortcuts can be configured, the KDE way.</p></div>
+          <h3>Your shortcuts</h3><p>Toolbars and keyboard shortcuts can be configured.</p></div>
         <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#cpu"/></svg>
           <h3>Native drivers</h3><p>Talks to the servers through <code>libmariadb</code>, <code>libpq</code> and <code>sqlite3</code>.</p></div>
         <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#globe"/></svg>
@@ -293,7 +297,7 @@
       <div class="section-head reveal">
         <span class="kicker">Screenshots</span>
         <h2 id="gallery-title">Take a look around</h2>
-        <p>The screenshots follow your system theme: switch your desktop to dark mode to see SQLNav with Breeze Dark.</p>
+        <p>The screenshots follow your system theme: switch to dark mode to see the dark version. They were taken on Linux; the differences on macOS are <a href="#systems">shown below</a>.</p>
       </div>
       <ul class="gallery">
         <li class="reveal"><button type="button"><span class="thumb"><picture>
@@ -330,7 +334,7 @@
       <div class="section-head reveal">
         <span class="kicker">Why SQLNav</span>
         <h2 id="why-title">Inspired, but different</h2>
-        <p>A database client designed for the Linux desktop, not ported to it.</p>
+        <p>One native database client, with the same features on Linux and macOS.</p>
       </div>
       <div class="why-quote reveal">
         <p>The interface of SQLNav is loosely inspired by a well-known database management tool,
@@ -348,8 +352,8 @@
       </div>
       <div class="why-grid">
         <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#home"/></svg>
-          <h3>At home on Plasma</h3>
-          <p>Built with Qt 6 and KDE Frameworks 6: Breeze, KWallet, KTextEditor, menus and toolbars that work like the rest of your desktop.</p></div>
+          <h3>At home on your system</h3>
+          <p>Built with Qt 6 and KDE Frameworks 6: menus, shortcuts, keychain and appearance follow the conventions of each system.</p></div>
         <div class="why-card reveal"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#cpu"/></svg>
           <h3>Native, to the core</h3>
           <p>Written in C++20, it talks to each server through its own client library, with no extra layers in between.</p></div>
@@ -371,27 +375,68 @@
     </div>
   </section>
 
+  <!-- Sistemi supportati -->
+  <section id="systems" aria-labelledby="systems-title">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="kicker">Supported systems</span>
+        <h2 id="systems-title">One SQLNav, on Linux and macOS</h2>
+        <p>The features are the same and come from the same source code. Only the integration with the system changes.</p>
+      </div>
+      <ul class="engine-list reveal">
+        <li class="engine"><span class="badge b-system"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#laptop"/></svg></span><span><strong>Linux</strong><small>KDE Plasma 6 and 5, other desktops with Flatpak</small></span></li>
+        <li class="engine"><span class="badge b-system"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#laptop"/></svg></span><span><strong>macOS on Apple Silicon</strong><small>macOS 26 or later; from 13.3 with Rosetta</small></span></li>
+        <li class="engine"><span class="badge b-system"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#laptop"/></svg></span><span><strong>macOS on Intel</strong><small>macOS 13.3 or later</small></span></li>
+      </ul>
+      <div class="systems-grid">
+        <figure class="reveal">
+          <picture>
+            <source srcset="img/screens/en/main-window-macos-dark.webp" media="(prefers-color-scheme: dark)">
+            <img class="shot" src="img/screens/en/main-window-macos.webp" width="1280" height="832" loading="lazy"
+                 alt="SQLNav main window on macOS: toolbar at the top without the menus, which are in the menu bar of the system">
+          </picture>
+          <figcaption>The main window on macOS: native controls, menus in the menu bar.</figcaption>
+        </figure>
+        <div class="table-wrap reveal">
+          <table class="compare">
+            <caption>Differences between the two versions</caption>
+            <thead><tr><td></td><th scope="col">Linux</th><th scope="col">macOS</th></tr></thead>
+            <tbody>
+            <tr><th scope="row">Passwords</th><td>KWallet or Secret Service</td><td>Keychain</td></tr>
+            <tr><th scope="row">Menus</th><td>in the window</td><td>in the menu bar</td></tr>
+            <tr><th scope="row">Command key</th><td><kbd>Ctrl</kbd></td><td><kbd>⌘</kbd></td></tr>
+            <tr><th scope="row">Delete an object</th><td><kbd>Delete</kbd></td><td><kbd>⌘</kbd> <kbd>⌫</kbd></td></tr>
+            <tr><th scope="row">Add / delete a record</th><td><kbd>Ctrl</kbd> <kbd>Ins</kbd> / <kbd>Ctrl</kbd> <kbd>Delete</kbd></td><td><kbd>⌘</kbd> <kbd>I</kbd> / <kbd>⌘</kbd> <kbd>⌫</kbd></td></tr>
+            <tr><th scope="row">Files from the file manager</th><td>—</td><td><code>.sql</code> and SQLite from the Finder</td></tr>
+            <tr><th scope="row">Package</th><td>Flatpak</td><td>DMG</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Download -->
-  <section id="download" aria-labelledby="download-title">
+  <section class="section-alt" id="download" aria-labelledby="download-title">
     <div class="container">
       <div class="section-head reveal">
         <span class="kicker">Download</span>
-        <h2 id="download-title">Get SQLNav 0.1.1</h2>
-        <p>One Flatpak package for Plasma 6 and Plasma 5, built on the KDE runtime from Flathub.</p>
+        <h2 id="download-title">Get SQLNav 0.2.0</h2>
+        <p>One version, three packages: choose the one for your system.</p>
       </div>
       <div class="download-grid">
-        <div class="card featured reveal">
-          <span class="label">Recommended</span>
-          <h3><svg class="icon" aria-hidden="true"><use href="img/icons.svg#flatpak"/></svg> Flatpak package</h3>
-          <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.1.1/sqlnav-0.1.1.flatpak">
-            <svg class="icon" aria-hidden="true"><use href="img/icons.svg#download"/></svg> sqlnav-0.1.1.flatpak
+        <div class="card reveal" id="download-linux">
+          <h3><svg class="icon" aria-hidden="true"><use href="img/icons.svg#flatpak"/></svg> Linux</h3>
+          <p>Flatpak package for Plasma 6, Plasma 5 and other desktops with Flatpak, built on the KDE runtime from Flathub.</p>
+          <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.2.0/sqlnav-0.2.0.flatpak">
+            <svg class="icon" aria-hidden="true"><use href="img/icons.svg#download"/></svg> sqlnav-0.2.0.flatpak
           </a>
           <ol class="steps">
             <li><span>Add Flathub, if you have not done so yet:</span>
               <div class="cmd"><pre>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo</pre>
                 <button class="copy-btn" type="button" aria-label="Copy command" data-done="Copied"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#copy"/></svg></button></div></li>
             <li><span>Install the package you downloaded:</span>
-              <div class="cmd"><pre>flatpak install --user sqlnav-0.1.1.flatpak</pre>
+              <div class="cmd"><pre>flatpak install --user sqlnav-0.2.0.flatpak</pre>
                 <button class="copy-btn" type="button" aria-label="Copy command" data-done="Copied"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#copy"/></svg></button></div></li>
             <li><span>Start SQLNav from the application menu (<em>Development</em>), or:</span>
               <div class="cmd"><pre>flatpak run it.lucamaroglio.sqlnav</pre>
@@ -399,17 +444,32 @@
           </ol>
           <p class="note">The first installation also downloads the <code>org.kde.Platform//6.11</code> runtime (about 400&nbsp;MB).</p>
         </div>
-        <div class="card reveal">
+        <div class="card reveal" id="download-macos">
+          <h3><svg class="icon" aria-hidden="true"><use href="img/icons.svg#laptop"/></svg> macOS</h3>
+          <p>Disk images with everything included: nothing else to install.</p>
+          <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.2.0/SQLNav-0.2.0-arm64.dmg">
+            <svg class="icon" aria-hidden="true"><use href="img/icons.svg#download"/></svg> Apple Silicon (macOS 26 or later)
+          </a>
+          <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.2.0/SQLNav-0.2.0-x86_64.dmg">
+            <svg class="icon" aria-hidden="true"><use href="img/icons.svg#download"/></svg> Intel (macOS 13.3 or later)
+          </a>
+          <ol class="steps">
+            <li><span>Open the disk image and drag SQLNav to <em>Applications</em>.</span></li>
+            <li><span>The app is not signed with an Apple certificate, so macOS blocks it the first time. On <b>macOS 13 and 14</b> right-click it ▸ <em>Open</em> ▸ <em>Open</em>; on <b>macOS 15 and later</b> try to open it, then <em>System Settings ▸ Privacy &amp; Security ▸ Open Anyway</em>.</span></li>
+          </ol>
+          <p class="note">Apple Silicon Mac with macOS 13.3–15? Use the Intel image: it runs through Rosetta.</p>
+        </div>
+        <div class="card wide reveal">
           <h3><svg class="icon" aria-hidden="true"><use href="img/icons.svg#terminal"/></svg> Build from source</h3>
           <p>You need CMake, Ninja, a C++20 compiler, Qt 6.6 or later, KDE Frameworks 6.10 or later and the client
-            libraries of the database engines.</p>
+            libraries of the database engines; on macOS also Xcode 26 and KDE Craft.</p>
           <div class="cmd"><pre>git clone https://github.com/LucaMaroglio/SQLNav.git</pre>
             <button class="copy-btn" type="button" aria-label="Copy command" data-done="Copied"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#copy"/></svg></button></div>
           <div class="cmd" style="margin-bottom:18px"><pre>cd SQLNav &amp;&amp; scripts/build.sh --check --release</pre>
             <button class="copy-btn" type="button" aria-label="Copy command" data-done="Copied"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#copy"/></svg></button></div>
           <ul class="mini-list">
             <li><svg class="icon" aria-hidden="true"><use href="img/icons.svg#file"/></svg>
-              <a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/en/releases/0.1.1.md">Release notes 0.1.1</a></li>
+              <a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/en/releases/0.2.0.md">Release notes 0.2.0</a></li>
             <li><svg class="icon" aria-hidden="true"><use href="img/icons.svg#flatpak"/></svg>
               <a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/en/packaging.md">Packaging, permissions and updates</a></li>
             <li><svg class="icon" aria-hidden="true"><use href="img/icons.svg#github"/></svg>
@@ -421,7 +481,7 @@
   </section>
 
   <!-- FAQ -->
-  <section class="section-alt" id="faq" aria-labelledby="faq-title">
+  <section id="faq" aria-labelledby="faq-title">
     <div class="container">
       <div class="section-head reveal">
         <span class="kicker">FAQ</span>
@@ -435,19 +495,15 @@
         </details>
         <details class="reveal">
           <summary>Which systems does it run on? <svg class="icon" aria-hidden="true"><use href="img/icons.svg#chevron"/></svg></summary>
-          <div class="answer"><p>SQLNav is designed for Linux with KDE Plasma 6. The Flatpak package uses the KDE 6
-            runtime from Flathub, so it also runs on Plasma 5 and, in general, on any desktop that supports Flatpak.</p></div>
+          <div class="answer"><p>On Linux, with KDE Plasma 6 and 5 and in general on any desktop that supports Flatpak; on macOS 26 or later with Apple Silicon and on macOS 13.3 or later with Intel. On Apple Silicon Macs with macOS 13.3–15 use the Intel package, through Rosetta.</p></div>
         </details>
         <details class="reveal">
-          <summary>Is it available on Flathub? <svg class="icon" aria-hidden="true"><use href="img/icons.svg#chevron"/></svg></summary>
-          <div class="answer"><p>Not yet. For now you download the <code>.flatpak</code> file from the GitHub releases and
-            install it as shown above; to update, install the new package with <code>flatpak install --user --reinstall</code>.
-            Your connections and settings are kept.</p></div>
+          <summary>Is it available on Flathub or the App Store? <svg class="icon" aria-hidden="true"><use href="img/icons.svg#chevron"/></svg></summary>
+          <div class="answer"><p>Not yet, and it is not on the App Store either. For now you download the packages from the GitHub releases. To update, on Linux install the new package with <code>flatpak install --user --reinstall</code>; on macOS drag the new version to <em>Applications</em>. Your connections and settings are kept.</p></div>
         </details>
         <details class="reveal">
           <summary>Where are my passwords stored? <svg class="icon" aria-hidden="true"><use href="img/icons.svg#chevron"/></svg></summary>
-          <div class="answer"><p>In the system keychain: KWallet on Plasma, or any Secret Service provider. They are
-            never written in the connection profile files.</p></div>
+          <div class="answer"><p>In the system keychain: KWallet or any Secret Service provider on Linux, the Keychain on macOS. They are never written in the connection profile files.</p></div>
         </details>
         <details class="reveal">
           <summary>Can I connect to a server that is only reachable through SSH? <svg class="icon" aria-hidden="true"><use href="img/icons.svg#chevron"/></svg></summary>
@@ -483,8 +539,11 @@
       <h2 id="cta-title">Ready to set sail?</h2>
       <p>Download SQLNav and connect to your first database in a minute.</p>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.1.1/sqlnav-0.1.1.flatpak">
+        <a class="btn btn-primary" href="#download-linux">
           <svg class="icon" aria-hidden="true"><use href="img/icons.svg#download"/></svg> Download for Linux
+        </a>
+        <a class="btn btn-primary" href="#download-macos">
+          <svg class="icon" aria-hidden="true"><use href="img/icons.svg#download"/></svg> Download for macOS
         </a>
         <a class="btn btn-ghost" href="https://github.com/LucaMaroglio/SQLNav">
           <svg class="icon" aria-hidden="true"><use href="img/icons.svg#github"/></svg> Star it on GitHub
@@ -502,7 +561,8 @@
           <img src="img/icon.svg" alt="" width="38" height="38">
           <span><span class="sql">SQL</span><span class="nav-word">Nav</span></span>
         </a>
-        <p>A free, native database client for KDE Plasma, for MySQL, MariaDB, PostgreSQL and SQLite.</p>
+        <p>A free, native database client for Linux and macOS, for MySQL, MariaDB, PostgreSQL and SQLite.</p>
+        <p><a href="https://sqlnav.com/">sqlnav.com</a></p>
       </div>
       <div>
         <h3>Product</h3>
@@ -510,7 +570,7 @@
           <li><a href="#features">Features</a></li>
           <li><a href="#screenshots">Screenshots</a></li>
           <li><a href="#download">Download</a></li>
-          <li><a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/en/releases/0.1.1.md">Release notes</a></li>
+          <li><a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/en/releases/0.2.0.md">Release notes</a></li>
         </ul>
       </div>
       <div>
@@ -532,7 +592,7 @@
     </div>
     <div class="footer-bottom">
       <span>© 2026 Luca Maroglio · SQLNav is free software (GPL-3.0-only)</span>
-      <span>KDE® and Plasma are trademarks of KDE e.V. Navicat is a trademark of its owner; SQLNav is not affiliated with it.</span>
+      <span>KDE® and Plasma are trademarks of KDE e.V. Mac and macOS are trademarks of Apple Inc. Navicat is a trademark of its owner; SQLNav is not affiliated with it.</span>
     </div>
   </div>
 </footer>
