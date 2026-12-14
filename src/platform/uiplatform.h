@@ -35,8 +35,7 @@ void installSystemTexts();
 void setNativeColorScheme(Qt::ColorScheme scheme);
 
 /// Menu, barra del titolo e Dock; da chiamare dopo setupGUI().
-/// copyFallback: copia quando il fuoco non è su un controllo che sa copiare.
-void setupMainWindow(KXmlGuiWindow *window, const std::function<void()> &copyFallback);
+void setupMainWindow(KXmlGuiWindow *window);
 
 /// Aspetto di una finestra a pagine (Impostazioni); da chiamare dopo aver aggiunto le pagine.
 void setupPageDialog(KPageDialog *dialog);
@@ -44,8 +43,9 @@ void setupPageDialog(KPageDialog *dialog);
 /// Sfondo di un elenco usato come barra laterale (Pannello di navigazione).
 void setupSidebar(QAbstractItemView *view);
 
-/// Vero se le voci del menu Modifica restano attive e agiscono sul controllo
-/// che ha il fuoco (macOS); falso se si abilitano con i componenti.
+/// Vero se le voci del menu Modifica restano sempre attive (macOS, dove una voce
+/// disattivata blocca la scorciatoia anche nei campi di testo); falso se si
+/// abilitano secondo il controllo con il fuoco, all'apertura del menu.
 bool editMenuFollowsFocus();
 
 /// Chiama open per ogni file aperto dal sistema (doppio clic, trascinamento sul Dock).

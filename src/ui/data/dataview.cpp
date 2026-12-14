@@ -328,7 +328,7 @@ void DataView::setupActions()
     for (const auto &[action, name] : named) {
         action->setObjectName(QString::fromLatin1(name));
     }
-    // Ctrl+C è di Modifica ▸ Copia, che lo inoltra: qui la scorciatoia è solo mostrata nel menu.
+    // Ctrl+C nella griglia (aggiunta in setupUi); Modifica ▸ Copia arriva qui tramite il fuoco.
     m_copyAction = make(QIcon::fromTheme(QStringLiteral("edit-copy")), i18n("Copy"), &DataView::copySelection);
     m_copyAction->setShortcut(QKeySequence::Copy);
     m_copyAction->setShortcutContext(Qt::WidgetShortcut);
@@ -385,6 +385,7 @@ void DataView::setupUi()
     m_table = new QTableView;
     m_table->setModel(m_model);
     m_table->setItemDelegate(new GridDelegate(m_table));
+    m_table->addAction(m_copyAction);
     m_table->setSelectionBehavior(QAbstractItemView::SelectItems);
     m_table->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed | QAbstractItemView::AnyKeyPressed);

@@ -20,7 +20,6 @@
 #include <QLineEdit>
 #include <QListView>
 #include <QMenu>
-#include <QMetaMethod>
 #include <QPainter>
 #include <QPalette>
 #include <QProxyStyle>
@@ -189,69 +188,6 @@ private:
     QAbstractItemView *m_view;
 };
 
-/// Esegue un comando standard sul controllo che ha il fuoco: prima fra le sue
-/// azioni (editor di Kate, griglie), poi fra i suoi slot (campi di testo).
-/// Si risale fino alla finestra, esclusa.
-bool sendToFocus(QKeySequence::StandardKey key, const char *slot, const QAction *sender)
-{
-    const QList<QKeySequence> keys = QKeySequence::keyBindings(key);
-    for (QWidget *w = QApplication::focusWidget(); w && !w->isWindow(); w = w->parentWidget()) {
-        const auto actions = w->actions();
-        for (QAction *action : actions) {
-            if (action == sender || !action->isEnabled()) {
-                continue;
-            }
-            const auto shortcuts = action->shortcuts();
-            for (const QKeySequence &shortcut : shortcuts) {
-                if (keys.contains(shortcut)) {
-                    action->trigger();
-                    return true;
-                }
-            }
-        }
-        const int index = slot ? w->metaObject()->indexOfMethod(slot) : -1;
-        if (index >= 0) {
-            return w->metaObject()->method(index).invoke(w, Qt::DirectConnection);
-        }
-    }
-    return false;
-}
-
-void setupEditMenu(KActionCollection *ac, const std::function<void()> &copyFallback)
-{
-    // Una voce di menu disattivata blocca la sua scorciatoia in tutta l'app,
-    // campi di testo compresi: qui le voci restano sempre attive.
-    const struct {
-        const char *name;
-        QKeySequence::StandardKey key;
-        const char *slot;
-    } commands[] = {
-        {"edit_undo", QKeySequence::Undo, "undo()"},
-        {"edit_redo", QKeySequence::Redo, "redo()"},
-        {"edit_cut", QKeySequence::Cut, "cut()"},
-        {"edit_copy", QKeySequence::Copy, "copy()"},
-        {"edit_paste", QKeySequence::Paste, "paste()"},
-        {"edit_select_all", QKeySequence::SelectAll, "selectAll()"},
-        {"edit_find", QKeySequence::Find, nullptr},
-    };
-    for (const auto &c : commands) {
-        QAction *action = ac->action(QString::fromLatin1(c.name));
-        if (!action) {
-            continue;
-        }
-        QObject::disconnect(action, &QAction::triggered, nullptr, nullptr);
-        action->setEnabled(true);
-        // Il menu nativo risponde comunque al tasto; Qt invece non deve vedere
-        // due azioni con la stessa scorciatoia (questa e quella dell'editor).
-        action->setShortcutContext(Qt::WidgetShortcut);
-        QObject::connect(action, &QAction::triggered, action, [action, c, copyFallback] {
-            if (!sendToFocus(c.key, c.slot, action) && c.key == QKeySequence::Copy) {
-                copyFallback();
-            }
-        });
-    }
-}
-
 /// Toglie la scorciatoia dalla voce di menu e la lascia agli elenchi a cui
 /// l'azione è associata: nel menu, quando la voce è disattivata, bloccherebbe
 /// ⌘⌫ anche negli editor e nei campi di testo.
@@ -313,7 +249,7 @@ void setNativeColorScheme(Qt::ColorScheme scheme)
     QGuiApplication::styleHints()->setColorScheme(scheme);
 }
 
-void setupMainWindow(KXmlGuiWindow *window, const std::function<void()> &copyFallback)
+void setupMainWindow(KXmlGuiWindow *window)
 {
     KActionCollection *ac = window->actionCollection();
     // Qt sposta nel menu dell'app le voci che dal testo sembrano Informazioni o
@@ -343,7 +279,7 @@ void setupMainWindow(KXmlGuiWindow *window, const std::function<void()> &copyFal
         }
     }
 
-    setupEditMenu(ac, copyFallback);
+    // Menu Modifica: setupEditMenu() in ui/mainwindow/editmenu.cpp, codice comune.
     if (QAction *action = ac->action(QStringLiteral("delete_object"))) {
         keepShortcutOffMenu(action);
     }

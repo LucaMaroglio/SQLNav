@@ -28,7 +28,7 @@ void setNativeColorScheme(Qt::ColorScheme)
 {
 }
 
-void setupMainWindow(KXmlGuiWindow *, const std::function<void()> &)
+void setupMainWindow(KXmlGuiWindow *)
 {
 }
 

@@ -7,6 +7,7 @@
 
 #include "platform/uiplatform.h"
 #include "ui/admin/servermonitorview.h"
+#include "ui/mainwindow/editmenu.h"
 #include "ui/design/structuresyncdialog.h"
 #include "ui/admin/usereditor.h"
 #include "ui/admin/userlist.h"
@@ -172,9 +173,15 @@ MainWindow::MainWindow(ConnectionManager *manager, QWidget *parent)
     // Crea menu e toolbar da sqlnavui.rc; aggiunge il menu Impostazioni
     // (toolbar, scorciatoie, barra di stato) e salva/ripristina la geometria.
     setupGUI(QSize(1280, 800), Default, QStringLiteral("sqlnavui.rc"));
-    Platform::setupMainWindow(this, [this] {
-        copy();
-    });
+    Platform::setupMainWindow(this);
+    setupEditMenu(
+        this,
+        [this] {
+            copy();
+        },
+        [this] {
+            return currentDataView() != nullptr;
+        });
 
     updateActions();
     updateInfoPane();
@@ -411,14 +418,14 @@ void MainWindow::setupActions()
     listActions.refresh = ac->action(QStringLiteral("refresh_connection"));
     m_objectList->setToolbarActions(listActions);
 
-    // --- Modifica (standard KDE; si abilitano con i componenti) ------------
-    KStandardActions::undo(this, &MainWindow::notImplemented, ac)->setEnabled(false);
-    KStandardActions::redo(this, &MainWindow::notImplemented, ac)->setEnabled(false);
-    KStandardActions::cut(this, &MainWindow::notImplemented, ac)->setEnabled(false);
-    KStandardActions::copy(this, &MainWindow::copy, ac)->setEnabled(false);
-    KStandardActions::paste(this, &MainWindow::notImplemented, ac)->setEnabled(false);
-    KStandardActions::selectAll(this, &MainWindow::notImplemented, ac)->setEnabled(false);
-    KStandardActions::find(this, &MainWindow::notImplemented, ac)->setEnabled(false);
+    // --- Modifica (standard KDE): le collega al controllo con il fuoco setupEditMenu()
+    KStandardActions::undo(this, &MainWindow::notImplemented, ac);
+    KStandardActions::redo(this, &MainWindow::notImplemented, ac);
+    KStandardActions::cut(this, &MainWindow::notImplemented, ac);
+    KStandardActions::copy(this, &MainWindow::copy, ac);
+    KStandardActions::paste(this, &MainWindow::notImplemented, ac);
+    KStandardActions::selectAll(this, &MainWindow::notImplemented, ac);
+    KStandardActions::find(this, &MainWindow::notImplemented, ac);
 
     // --- Visualizza: pannelli laterali -------------------------------------
     m_showNavigator = new KToggleAction(QIcon::fromTheme(QStringLiteral("sidebar-expand-left")), i18n("Navigation Pane"), this);
@@ -1166,7 +1173,6 @@ void MainWindow::updateActions()
     closeAction->setIcon(QIcon::fromTheme(opening ? QStringLiteral("process-stop") : QStringLiteral("network-disconnect")));
     ac->action(QStringLiteral("refresh_connection"))->setEnabled((hasConnection && state == ConnectionManager::State::Open) || currentDataView());
     ac->action(QStringLiteral("file_close"))->setEnabled(m_tabs->currentWidget() != m_objectList);
-    ac->action(QStringLiteral("edit_copy"))->setEnabled(currentDataView() != nullptr || Platform::editMenuFollowsFocus());
     const bool open = hasConnection && state == ConnectionManager::State::Open;
     ac->action(QStringLiteral("execute_sql_file"))->setEnabled(open);
     const ObjectContext ctx = objectContext();

@@ -71,6 +71,13 @@ ecm_add_tests(
 )
 set_tests_properties(mainwindowclosetest PROPERTIES TIMEOUT 60)
 
+# Menu Modifica: comandi inoltrati al controllo con il fuoco.
+ecm_add_tests(
+    ui/editmenutest.cpp
+    LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::XmlGui KF6::TextEditor
+)
+set_tests_properties(editmenutest PROPERTIES TIMEOUT 60)
+
 # Procedure di export e import dei dati su file SQLite temporanei.
 ecm_add_tests(
     ui/datawizardtest.cpp

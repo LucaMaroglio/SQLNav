@@ -11,6 +11,7 @@
 #include "ui/data/dataview.h"
 #include "ui/data/filterpanel.h"
 #include "ui/data/tabledatamodel.h"
+#include "ui/mainwindow/editmenu.h"
 
 #include <KConfigGroup>
 #include <KMessageWidget>
@@ -18,6 +19,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QClipboard>
 #include <QLineEdit>
 #include <QLocale>
 #include <QStandardPaths>
@@ -482,6 +484,34 @@ private Q_SLOTS:
         QCOMPARE(table->currentIndex(), model->index(20 + rowStep, nome + columnStep));
         QTRY_VERIFY(table->hasFocus());
         action(&view, "revert")->trigger();
+    }
+
+    /// Ctrl+C nella griglia e Modifica ▸ Copia (inoltrato al controllo con il fuoco)
+    /// copiano le celle selezionate.
+    void copyCells()
+    {
+        DataView view(m_manager, m_id, ref(QStringLiteral("t")));
+        view.resize(800, 600);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        view.reload();
+        QVERIFY(waitLoaded(&view));
+        TableDataModel *model = modelOf(&view);
+        auto *table = view.findChild<QTableView *>();
+        const QModelIndex cell = model->index(3, column(model, QStringLiteral("nome")));
+        const QString expected = model->data(cell).toString();
+        QVERIFY(!expected.isEmpty());
+        table->setFocus();
+        table->setCurrentIndex(cell);
+
+        QApplication::clipboard()->clear();
+        QTest::keySequence(table, QKeySequence::Copy);
+        QCOMPARE(QApplication::clipboard()->text().trimmed(), expected);
+
+        QApplication::clipboard()->clear();
+        QVERIFY(Ui::editCommandAvailable(Ui::EditCommand::Copy, table));
+        QVERIFY(Ui::sendEditCommand(Ui::EditCommand::Copy, table));
+        QCOMPARE(QApplication::clipboard()->text().trimmed(), expected);
     }
 
     void connectionClosedKeepsView()
