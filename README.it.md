@@ -33,8 +33,8 @@ L'interfaccia è disponibile in italiano e in inglese, segue l'aspetto chiaro o
 scuro del sistema ed è liberamente ispirata a un famoso programma di gestione
 database (Navicat).
 
-Versione attuale: **0.2.2** — vedi le [note di rilascio](docs/rilasci/0.2.2.md)
-(versioni precedenti: [0.2.1](docs/rilasci/0.2.1.md),
+Versione attuale: **0.2.3** — vedi le [note di rilascio](docs/rilasci/0.2.3.md)
+(versioni precedenti: [0.2.2](docs/rilasci/0.2.2.md), [0.2.1](docs/rilasci/0.2.1.md),
 [0.2.0](docs/rilasci/0.2.0.md), [0.1.1](docs/rilasci/0.1.1.md),
 [0.1.0](docs/rilasci/0.1.0.md)).
 
@@ -46,10 +46,10 @@ Versione attuale: **0.2.2** — vedi le [note di rilascio](docs/rilasci/0.2.2.md
 
 | Sistema | Requisiti | Pacchetto |
 |---|---|---|
-| Linux | KDE Plasma 6 (obiettivo principale) o Plasma 5; altri desktop con Flatpak | `SQLNav-0.2.2.flatpak` |
-| macOS, Apple Silicon | macOS 26 o successivo | `SQLNav-0.2.2-arm64.dmg` |
-| macOS, Intel | macOS 13.3 o successivo | `SQLNav-0.2.2-x86_64.dmg` |
-| macOS, Apple Silicon con macOS 13.3–15 | Rosetta | `SQLNav-0.2.2-x86_64.dmg` |
+| Linux | KDE Plasma 6 (obiettivo principale) o Plasma 5; altri desktop con Flatpak | `SQLNav-0.2.3.flatpak` |
+| macOS, Apple Silicon | macOS 26 o successivo | `SQLNav-0.2.3-arm64.dmg` |
+| macOS, Intel | macOS 13.3 o successivo | `SQLNav-0.2.3-x86_64.dmg` |
+| macOS, Apple Silicon con macOS 13.3–15 | Rosetta | `SQLNav-0.2.3-x86_64.dmg` |
 
 Le funzioni sono le stesse su tutti i sistemi. Cambia solo l'integrazione con
 il sistema:
@@ -90,6 +90,14 @@ il sistema:
   esecuzione, `EXPLAIN`, formattazione, snippet e cronologia;
 - **generatore visuale di query** (tabelle, join, condizioni, ordinamento).
 
+**Console**
+- terminale con la shell del sistema in un pannello sotto le schede
+  (*Strumenti ▸ Console*).
+
+**Aggiornamenti**
+- SQLNav avvisa quando esce una nuova versione, la scarica e la installa
+  (*Controlla aggiornamenti…* nel menu *Aiuto*; su macOS nel menu *SQLNav*).
+
 **Struttura e trasferimenti**
 - designer di tabelle (campi, indici, chiavi esterne, check, trigger,
   opzioni) con l'`ALTER` generato e mostrato prima di applicarlo; designer di
@@ -122,7 +130,7 @@ modellazione ER, backup/restore, servizi cloud, tunnel HTTP.
 
 ## Installazione
 
-Tutti i pacchetti sono allegati al [rilascio **v0.2.2**](https://github.com/LucaMaroglio/SQLNav/releases/tag/v0.2.2).
+Tutti i pacchetti sono allegati al [rilascio **v0.2.3**](https://github.com/LucaMaroglio/SQLNav/releases/tag/v0.2.3).
 
 ### Linux (Flatpak)
 
@@ -131,7 +139,7 @@ sia su Plasma 5:
 
 ```bash
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user SQLNav-0.2.2.flatpak
+flatpak install --user SQLNav-0.2.3.flatpak
 flatpak run it.lucamaroglio.sqlnav
 ```
 
@@ -200,5 +208,6 @@ I commenti nel codice sorgente sono in italiano.
 
 SQLNav è software libero, distribuito con licenza
 [GNU GPL 3.0](LICENSE) (`GPL-3.0-only`). I metadati AppStream sono CC0-1.0.
+La Console usa [libvterm](third_party/libvterm), incluso nei sorgenti con licenza MIT.
 
 © 2026 Luca Maroglio

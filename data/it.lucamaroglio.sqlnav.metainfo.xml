@@ -95,6 +95,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.3" date="2026-12-15">
+      <description>
+        <p>Console pane with the system shell, updates from within the app, import and export of connections in the Navicat format. SQLNav asks before losing an open transaction, keeps MySQL connections alive and reports the errors of CALL; the PostgreSQL dump no longer repeats the rows of partitioned tables.</p>
+      </description>
+    </release>
     <release version="0.2.2" date="2026-12-14">
       <description>
         <p>macOS: fixes an error in the Qt library that can close SQLNav with the macOS versions released since 26 October 2026 (27.2, 26.7.2, 15.8.2). No functional changes on Linux.</p>
