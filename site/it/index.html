@@ -64,8 +64,8 @@
   <!-- Hero -->
   <section class="hero" id="top">
     <div class="container hero-inner">
-      <a class="eyebrow" href="https://github.com/LucaMaroglio/SQLNav/releases/tag/v0.2.2">
-        <b>Novità</b> Versione 0.2.2: correzione per gli ultimi aggiornamenti di macOS
+      <a class="eyebrow" href="https://github.com/LucaMaroglio/SQLNav/releases/tag/v0.2.3">
+        <b>Novità</b> Versione 0.2.3: Console integrata e aggiornamenti dall'app
         <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#arrow"/></svg>
       </a>
       <h1>Naviga nei tuoi database,<br><span class="hl">nativo su Linux e macOS</span></h1>
@@ -150,7 +150,7 @@
             <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> TLS e tunnel SSH con password, chiave o agente</li>
             <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> chiave dell'host verificata su <code>~/.ssh/known_hosts</code></li>
             <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> password nel portachiavi di sistema, mai nel file dei profili</li>
-            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> import ed export dei profili</li>
+            <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#check"/></svg> import ed export delle connessioni, anche nel formato di Navicat</li>
           </ul>
         </div>
       </article>
@@ -279,10 +279,10 @@
           <h3>Monitor del server</h3><p>Processi (che puoi terminare), variabili e stato dei server.</p></div>
         <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#users"/></svg>
           <h3>Utenti e privilegi</h3><p>Gestione di base degli utenti MySQL e MariaDB e dei ruoli PostgreSQL.</p></div>
-        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#contrast"/></svg>
-          <h3>Chiaro e scuro</h3><p>Segue l'aspetto del sistema, oppure quello scelto nelle impostazioni.</p></div>
+        <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#terminal"/></svg>
+          <h3>Console</h3><p>La shell del sistema in un pannello sotto le schede, senza cambiare finestra.</p></div>
         <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#keyboard"/></svg>
-          <h3>Le tue scorciatoie</h3><p>Barre degli strumenti e scorciatoie da tastiera configurabili.</p></div>
+          <h3>Come piace a te</h3><p>Tema chiaro o scuro, come il sistema o a scelta. Barre degli strumenti e scorciatoie configurabili.</p></div>
         <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#cpu"/></svg>
           <h3>Driver nativi</h3><p>Dialoga con i server tramite <code>libmariadb</code>, <code>libpq</code> e <code>sqlite3</code>.</p></div>
         <div class="tile reveal"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#globe"/></svg>
@@ -436,22 +436,22 @@
     <div class="container">
       <div class="section-head reveal">
         <span class="kicker">Download</span>
-        <h2 id="download-title">Scarica SQLNav 0.2.2</h2>
+        <h2 id="download-title">Scarica SQLNav 0.2.3</h2>
         <p>Una sola versione, tre pacchetti: scegli quello per il tuo sistema.</p>
       </div>
       <div class="download-grid">
         <div class="card reveal" id="download-linux">
           <h3><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#flatpak"/></svg> Linux</h3>
           <p>Pacchetto Flatpak per Plasma 6, Plasma 5 e altri desktop con Flatpak, basato sul runtime KDE di Flathub.</p>
-          <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.2.2/SQLNav-0.2.2.flatpak">
-            <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#download"/></svg> SQLNav-0.2.2.flatpak
+          <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.2.3/SQLNav-0.2.3.flatpak">
+            <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#download"/></svg> SQLNav-0.2.3.flatpak
           </a>
           <ol class="steps">
             <li><span>Aggiungi Flathub, se non l'hai già fatto:</span>
               <div class="cmd"><pre>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo</pre>
                 <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div></li>
             <li><span>Installa il pacchetto scaricato:</span>
-              <div class="cmd"><pre>flatpak install --user SQLNav-0.2.2.flatpak</pre>
+              <div class="cmd"><pre>flatpak install --user SQLNav-0.2.3.flatpak</pre>
                 <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div></li>
             <li><span>Avvia SQLNav dal menu delle applicazioni (<em>Sviluppo</em>), oppure:</span>
               <div class="cmd"><pre>flatpak run it.lucamaroglio.sqlnav</pre>
@@ -462,10 +462,10 @@
         <div class="card reveal" id="download-macos">
           <h3><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#laptop"/></svg> macOS</h3>
           <p>Immagini disco con tutto il necessario: non serve installare altro.</p>
-          <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.2.2/SQLNav-0.2.2-arm64.dmg">
+          <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.2.3/SQLNav-0.2.3-arm64.dmg">
             <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#download"/></svg> Apple Silicon (macOS 26 o successivo)
           </a>
-          <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.2.2/SQLNav-0.2.2-x86_64.dmg">
+          <a class="btn btn-primary" href="https://github.com/LucaMaroglio/SQLNav/releases/download/v0.2.3/SQLNav-0.2.3-x86_64.dmg">
             <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#download"/></svg> Intel (macOS 13.3 o successivo)
           </a>
           <ol class="steps">
@@ -484,7 +484,7 @@
             <button class="copy-btn" type="button" aria-label="Copia il comando" data-done="Copiato"><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#copy"/></svg></button></div>
           <ul class="mini-list">
             <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#file"/></svg>
-              <a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/rilasci/0.2.2.md">Note di rilascio 0.2.2</a></li>
+              <a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/rilasci/0.2.3.md">Note di rilascio 0.2.3</a></li>
             <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#flatpak"/></svg>
               <a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/packaging.md">Pacchetto, permessi e aggiornamenti</a></li>
             <li><svg class="icon" aria-hidden="true"><use href="../img/icons.svg#github"/></svg>
@@ -514,7 +514,7 @@
         </details>
         <details class="reveal">
           <summary>È disponibile su Flathub o sull'App Store? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
-          <div class="answer"><p>Non ancora, e nemmeno sull'App Store. Per ora i pacchetti si scaricano dalle versioni pubblicate su GitHub. Per aggiornare, su Linux si installa il nuovo pacchetto con <code>flatpak install --user --reinstall</code>; su macOS si trascina la nuova versione in <em>Applicazioni</em>. Connessioni e impostazioni restano.</p></div>
+          <div class="answer"><p>Non ancora, e nemmeno sull'App Store. Per ora i pacchetti si scaricano dalle versioni pubblicate su GitHub. Dalla 0.2.3 SQLNav avvisa delle nuove versioni e le installa da solo. Dalle versioni precedenti si aggiorna a mano: su Linux si installa il nuovo pacchetto con <code>flatpak install --user --reinstall</code>; su macOS si trascina la nuova versione in <em>Applicazioni</em>. Connessioni e impostazioni restano.</p></div>
         </details>
         <details class="reveal">
           <summary>Dove vengono salvate le password? <svg class="icon" aria-hidden="true"><use href="../img/icons.svg#chevron"/></svg></summary>
@@ -585,7 +585,7 @@
           <li><a href="#features">Funzionalità</a></li>
           <li><a href="#screenshots">Schermate</a></li>
           <li><a href="#download">Download</a></li>
-          <li><a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/rilasci/0.2.2.md">Note di rilascio</a></li>
+          <li><a href="https://github.com/LucaMaroglio/SQLNav/blob/main/docs/rilasci/0.2.3.md">Note di rilascio</a></li>
         </ul>
       </div>
       <div>
