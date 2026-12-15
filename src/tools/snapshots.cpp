@@ -8,7 +8,7 @@
 // Non tocca la configurazione reale né il portachiavi: XDG_CONFIG_HOME e
 // XDG_DATA_HOME puntano a <cartella>/xdg e le password stanno solo in memoria.
 //
-//   sqlnav-snapshots <cartella-di-output>
+//   sqlnav-snapshots <cartella-di-output> [--dark] [--console [--user-shell]]
 
 #include "platform/uiplatform.h"
 #include "core/connection/connectionstore.h"
@@ -28,6 +28,8 @@
 #include "ui/appearance.h"
 #include "ui/icons.h"
 #include "ui/settings/settingsdialog.h"
+#include "ui/terminal/consolepanel.h"
+#include "ui/terminal/terminalwidget.h"
 #include "ui/transfer/dumpdialog.h"
 #include "ui/transfer/executesqlfiledialog.h"
 #include "ui/transfer/exportwizard.h"
@@ -311,6 +313,45 @@ int main(int argc, char *argv[])
         }
     };
     auto steps = std::make_shared<QList<std::function<void()>>>();
+    // --console: solo il pannello Console, senza i server di prova.
+    if (QCoreApplication::arguments().contains(QStringLiteral("--console"))) {
+        // --user-shell: la shell dell'utente, senza scrivere nulla (cronologia intatta).
+        const bool userShell = QCoreApplication::arguments().contains(QStringLiteral("--user-shell"));
+        steps->append([select] {
+            select({QStringLiteral("sqlnav_test.sqlite"), QStringLiteral("main")}, true);
+        });
+        steps->append([select, window, userShell] {
+            select({QStringLiteral("sqlnav_test.sqlite"), QStringLiteral("main"), i18n("Tables")}, true);
+            if (!userShell) {
+                window->findChild<Ui::ConsolePanel *>()->setCommand({QStringLiteral("/bin/sh"), {}, true, {}});
+            }
+            window->actionCollection()->action(QStringLiteral("console"))->trigger();
+        });
+        steps->append([window, userShell] {
+            if (userShell) {
+                return;
+            }
+            QWidget *terminal = window->findChild<Ui::TerminalWidget *>();
+            const QString command = QStringLiteral("cd /; clear; ls -la --color 2>/dev/null | head -6; for i in 1 2 3 4 5 6; do printf \"\\033[3${i}m colore$i \\033[9${i}m chiaro$i\\033[0m\"; done; echo; printf '\\033[1mgrassetto\\033[0m \\033[4msottolineato\\033[0m \\033[7minverso\\033[0m perché 漢字 ┌──┐\\n'");
+            for (const QChar c : command) {
+                QKeyEvent press(QEvent::KeyPress, 0, Qt::NoModifier, QString(c));
+                QApplication::sendEvent(terminal, &press);
+            }
+            QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, QStringLiteral("\r"));
+            QApplication::sendEvent(terminal, &enter);
+        });
+        steps->append([window, out] {
+            save(window, out, QStringLiteral("console"));
+        });
+        steps->append([window, &app] {
+            window->close();
+            app.quit();
+        });
+        QTimer::singleShot(1500, window, [window, steps] {
+            runSteps(window, steps, 1500);
+        });
+        return app.exec();
+    }
     // Nessuna selezione: pannello informazioni con il logo.
     steps->append([window, out] {
         save(window, out, QStringLiteral("00-avvio"));

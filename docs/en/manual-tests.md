@@ -537,3 +537,20 @@ exported with them.
 Navicat 11 and earlier encode passwords differently: the connection is imported and a
 notice asks you to enter the password again. The Navicat format has no groups,
 environments, timeouts or database lists.
+
+## 17. Console
+
+1. *Tools ▸ Console* (Ctrl+Shift+T, ⌘⇧T on macOS): a terminal with the user's shell opens
+   below the tabs, in the home folder. The same entry or the ✕ hides it; when it is
+   opened again the shell is the same. `exit` closes the pane.
+2. Drag the edge of the pane: `stty size` shows the new size. Try a full-screen program
+   (`htop`, `vim`, `less`).
+3. Ctrl+C stops the running command; Del and F5 go to the shell and do not act on the
+   browser. Copy and paste: Ctrl+Shift+C/V, ⌘C/⌘V on macOS, context menu.
+4. macOS: `@`, `#`, `[`, `]` and `~` typed with the ⌥ key and accented letters appear
+   correctly; Homebrew programs are found.
+5. Flatpak: `hostname` and `which psql` answer as in the system terminal. Without the
+   `org.freedesktop.Flatpak` permission a notice says that the shell is inside the sandbox.
+6. With a command running (`sleep 60`) close SQLNav: it asks for confirmation, with
+   *Cancel* as the default (not in the Flatpak, where the command is stopped without
+   asking).

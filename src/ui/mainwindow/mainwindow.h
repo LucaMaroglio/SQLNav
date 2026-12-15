@@ -31,6 +31,7 @@ namespace SQLNav::Ui
 {
 
 class ConnectionManager;
+class ConsolePanel;
 class DataView;
 class InfoPane;
 class Navigator;
@@ -68,6 +69,7 @@ private:
     void setupCentralWidget();
     void setupActions();
     void notImplemented();
+    void showConsole(bool show);
     void configure();
 
     void newConnection(Core::Engine engine);
@@ -168,6 +170,8 @@ private:
 
     ConnectionManager *m_manager = nullptr;
     QSplitter *m_splitter = nullptr;
+    QSplitter *m_centerSplitter = nullptr; // schede sopra, Console sotto
+    ConsolePanel *m_console = nullptr;
     Navigator *m_navigator = nullptr;
     QTabWidget *m_tabs = nullptr;
     ObjectList *m_objectList = nullptr;
@@ -187,6 +191,7 @@ private:
 
     KToggleAction *m_showNavigator = nullptr;
     KToggleAction *m_showInfo = nullptr;
+    KToggleAction *m_showConsole = nullptr;
 };
 
 } // namespace SQLNav::Ui

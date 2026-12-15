@@ -63,6 +63,12 @@ add_library(sqlnav_ui STATIC
     objects/objectlist.h
     info/infopane.cpp
     info/infopane.h
+    terminal/consolepanel.cpp
+    terminal/consolepanel.h
+    terminal/shellprocess.cpp
+    terminal/shellprocess.h
+    terminal/terminalwidget.cpp
+    terminal/terminalwidget.h
     update/updatedialog.cpp
     update/updatedialog.h
     mainwindow/editmenu.cpp
@@ -99,6 +105,7 @@ qt_add_resources(sqlnav_ui "sqlnav_app"
 target_link_libraries(sqlnav_ui
     PUBLIC
         sqlnav_core
+        sqlnav_vterm
         Qt6::Widgets
         KF6::XmlGui
     PRIVATE

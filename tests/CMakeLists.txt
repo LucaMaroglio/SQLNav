@@ -160,6 +160,13 @@ ecm_add_tests(
 )
 set_tests_properties(querybuilderdialogtest PROPERTIES TIMEOUT 120)
 
+# Pannello Console: terminale con una shell vera (/bin/sh).
+ecm_add_tests(
+    ui/consoletest.cpp
+    LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::XmlGui KF6::WidgetsAddons KF6::TextEditor
+)
+set_tests_properties(consoletest PROPERTIES TIMEOUT 60)
+
 # Filtro di LeakSanitizer per le perdite delle librerie esterne (vedi il file).
 # Su macOS LeakSanitizer non è supportato.
 if(NOT APPLE)

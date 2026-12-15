@@ -29,6 +29,7 @@
 #include "ui/objects/objectlist.h"
 #include "ui/query/queryview.h"
 #include "ui/settings/settingsdialog.h"
+#include "ui/terminal/consolepanel.h"
 #include "ui/transfer/dumpdialog.h"
 #include "ui/transfer/tablecopydialog.h"
 #include "ui/transfer/executesqlfiledialog.h"
@@ -247,6 +248,9 @@ bool MainWindow::queryClose()
             }
         }
     }
+    if (!m_console->confirmClose()) {
+        return false;
+    }
     m_manager->closeAll();
     return true;
 }
@@ -259,7 +263,9 @@ void MainWindow::setupCentralWidget()
     m_navigator = new Navigator(m_manager, m_splitter);
 
     // Area centrale a schede: la scheda fissa "Objects".
-    m_tabs = new QTabWidget(m_splitter);
+    m_centerSplitter = new QSplitter(Qt::Vertical, m_splitter);
+    m_centerSplitter->setChildrenCollapsible(false);
+    m_tabs = new QTabWidget(m_centerSplitter);
     m_tabs->setDocumentMode(true);
     m_tabs->setTabsClosable(true);
     m_tabs->setMovable(true);
@@ -273,11 +279,20 @@ void MainWindow::setupCentralWidget()
         updateStatusBar();
     });
 
+    // Console sotto le schede, nascosta finché non si apre.
+    m_console = new ConsolePanel(m_centerSplitter);
+    m_console->hide();
+    m_centerSplitter->addWidget(m_tabs);
+    m_centerSplitter->addWidget(m_console);
+    m_centerSplitter->setStretchFactor(0, 1);
+    m_centerSplitter->setStretchFactor(1, 0);
+    m_centerSplitter->setSizes({500, 220});
+
     // Pannello informazioni (destra).
     m_infoPane = new InfoPane(m_splitter);
 
     m_splitter->addWidget(m_navigator);
-    m_splitter->addWidget(m_tabs);
+    m_splitter->addWidget(m_centerSplitter);
     m_splitter->addWidget(m_infoPane);
     m_splitter->setStretchFactor(0, 0);
     m_splitter->setStretchFactor(1, 1);
@@ -502,14 +517,19 @@ void MainWindow::setupActions()
         KLazyLocalizedString text;
     } tools[] = {
         {"find_in_database", "sqlnav-find-in-database", kli18n("Find in Database…")},
-        {"console", "sqlnav-console", kli18n("Console")},
-        {"history_log", "sqlnav-history", kli18n("History Log")},
     };
     for (const auto &tool : tools) {
         QAction *a = ac->addAction(QString::fromLatin1(tool.name), this, &MainWindow::notImplemented);
         a->setText(tool.text.toString());
         a->setIcon(icon(QString::fromLatin1(tool.icon)));
     }
+    m_showConsole = new KToggleAction(icon(QStringLiteral("sqlnav-console")), i18n("Console"), this);
+    ac->addAction(QStringLiteral("console"), m_showConsole);
+    KActionCollection::setDefaultShortcut(m_showConsole, QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_T));
+    connect(m_showConsole, &QAction::toggled, this, &MainWindow::showConsole);
+    connect(m_console, &ConsolePanel::closeRequested, m_showConsole, [this] {
+        m_showConsole->setChecked(false);
+    });
     // Monitor del server, uno per famiglia di motori.
     QAction *monitorMysql = ac->addAction(QStringLiteral("server_monitor_mysql"), this, [this] {
         openServerMonitor(Engine::MySQL);
@@ -562,6 +582,16 @@ void MainWindow::changeEvent(QEvent *event)
         // Il pannello informazioni contiene HTML con i colori della palette.
         m_shownObject.reset();
         updateInfoPane();
+    }
+}
+
+void MainWindow::showConsole(bool show)
+{
+    m_console->setVisible(show);
+    if (show) {
+        m_console->activate();
+    } else if (QWidget *page = m_tabs->currentWidget()) {
+        page->setFocus();
     }
 }
 

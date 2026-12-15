@@ -17,6 +17,7 @@
 #include <QApplication>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QFileOpenEvent>
 #include <QLineEdit>
@@ -30,6 +31,9 @@
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTranslator>
+
+#include <pwd.h>
+#include <unistd.h>
 
 namespace SQLNav::Platform
 {
@@ -374,6 +378,21 @@ QList<QKeySequence> addRecordShortcuts()
 QList<QKeySequence> deleteRecordShortcuts()
 {
     return {QKeySequence(Qt::CTRL | Qt::Key_Backspace), QKeySequence(Qt::CTRL | Qt::Key_Delete)};
+}
+
+// Shell di login, come in Terminale: le app avviate dal Finder hanno un PATH
+// minimo e senza il profilo mancherebbero, per esempio, i programmi di Homebrew.
+TerminalCommand terminalCommand()
+{
+    const passwd *user = ::getpwuid(::getuid());
+    const QString shell = user && user->pw_shell ? QFile::decodeName(user->pw_shell) : QString();
+    return {QFileInfo(shell).isExecutable() ? shell : QStringLiteral("/bin/zsh"), {QStringLiteral("-l")}, true, {}};
+}
+
+// Qt scambia i nomi: ControlModifier è ⌘, MetaModifier il tasto Ctrl.
+TerminalKeys terminalKeys()
+{
+    return {Qt::MetaModifier, Qt::ControlModifier, true};
 }
 
 QList<QKeySequence> reservedShortcuts()

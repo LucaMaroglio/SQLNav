@@ -71,7 +71,7 @@ which is a **destructive** operation (saved connections, history).
 | `--filesystem=home` | SQLite files (with `-journal`/`-wal` in the same folder: the document portal exposes a single file), dumps, import/export, keys and `known_hosts` in `~/.ssh` |
 | `--talk-name=org.kde.kwalletd6`, `org.kde.kwalletd5`, `org.freedesktop.secrets` | passwords in the keychain (KWallet on Plasma 6 and 5, Secret Service) |
 | `--talk-name=org.freedesktop.Notifications` | notifications |
-| `--talk-name=org.freedesktop.Flatpak` | updating from the application: runs `flatpak install` on the system |
+| `--talk-name=org.freedesktop.Flatpak` | updating from the application (`flatpak install` on the system) and Console pane (system shell) |
 
 ⚠️ `org.freedesktop.Flatpak` allows commands to run outside the sandbox. It can be
 removed: SQLNav then offers the download page instead of updating itself.

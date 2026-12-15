@@ -44,6 +44,7 @@ int main(int argc, char *argv[])
             about.addComponent(lib.name, lib.description, lib.version);
         }
     }
+    about.addComponent(QStringLiteral("libvterm"), i18n("Terminal emulation in the console (MIT license)"), QStringLiteral("0.3.3"), QStringLiteral("https://www.leonerd.org.uk/code/libvterm/"));
     KAboutData::setApplicationData(about);
     SQLNav::Ui::registerIcons();
     SQLNav::Ui::applyColorMode();

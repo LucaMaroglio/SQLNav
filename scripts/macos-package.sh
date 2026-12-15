@@ -83,6 +83,7 @@ for dir in "$BUILD_DIR"/locale/*/; do
     cp "$CRAFT/translations/qtbase_$language.qm" "$RESOURCES/translations/"
 done
 cp LICENSE "$RESOURCES/LICENSE.txt"
+cp third_party/libvterm/LICENSE "$RESOURCES/LICENSE-libvterm.txt"
 
 step "Librerie (macdeployqt)"
 extra=()

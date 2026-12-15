@@ -72,7 +72,7 @@ cronologia).
 | `--filesystem=home` | file SQLite (con `-journal`/`-wal` nella stessa cartella: il portale documenti espone un file solo), dump, import/export, chiavi e `known_hosts` in `~/.ssh` |
 | `--talk-name=org.kde.kwalletd6`, `org.kde.kwalletd5`, `org.freedesktop.secrets` | password nel portachiavi (KWallet su Plasma 6 e 5, Secret Service) |
 | `--talk-name=org.freedesktop.Notifications` | notifiche |
-| `--talk-name=org.freedesktop.Flatpak` | aggiornamento dall'app: esegue `flatpak install` sul sistema |
+| `--talk-name=org.freedesktop.Flatpak` | aggiornamento dall'app (`flatpak install` sul sistema) e pannello Console (shell del sistema) |
 
 ⚠️ `org.freedesktop.Flatpak` permette di eseguire comandi fuori dalla sandbox.
 Si può togliere: SQLNav propone allora la pagina di download invece di

@@ -5,6 +5,7 @@
 
 #include <QKeySequence>
 #include <QList>
+#include <QString>
 #include <QStringList>
 
 #include <functional>
@@ -65,6 +66,24 @@ QList<QKeySequence> deleteRecordShortcuts();
 
 /// Scorciatoie del sistema che l'editor non deve usare per sé.
 QList<QKeySequence> reservedShortcuts();
+
+/// Programma del pannello Console: la shell dell'utente.
+struct TerminalCommand {
+    QString program;
+    QStringList arguments;
+    /// Falso se il terminale di controllo lo assegna un altro processo (Flatpak).
+    bool controllingTerminal = true;
+    QString notice; // avviso mostrato prima della shell
+};
+TerminalCommand terminalCommand();
+
+/// Uso dei modificatori nel pannello Console.
+struct TerminalKeys {
+    Qt::KeyboardModifier control; // il tasto Ctrl, per come lo vede Qt
+    Qt::KeyboardModifiers command; // copia e incolla, e scorciatoie che restano alla finestra
+    bool altTypesText; // Alt (⌥) scrive caratteri come @ e # invece di valere Meta
+};
+TerminalKeys terminalKeys();
 
 /// Comandi del sistema che mancano all'editor di testo (macOS: ⌘⌫ cancella fino a inizio riga).
 void setupTextEditor(KTextEditor::View *view);

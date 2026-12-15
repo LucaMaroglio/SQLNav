@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(SQLNav VERSION 0.2.2 LANGUAGES CXX)
+project(SQLNav VERSION 0.2.2 LANGUAGES C CXX)
 
 set(QT_MIN_VERSION "6.6.0")
 set(KF_MIN_VERSION "6.10.0")
@@ -69,6 +69,7 @@ add_definitions(
     -DQT_NO_KEYWORDS
 )
 
+add_subdirectory(third_party/libvterm)
 add_subdirectory(src)
 add_subdirectory(data)
 
