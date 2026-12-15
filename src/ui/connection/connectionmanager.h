@@ -17,6 +17,7 @@
 #include <functional>
 #include <memory>
 
+class QTimer;
 class QWidget;
 
 namespace SQLNav::Ui
@@ -211,6 +212,8 @@ private:
     void clearCatalog(const QUuid &id);
 
     void setState(const QUuid &id, State state);
+    /// MySQL/MariaDB: avvia il ping periodico della sessione aperta, se previsto dal profilo.
+    void startKeepAlive(const QUuid &id, const std::shared_ptr<Core::Session> &session);
     /// Esegue work sulla connessione principale con il lock della sessione, poi
     /// updateProfile e refresh() se è andata bene, infine done.
     void changeDatabases(const QUuid &id,
@@ -224,6 +227,7 @@ private:
     Core::SecretStore *m_secrets;
     QHash<QUuid, std::shared_ptr<Core::Session>> m_sessions;
     QHash<QUuid, Info> m_info;
+    QHash<QUuid, QTimer *> m_keepAlive;
     QHash<QString, CatalogEntry> m_catalog;
     // Incrementata a ogni chiusura/aggiornamento: i risultati dei lavori
     // avviati prima vengono scartati.

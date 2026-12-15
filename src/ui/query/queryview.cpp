@@ -120,6 +120,9 @@ QueryView::QueryView(ConnectionManager *manager, const QUuid &connection, const 
     connect(m_completion, &SqlCompletionModel::columnsNeeded, this, &QueryView::fetchColumns);
     connect(m_manager, &ConnectionManager::stateChanged, this, [this](const QUuid &id) {
         if (id == m_connection) {
+            if (!m_manager->isOpen(id)) {
+                m_inTransaction = false;
+            }
             refreshDatabases();
             refreshCompletionObjects();
             updateState();
@@ -315,12 +318,22 @@ void QueryView::setupUi()
     connect(m_connectionCombo, &QComboBox::activated, this, [this](int index) {
         const QUuid id = m_connectionCombo->itemData(index).toUuid();
         if (id != m_connection) {
+            if (!confirmTransactionLoss()) {
+                refreshConnections();
+                return;
+            }
             const ConnectionProfile *p = m_manager->store()->find(id);
             setConnection(id, p ? p->initialDatabase : QString());
         }
     });
     connect(m_databaseCombo, &QComboBox::activated, this, [this](int index) {
-        setConnection(m_connection, m_databaseCombo->itemText(index));
+        const QString database = m_databaseCombo->itemText(index);
+        // PostgreSQL cambia database riaprendo la connessione.
+        if (m_engine == Engine::PostgreSQL && database != m_database && !confirmTransactionLoss()) {
+            refreshDatabases();
+            return;
+        }
+        setConnection(m_connection, database);
     });
 
     m_message = new KMessageWidget;
@@ -550,7 +563,7 @@ void QueryView::setText(const QString &text)
 
 bool QueryView::openFile(const QString &path)
 {
-    if (!confirmClose()) {
+    if (!confirmSave()) {
         return false;
     }
     const bool ok = m_doc->openUrl(QUrl::fromLocalFile(path));
@@ -558,7 +571,31 @@ bool QueryView::openFile(const QString &path)
     return ok;
 }
 
+bool QueryView::hasOpenTransaction() const
+{
+    return m_inTransaction;
+}
+
 bool QueryView::confirmClose()
+{
+    // Prima la transazione: annullando, le modifiche al testo restano da salvare.
+    return confirmTransactionLoss() && confirmSave();
+}
+
+bool QueryView::confirmTransactionLoss()
+{
+    return !m_inTransaction
+        || KMessageBox::warningContinueCancel(this,
+                                              i18n("The query “%1” has an open transaction. The changes not yet committed will be lost.", title()),
+                                              i18n("Open Transaction"),
+                                              KGuiItem(i18n("Roll Back and Continue"), QStringLiteral("edit-undo")),
+                                              KStandardGuiItem::cancel(),
+                                              QString(),
+                                              KMessageBox::Dangerous)
+        == KMessageBox::Continue;
+}
+
+bool QueryView::confirmSave()
 {
     if (!m_doc->isModified()) {
         return true;
@@ -588,6 +625,7 @@ void QueryView::setConnection(const QUuid &connection, const QString &database)
     }
     if (connection != m_connection) {
         m_manager->releaseDedicated(m_connection, m_key);
+        m_inTransaction = false;
         m_connection = connection;
         m_engine = m_manager->engine(connection);
         m_completion->setEngine(m_engine);
@@ -957,7 +995,8 @@ void QueryView::execute(const QStringList &statements, bool explainMode)
                     &affected);
                 const qint64 elapsed = timer.elapsed();
                 const bool failed = !ok || (!e.isEmpty() && !*stopFlag);
-                post([i, sql, failed, e, elapsed, affected, rows, truncated, hadResult = !first](QueryView *v) {
+                post([i, sql, failed, e, elapsed, affected, rows, truncated, hadResult = !first, open = connection->inTransaction()](QueryView *v) {
+                    v->m_inTransaction = open && v->m_manager && v->m_manager->isOpen(v->m_connection);
                     v->statementFinished(i, sql, !failed, e, elapsed, hadResult ? -1 : affected, hadResult ? rows : -1, truncated);
                 });
                 if (failed && !continueOnError) {

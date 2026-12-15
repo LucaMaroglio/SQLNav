@@ -16,6 +16,7 @@
 #include <QRegularExpression>
 #include <QSet>
 
+#include <algorithm>
 #include <map>
 #include <set>
 
@@ -216,6 +217,13 @@ private:
         text.replace(QLatin1Char('\n'), QLatin1Char(' '));
         write(QStringLiteral("-- ERROR on %1: %2\n\n").arg(object, text));
     }
+    /// Avviso nel registro (tradotto) e testo del commento per il file (in inglese).
+    QString warning(const QString &text, const QString &comment)
+    {
+        ++m_warnings;
+        log(i18n("Warning: %1", text));
+        return QStringLiteral("-- WARNING: %1\n").arg(comment);
+    }
     bool exec(const QString &sql, QueryResult *result, DbError *error)
     {
         return m_c->execute(sql, result, error);
@@ -271,6 +279,10 @@ private:
     bool writeTriggers();
     bool writeFooter();
     QHash<QString, QSet<QString>> foreignKeyDependencies();
+    bool collectChildTables();
+    /// Tutte le tabelle figlie (partizioni o INHERITS) sono nel dump.
+    bool childrenIncluded(const QString &key) const;
+    QString childTableWarning(const QString &key);
 
     SqlDumper *m_owner;
     Connection *m_c;
@@ -288,6 +300,10 @@ private:
     bool m_whole = true;
     QStringList m_schemas; // PostgreSQL
     QList<TableEntry> m_tables;
+    QHash<QString, QStringList> m_children; // PostgreSQL: figlie dirette, per tabella madre
+    QSet<QString> m_partitioned; // PostgreSQL: tabelle madri con PARTITION BY
+    QSet<QString> m_tableKeys;
+    int m_warnings = 0;
     QList<ObjectRef> m_views;
     QList<ObjectRef> m_routines;
     QList<SequenceEntry> m_sequences;
@@ -382,8 +398,64 @@ bool Dump::collect()
     m_tables.clear();
     for (const QString &k : dependencyOrder(keys, deps)) {
         m_tables.append(byKey.value(k));
+        m_tableKeys.insert(k);
+    }
+    return collectChildTables();
+}
+
+bool Dump::collectChildTables()
+{
+    if (m_engine != Engine::PostgreSQL) {
+        return true;
+    }
+    QueryResult r;
+    DbError e;
+    if (!exec(QStringLiteral("SELECT pn.nspname || '.' || p.relname, cn.nspname || '.' || c.relname, p.relkind = 'p' FROM pg_inherits i "
+                             "JOIN pg_class p ON p.oid = i.inhparent JOIN pg_namespace pn ON pn.oid = p.relnamespace "
+                             "JOIN pg_class c ON c.oid = i.inhrelid JOIN pg_namespace cn ON cn.oid = c.relnamespace "
+                             "WHERE p.relkind IN ('r', 'p')"),
+              &r,
+              &e)) {
+        m_fatal = e.message;
+        return false;
+    }
+    for (const auto &row : std::as_const(r.rows)) {
+        const QString parent = row.value(0).toString();
+        m_children[parent].append(row.value(1).toString());
+        if (row.value(2).toString().startsWith(QLatin1Char('t'))) {
+            m_partitioned.insert(parent);
+        }
     }
     return true;
+}
+
+bool Dump::childrenIncluded(const QString &key) const
+{
+    const QStringList children = m_children.value(key);
+    return std::all_of(children.cbegin(), children.cend(), [this](const QString &child) {
+        return m_tableKeys.contains(child);
+    });
+}
+
+QString Dump::childTableWarning(const QString &key)
+{
+    if (!m_children.contains(key)) {
+        return {};
+    }
+    const bool included = childrenIncluded(key);
+    if (m_partitioned.contains(key)) {
+        if (included) {
+            return warning(i18n("%1 is partitioned: its partitions are written as ordinary tables with their own data, and %1 will be empty.", key),
+                           QStringLiteral("%1 is partitioned: its partitions are written as ordinary tables with their own data, and %1 will be empty.").arg(key));
+        }
+        return warning(i18n("%1 is partitioned and the dump does not include all its partitions: running the file may fail.", key),
+                       QStringLiteral("%1 is partitioned and the dump does not include all its partitions: running the file may fail.").arg(key));
+    }
+    if (included) {
+        return warning(i18n("%1 has child tables (INHERITS): they are written as independent tables.", key),
+                       QStringLiteral("%1 has child tables (INHERITS): they are written as independent tables.").arg(key));
+    }
+    return {};
 }
 
 QHash<QString, QSet<QString>> Dump::foreignKeyDependencies()
@@ -682,7 +754,7 @@ bool Dump::writeTable(const TableEntry &table)
             m_postData.append(terminated(sql));
         }
     }
-    QString out = kRule + QStringLiteral("-- Table structure for %1\n").arg(table.key) + kRule;
+    QString out = kRule + QStringLiteral("-- Table structure for %1\n").arg(table.key) + kRule + childTableWarning(table.key);
     if (m_o.dropObjects) {
         out += QStringLiteral("DROP TABLE IF EXISTS %1%2;\n").arg(fileName(table.ref), m_engine == Engine::PostgreSQL ? QStringLiteral(" CASCADE") : QString());
     }
@@ -736,7 +808,10 @@ bool Dump::writeData(const TableEntry &table)
         rowsInStatement = 0;
         return ok;
     };
-    const QString select = QStringLiteral("SELECT %1 FROM %2").arg(columnList, readName(table.ref));
+    // PostgreSQL: una tabella madre restituisce anche le righe delle figlie. Se
+    // le figlie sono nel dump con i loro dati, qui si leggono solo le sue.
+    const bool only = m_children.contains(table.key) && childrenIncluded(table.key);
+    const QString select = QStringLiteral("SELECT %1 FROM %2%3").arg(columnList, only ? QStringLiteral("ONLY ") : QString(), readName(table.ref));
     DbError queryError;
     const bool ok = m_c->query(
         select,
@@ -1018,6 +1093,9 @@ bool Dump::run(const QString &path, SqlDumpStatus *status, QString *fatal)
     }
     if (!writePostData() || !writeRoutines() || !writeViews() || !writeTriggers() || !writeFooter()) {
         return finish(false);
+    }
+    if (m_warnings > 0) {
+        log(i18np("%1 warning: check the log before using the file.", "%1 warnings: check the log before using the file.", m_warnings));
     }
     log(m_status.errors == 0 ? i18n("Finished successfully.") : i18np("Finished with %1 error.", "Finished with %1 errors.", m_status.errors));
     return finish(!stopped());

@@ -84,6 +84,8 @@ private:
     void closeDatabaseTabs(const QUuid &id, const QString &database);
     void openConnection();
     void closeConnection();
+    /// Chiede conferma per le query della connessione con una transazione aperta.
+    bool confirmTransactionLoss(const QUuid &connection);
     void refreshConnection();
     void importConnections();
     void exportConnections();

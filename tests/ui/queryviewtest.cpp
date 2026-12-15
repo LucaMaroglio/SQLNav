@@ -24,11 +24,15 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QPushButton>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTreeView>
 #include <QTest>
+#include <QTimer>
 
 using namespace SQLNav;
 using namespace SQLNav::Core;
@@ -347,6 +351,60 @@ private Q_SLOTS:
 #else
         QVERIFY(!erase);
 #endif
+    }
+
+    /// Transazione aperta: chiudere chiede conferma, con Annulla predefinito.
+    void openTransactionAsksBeforeClosing()
+    {
+        auto view = newView();
+        int asked = 0;
+        bool cancelIsDefault = false;
+        const auto answer = [&](bool accept) {
+            QTimer::singleShot(200, qApp, [&, accept] {
+                auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                if (!dialog) {
+                    return;
+                }
+                ++asked;
+                auto *box = dialog->findChild<QDialogButtonBox *>();
+                for (auto *button : box ? box->findChildren<QPushButton *>() : QList<QPushButton *>()) {
+                    if (button->isDefault()) {
+                        // KMessageBox mostra Annulla con il ruolo "No".
+                        cancelIsDefault = box->buttonRole(button) == QDialogButtonBox::NoRole;
+                    }
+                }
+                dialog->done(accept ? int(QDialogButtonBox::Yes) : int(QDialogButtonBox::No));
+            });
+        };
+        view->setText(QStringLiteral("BEGIN; SELECT 1;"));
+        QVERIFY(!view->hasOpenTransaction());
+        QVERIFY(runAndWait(view.get(), &QueryView::runAll));
+        QVERIFY(view->hasOpenTransaction());
+        answer(false);
+        QVERIFY(!view->confirmClose());
+        QCOMPARE(asked, 1);
+        QVERIFY(cancelIsDefault);
+        QVERIFY(view->isModified()); // il testo resta da salvare
+        answer(true);
+        QVERIFY(view->confirmTransactionLoss());
+        QCOMPARE(asked, 2);
+
+        view->setText(QStringLiteral("ROLLBACK;"));
+        QVERIFY(runAndWait(view.get(), &QueryView::runAll));
+        QVERIFY(!view->hasOpenTransaction());
+        view->document()->setModified(false);
+        QVERIFY(view->confirmClose());
+        QCOMPARE(asked, 2);
+
+        // Chiusa la connessione non c'è più nulla da perdere.
+        view->setText(QStringLiteral("BEGIN;"));
+        QVERIFY(runAndWait(view.get(), &QueryView::runAll));
+        QVERIFY(view->hasOpenTransaction());
+        m_manager->close(m_id);
+        QVERIFY(!view->hasOpenTransaction());
+        view->document()->setModified(false);
+        m_manager->open(m_id, nullptr);
+        QTRY_COMPARE_WITH_TIMEOUT(m_manager->info(m_id).state, ConnectionManager::State::Open, 5000);
     }
 
     void closedConnection()

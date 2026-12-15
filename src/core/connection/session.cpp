@@ -220,6 +220,28 @@ void Session::cancel()
     }
 }
 
+void Session::keepAlive()
+{
+    if (!isMySqlFamily(m_profile.engine)) {
+        return;
+    }
+    if (std::unique_lock lock(m_mutex, std::try_to_lock); lock && m_connection) {
+        m_connection->ping();
+    }
+    QList<std::shared_ptr<Dedicated>> dedicated;
+    {
+        std::lock_guard guard(m_cancelMutex);
+        for (const auto &[key, d] : m_dedicated) {
+            dedicated.append(d);
+        }
+    }
+    for (const auto &d : std::as_const(dedicated)) {
+        if (std::unique_lock lock(d->mutex, std::try_to_lock); lock && d->connection) {
+            d->connection->ping();
+        }
+    }
+}
+
 void Session::closeDedicated(const std::shared_ptr<Dedicated> &d)
 {
     {

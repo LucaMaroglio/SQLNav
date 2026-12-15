@@ -107,6 +107,18 @@ public:
     /// Annulla l'istruzione in corso. Thread-safe.
     virtual void cancel() = 0;
 
+    /// true se c'è una transazione aperta con lavoro che andrebbe perso
+    /// chiudendo. Lo stato è già noto alla libreria: nessuna query al server.
+    virtual bool inTransaction() const = 0;
+
+    /// Scambio minimo con il server, perché non chiuda la connessione per
+    /// inattività. false se non risponde entro il timeout di connessione.
+    /// Solo MySQL/MariaDB: PostgreSQL usa il keep-alive TCP, SQLite è un file.
+    virtual bool ping()
+    {
+        return isOpen();
+    }
+
     /// Identificatore quotato per il dialetto (`nome`, "nome").
     virtual QString quoteIdentifier(const QString &name) const = 0;
     /// Letterale stringa quotato per il dialetto, con l'escape corretto per la connessione.

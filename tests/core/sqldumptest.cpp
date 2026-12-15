@@ -395,6 +395,74 @@ private Q_SLOTS:
         }
     }
 
+    /// PostgreSQL: con partizioni e INHERITS ogni riga si scrive una volta sola,
+    /// il file si può eseguire e il dump avvisa.
+    void childTables()
+    {
+        SKIP_WITHOUT_TEST_DB();
+        const auto scalar = [](Connection *c, const QString &sql) {
+            QueryResult r;
+            DbError e;
+            return c->execute(sql, &r, &e) ? r.rows.value(0).value(0).toString() : e.message;
+        };
+        auto admin = connectTo(Engine::PostgreSQL, QStringLiteral("postgres"));
+        QVERIFY(admin);
+        for (const char *sql : {"DROP DATABASE IF EXISTS sqlnav_pa", "DROP DATABASE IF EXISTS sqlnav_pb", "CREATE DATABASE sqlnav_pa", "CREATE DATABASE sqlnav_pb"}) {
+            QVERIFY(exec(admin.get(), QString::fromLatin1(sql)));
+        }
+        auto source = connectTo(Engine::PostgreSQL, QStringLiteral("sqlnav_pa"));
+        QVERIFY(source);
+        QVERIFY(exec(source.get(),
+                     QStringLiteral("CREATE TABLE vendite (id int, data date) PARTITION BY RANGE (data);"
+                                    "CREATE TABLE vendite_2025 PARTITION OF vendite FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');"
+                                    "CREATE TABLE vendite_2026 PARTITION OF vendite FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') PARTITION BY LIST (id);"
+                                    "CREATE TABLE vendite_2026_a PARTITION OF vendite_2026 DEFAULT;"
+                                    "INSERT INTO vendite VALUES (1, '2025-05-01'), (2, '2026-05-01');"
+                                    "CREATE TABLE base (id int);"
+                                    "CREATE TABLE figlia (extra int) INHERITS (base);"
+                                    "INSERT INTO base VALUES (1);"
+                                    "INSERT INTO figlia VALUES (2, 20);")));
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("p.sql"));
+        SqlDumper dumper;
+        QStringList log;
+        dumper.onLog = [&log](const QString &line) {
+            log.append(line);
+        };
+        SqlDumpOptions options;
+        options.database = QStringLiteral("sqlnav_pa");
+        SqlDumpStatus status;
+        QString fatal;
+        QVERIFY2(dumper.run(source.get(), options, path, nullptr, &status, &fatal), qPrintable(fatal));
+        QCOMPARE(status.errors, 0);
+        QCOMPARE(status.rows, 4); // 2 + 1 + 1, senza ripetizioni
+        QCOMPARE(readAll(path).count(QStringLiteral("-- WARNING:")), 3); // vendite, vendite_2026, base
+        QCOMPARE(log.filter(QStringLiteral("public.vendite is partitioned")).size(), 1);
+
+        auto target = connectTo(Engine::PostgreSQL, QStringLiteral("sqlnav_pb"));
+        QVERIFY(target);
+        SqlImportStatus importStatus;
+        QStringList errors;
+        QVERIFY2(runImport(target.get(), path, SqlImportOptions(), &importStatus, &errors), qPrintable(errors.join(QLatin1Char('\n'))));
+        QCOMPARE(scalar(target.get(), QStringLiteral("SELECT count(*) FROM vendite")), QStringLiteral("0"));
+        QCOMPARE(scalar(target.get(), QStringLiteral("SELECT count(*) FROM vendite_2025")), QStringLiteral("1"));
+        QCOMPARE(scalar(target.get(), QStringLiteral("SELECT count(*) FROM vendite_2026_a")), QStringLiteral("1"));
+        QCOMPARE(scalar(target.get(), QStringLiteral("SELECT count(*) FROM base")), QStringLiteral("1"));
+        QCOMPARE(scalar(target.get(), QStringLiteral("SELECT extra FROM figlia")), QStringLiteral("20"));
+
+        // Solo la tabella madre: si leggono tutte le righe e l'avviso è diverso.
+        log.clear();
+        options.tables = {QStringLiteral("public.vendite")};
+        QVERIFY2(dumper.run(source.get(), options, path, nullptr, &status, &fatal), qPrintable(fatal));
+        QCOMPARE(status.rows, 2);
+        QCOMPARE(log.filter(QStringLiteral("does not include all its partitions")).size(), 1);
+
+        source.reset();
+        target.reset();
+        QVERIFY(exec(admin.get(), QStringLiteral("DROP DATABASE sqlnav_pa")));
+        QVERIFY(exec(admin.get(), QStringLiteral("DROP DATABASE sqlnav_pb")));
+    }
+
     void partialDump()
     {
         // Solo alcune tabelle, solo struttura o solo dati (SQLite).

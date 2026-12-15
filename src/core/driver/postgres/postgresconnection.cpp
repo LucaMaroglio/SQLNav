@@ -382,6 +382,12 @@ void PostgresConnection::cancel()
     }
 }
 
+bool PostgresConnection::inTransaction() const
+{
+    // Una transazione già fallita (PQTRANS_INERROR) non ha nulla da confermare.
+    return m_conn && PQtransactionStatus(m_conn) == PQTRANS_INTRANS;
+}
+
 QString PostgresConnection::quoteIdentifier(const QString &name) const
 {
     QString escaped = name;

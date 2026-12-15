@@ -8,7 +8,16 @@
 #include <errmsg.h>
 #include <mysql.h>
 
+#include <chrono>
+#include <condition_variable>
 #include <mutex>
+#include <thread>
+
+#ifdef Q_OS_WIN
+#include <winsock2.h>
+#else
+#include <sys/socket.h>
+#endif
 
 namespace SQLNav::Core
 {
@@ -287,6 +296,7 @@ bool MySqlConnection::query(const QString &sql, int blockSize, const RowBlockHan
     // mysql_use_result: le righe arrivano dal server man mano che si leggono.
     MYSQL_RES *res = mysql_use_result(m_mysql);
     bool ok = true;
+    bool more = true; // false: lettura interrotta dal chiamante
     if (res) {
         const unsigned int n = mysql_num_fields(res);
         MYSQL_FIELD *fields = mysql_fetch_fields(res);
@@ -332,7 +342,6 @@ bool MySqlConnection::query(const QString &sql, int blockSize, const RowBlockHan
         const int size = qMax(1, blockSize);
         QList<QVariantList> block;
         bool delivered = false;
-        bool more = true;
         while (more) {
             MYSQL_ROW row = mysql_fetch_row(res);
             if (!row) {
@@ -371,11 +380,27 @@ bool MySqlConnection::query(const QString &sql, int blockSize, const RowBlockHan
     } else if (affectedRows) {
         *affectedRows = qint64(mysql_affected_rows(m_mysql));
     }
-    // Eventuali risultati successivi (non dovrebbero esserci: una sola istruzione).
-    while (mysql_more_results(m_mysql) && mysql_next_result(m_mysql) == 0) {
-        if (MYSQL_RES *extra = mysql_store_result(m_mysql)) {
-            mysql_free_result(extra);
+    // Risultati successivi (CALL): si scartano, ma un errore arrivato dopo il
+    // primo risultato è un errore dell'istruzione.
+    while (mysql_more_results(m_mysql)) {
+        const int next = mysql_next_result(m_mysql); // 0 altro risultato, -1 fine, > 0 errore
+        if (next < 0) {
+            break;
         }
+        if (next == 0) {
+            if (MYSQL_RES *extra = mysql_store_result(m_mysql)) {
+                mysql_free_result(extra);
+                continue;
+            }
+            if (mysql_field_count(m_mysql) == 0) {
+                continue;
+            }
+        }
+        if (ok && more) {
+            fillError(error);
+            ok = false;
+        }
+        break;
     }
     return ok;
 }
@@ -418,6 +443,49 @@ void MySqlConnection::cancel()
         mysql_real_query(service, kill.constData(), static_cast<unsigned long>(kill.size()));
     }
     mysql_close(service);
+}
+
+bool MySqlConnection::inTransaction() const
+{
+    unsigned int status = 0;
+    if (m_mysql) {
+        mariadb_get_infov(m_mysql, MARIADB_CONNECTION_SERVER_STATUS, &status);
+    }
+    return (status & SERVER_STATUS_IN_TRANS) != 0;
+}
+
+bool MySqlConnection::ping()
+{
+    if (!m_mysql) {
+        return false;
+    }
+    // Se la rete non risponde, mysql_ping() attende il timeout del sistema
+    // (minuti) e blocca chi aspetta la connessione: scaduto il tempo si chiude il socket.
+    const my_socket socket = mysql_get_socket(m_mysql);
+    const std::chrono::seconds timeout(qMax(1, m_params.connectTimeoutSeconds));
+    std::mutex mutex;
+    std::condition_variable answered;
+    bool done = false;
+    std::thread watchdog([&] {
+        std::unique_lock lock(mutex);
+        if (!answered.wait_for(lock, timeout, [&] {
+                return done;
+            })) {
+#ifdef Q_OS_WIN
+            ::shutdown(socket, SD_BOTH);
+#else
+            ::shutdown(socket, SHUT_RDWR);
+#endif
+        }
+    });
+    const bool ok = mysql_ping(m_mysql) == 0;
+    {
+        std::lock_guard lock(mutex);
+        done = true;
+    }
+    answered.notify_one();
+    watchdog.join();
+    return ok;
 }
 
 QString MySqlConnection::quoteIdentifier(const QString &name) const

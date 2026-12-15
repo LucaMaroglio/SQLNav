@@ -8,9 +8,11 @@
 #include <KPasswordDialog>
 
 #include <QFutureWatcher>
+#include <QTimer>
 #include <QtConcurrent>
 
 #include <algorithm>
+#include <chrono>
 
 namespace SQLNav::Ui
 {
@@ -84,8 +86,27 @@ bool ConnectionManager::isOpen(const QUuid &id) const
     return m_info.value(id).state == State::Open;
 }
 
+void ConnectionManager::startKeepAlive(const QUuid &id, const std::shared_ptr<Session> &session)
+{
+    const int seconds = session->profile().keepAliveSeconds;
+    if (!isMySqlFamily(session->profile().engine) || seconds <= 0) {
+        return;
+    }
+    auto *timer = new QTimer(this);
+    connect(timer, &QTimer::timeout, this, [session] {
+        (void)QtConcurrent::run([session] {
+            session->keepAlive();
+        });
+    });
+    timer->start(std::chrono::seconds(seconds));
+    m_keepAlive.insert(id, timer);
+}
+
 void ConnectionManager::setState(const QUuid &id, State state)
 {
+    if (state != State::Open) {
+        delete m_keepAlive.take(id);
+    }
     m_info[id].state = state;
     Q_EMIT stateChanged(id);
 }
@@ -192,6 +213,7 @@ void ConnectionManager::startOpen(const QUuid &id, const Secrets &secrets, QPoin
             info.tls = outcome.tls;
             info.databases = applyCustomList(copy, outcome.databases);
             info.lastError.clear();
+            startKeepAlive(id, session);
             setState(id, State::Open);
         } else {
             m_sessions.remove(id);

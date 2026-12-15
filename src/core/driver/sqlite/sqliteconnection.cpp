@@ -283,6 +283,11 @@ void SqliteConnection::cancel()
     }
 }
 
+bool SqliteConnection::inTransaction() const
+{
+    return m_db && sqlite3_get_autocommit(m_db) == 0;
+}
+
 QString SqliteConnection::quoteIdentifier(const QString &name) const
 {
     QString escaped = name;

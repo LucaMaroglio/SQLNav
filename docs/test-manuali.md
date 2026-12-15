@@ -158,6 +158,16 @@ solo sulla tabella di prova).
 12. *Salva* (Ctrl+S) su un file `.sql`, chiudere la scheda, *Apri file SQL…*
     (Ctrl+O). Chiudere una query modificata: SQLNav chiede se salvarla.
 
+13. Transazione aperta: eseguire `BEGIN;` e un `UPDATE` su una tabella di
+    prova, poi chiudere la scheda. Un messaggio avvisa che le modifiche non
+    confermate andranno perse, con *Annulla* predefinito: la scheda resta
+    aperta. Lo stesso avviso compare chiudendo la connessione o il programma;
+    dopo `COMMIT;` o `ROLLBACK;` non compare più.
+14. Keep-alive (MariaDB o MySQL di prova): nella connessione impostare
+    *Intervallo keep-alive* a 5 secondi, aprire una query ed eseguire
+    `SET SESSION wait_timeout = 15;`. Dopo un minuto `SELECT 1;` funziona
+    ancora; con l'intervallo a 0 il server chiude la connessione.
+
 ## 4. Modalità chiara e scura
 
 1. Primo avvio (nessuna impostazione): SQLNav usa lo schema di colori di
@@ -207,6 +217,11 @@ Solo sui database di prova (container Podman o file SQLite di prova).
 8. Il file `.sql` prodotto da un dump MySQL si importa anche con il client:
    `mysql -h 127.0.0.1 -P 13306 -u root -p prova_rt < sqlnav_test.sql`
    (le routine sono fra `DELIMITER ;;`).
+
+9. PostgreSQL, tabella partizionata di prova: il registro del dump avvisa che
+   le partizioni sono scritte come tabelle normali e che la tabella madre
+   sarà vuota; lo stesso avviso è nel file (`-- WARNING:`). Eseguendo il file
+   in un database vuoto non ci sono errori e ogni riga compare una volta sola.
 
 ## 6. Designer di tabelle, viste e routine
 

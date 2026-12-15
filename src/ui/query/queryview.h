@@ -59,8 +59,13 @@ public:
     QString statusText() const;
     bool isModified() const;
     bool isRunning() const;
-    /// Chiede se salvare le modifiche; true se la scheda si può chiudere.
+    /// Transazione aperta a mano (BEGIN…) dopo l'ultima istruzione eseguita.
+    bool hasOpenTransaction() const;
+    /// Chiede se salvare le modifiche e se perdere la transazione aperta; true
+    /// se la scheda si può chiudere.
     bool confirmClose();
+    /// Solo la transazione aperta: prima di chiudere la connessione.
+    bool confirmTransactionLoss();
 
     KTextEditor::Document *document() const;
     KTextEditor::View *editor() const;
@@ -110,6 +115,7 @@ private:
     QWidget *createSnippetPanel();
     QWidget *createHistoryPanel();
     void updateState();
+    bool confirmSave();
     void refreshConnections();
     void refreshDatabases();
     void refreshCompletionObjects();
@@ -143,6 +149,7 @@ private:
     QStringList m_columnsRequested;
 
     bool m_running = false;
+    bool m_inTransaction = false;
     quint64 m_generation = 0;
     std::shared_ptr<std::atomic_bool> m_stopFlag;
     QString m_status;

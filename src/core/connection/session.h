@@ -64,6 +64,10 @@ public:
     /// Non tocca le connessioni dedicate.
     void cancel();
 
+    /// MySQL/MariaDB: ping sulla connessione principale e su quelle dedicate,
+    /// saltando quelle in uso. Da chiamare ogni keepAliveSeconds. Bloccante.
+    void keepAlive();
+
     // --- Connessioni dedicate (schede query) -------------------------------
     //
     // Ogni scheda query ha una connessione propria, aperta al primo uso con

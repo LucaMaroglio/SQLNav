@@ -30,6 +30,7 @@ public:
     bool query(const QString &sql, int blockSize, const RowBlockHandler &onBlock, DbError *error, qint64 *affectedRows = nullptr) override;
     QStringList databases(DbError *error) override;
     void cancel() override;
+    bool inTransaction() const override;
     QString quoteIdentifier(const QString &name) const override;
     QString quoteLiteral(const QString &value) const override;
 

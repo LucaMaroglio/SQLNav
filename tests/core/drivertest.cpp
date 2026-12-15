@@ -34,6 +34,32 @@ private:
         return Session::makeParams(TestEnv::profile(engine), {password, {}});
     }
 
+    static void checkTransaction(Connection *c)
+    {
+        QueryResult r;
+        DbError err;
+        QVERIFY(!c->inTransaction());
+        QVERIFY(c->execute(QStringLiteral("SELECT 1"), &r, &err));
+        QVERIFY(!c->inTransaction());
+        for (const char *end : {"COMMIT", "ROLLBACK"}) {
+            QVERIFY(c->query(QStringLiteral("BEGIN"), 10, [](const QList<ColumnMeta> &, QList<QVariantList> &&) {
+                return true;
+            }, &err));
+            QVERIFY(c->inTransaction());
+            QVERIFY(c->execute(QStringLiteral("SELECT 1"), &r, &err));
+            QVERIFY(c->inTransaction());
+            QVERIFY(c->execute(QString::fromLatin1(end), &r, &err));
+            QVERIFY(!c->inTransaction());
+        }
+    }
+
+    static void mysqlEngines()
+    {
+        QTest::addColumn<Engine>("engine");
+        QTest::newRow("mariadb") << Engine::MariaDB;
+        QTest::newRow("mysql8") << Engine::MySQL;
+    }
+
 private Q_SLOTS:
     /// Host errato: l'apertura deve fallire con un messaggio entro il timeout
     /// (non deve restare appesa). Non servono i DB di prova.
@@ -110,6 +136,20 @@ private Q_SLOTS:
 
         QVERIFY(!c->execute(QStringLiteral("SELECT * FROM inesistente"), &r, &err));
         QVERIFY(err.message.contains(QLatin1String("inesistente")));
+    }
+
+    void sqliteInTransaction()
+    {
+        QTemporaryDir dir;
+        ConnectParams p;
+        p.engine = Engine::SQLite;
+        p.sqliteFile = dir.filePath(QStringLiteral("t.sqlite"));
+        p.sqliteCreate = true;
+        auto c = createConnection(Engine::SQLite);
+        DbError err;
+        QVERIFY(!c->inTransaction());
+        QVERIFY2(c->open(p, &err), qPrintable(err.message));
+        checkTransaction(c.get());
     }
 
     void sqliteRejectsNonDatabaseFile()
@@ -286,6 +326,108 @@ private Q_SLOTS:
             QCOMPARE(execErr.code, 1317);
         }
         QVERIFY(c->execute(QStringLiteral("SELECT 1"), &r, &err));
+    }
+
+    void inTransaction_data()
+    {
+        networkEngines();
+    }
+    void inTransaction()
+    {
+        SKIP_WITHOUT_TEST_DB();
+        QFETCH(Engine, engine);
+        auto c = createConnection(engine);
+        DbError err;
+        QVERIFY2(c->open(params(engine), &err), qPrintable(err.message));
+        checkTransaction(c.get());
+    }
+
+    /// Una procedura che fallisce dopo il primo risultato è un errore.
+    void callErrorAfterResult_data()
+    {
+        mysqlEngines();
+    }
+    void callErrorAfterResult()
+    {
+        SKIP_WITHOUT_TEST_DB();
+        QFETCH(Engine, engine);
+        // Come root, in un database proprio: sqlnav_test serve agli altri test.
+        ConnectParams p = params(engine, TestEnv::env("SQLNAV_TEST_ROOT_PASSWORD", QStringLiteral("sqlnav_root_pw")));
+        p.user = QStringLiteral("root");
+        p.database.clear();
+        auto c = createConnection(engine);
+        DbError err;
+        QueryResult r;
+        QVERIFY2(c->open(p, &err), qPrintable(err.message));
+        for (const char *sql : {"DROP DATABASE IF EXISTS sqlnav_call",
+                                "CREATE DATABASE sqlnav_call",
+                                "USE sqlnav_call",
+                                "CREATE TABLE t (id INT PRIMARY KEY)",
+                                "INSERT INTO t VALUES (1)",
+                                "CREATE PROCEDURE fails() BEGIN SELECT 'primo'; INSERT INTO t VALUES (1); END",
+                                "CREATE PROCEDURE works() BEGIN SELECT 'primo'; SELECT 'secondo'; END"}) {
+            QVERIFY2(c->execute(QString::fromLatin1(sql), &r, &err), qPrintable(err.message));
+        }
+        QStringList rows;
+        const auto onBlock = [&rows](const QList<ColumnMeta> &, QList<QVariantList> &&block) {
+            for (const QVariantList &row : block) {
+                rows.append(row.value(0).toString());
+            }
+            return true;
+        };
+        DbError callError;
+        QVERIFY(!c->query(QStringLiteral("CALL fails()"), 10, onBlock, &callError));
+        QCOMPARE(callError.code, 1062); // ER_DUP_ENTRY
+        QCOMPARE(rows, QStringList{QStringLiteral("primo")});
+
+        rows.clear();
+        callError = {};
+        QVERIFY2(c->query(QStringLiteral("CALL works()"), 10, onBlock, &callError), qPrintable(callError.message));
+        QVERIFY(callError.isEmpty());
+        QCOMPARE(rows, QStringList{QStringLiteral("primo")});
+        // Lettura interrotta dal chiamante: non è un errore.
+        QVERIFY(c->query(QStringLiteral("CALL fails()"), 1, [](const QList<ColumnMeta> &, QList<QVariantList> &&) {
+            return false;
+        }, &callError));
+        // La connessione resta utilizzabile.
+        QVERIFY(c->execute(QStringLiteral("DROP DATABASE sqlnav_call"), &r, &err));
+    }
+
+    /// Il ping periodico evita la chiusura per inattività (wait_timeout).
+    void keepAlive_data()
+    {
+        mysqlEngines();
+    }
+    void keepAlive()
+    {
+        SKIP_WITHOUT_TEST_DB();
+        QFETCH(Engine, engine);
+        Session session(TestEnv::profile(engine));
+        const auto opened = session.open({TestEnv::password(), {}});
+        QVERIFY2(opened.ok, qPrintable(opened.error));
+        const QString key = QStringLiteral("scheda");
+        const QString db = QStringLiteral("sqlnav_test");
+        const QString timeout = QStringLiteral("SET SESSION wait_timeout = 3");
+        QueryResult r;
+        DbError err;
+        QVERIFY(session.connection()->execute(timeout, &r, &err));
+        {
+            auto handle = session.dedicated(key, db, &err);
+            QVERIFY2(handle.connection, qPrintable(err.message));
+            QVERIFY(handle.connection->execute(timeout, &r, &err));
+        }
+        for (int i = 0; i < 6; ++i) {
+            QTest::qSleep(1000);
+            session.keepAlive();
+        }
+        QVERIFY2(session.connection()->execute(QStringLiteral("SELECT 1"), &r, &err), qPrintable(err.message));
+        {
+            auto handle = session.dedicated(key, db, &err);
+            QVERIFY2(handle.connection->execute(QStringLiteral("SELECT 1"), &r, &err), qPrintable(err.message));
+        }
+        // Senza ping il server chiude davvero: il test misura la cosa giusta.
+        QTest::qSleep(5000);
+        QVERIFY(!session.connection()->ping());
     }
 };
 

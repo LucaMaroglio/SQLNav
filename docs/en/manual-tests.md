@@ -157,6 +157,16 @@ only on the test table).
 12. *Save* (Ctrl+S) to a `.sql` file, close the tab, *Open SQL File…*
     (Ctrl+O). Closing a modified query: SQLNav asks whether to save it.
 
+13. Open transaction: run `BEGIN;` and an `UPDATE` on a test table, then
+    close the tab. A message warns that the changes not yet committed will be
+    lost, with *Cancel* as the default: the tab stays open. The same warning
+    appears when closing the connection or the program; after `COMMIT;` or
+    `ROLLBACK;` it no longer appears.
+14. Keep-alive (test MariaDB or MySQL): set *Keep-alive interval* to 5
+    seconds in the connection, open a query and run
+    `SET SESSION wait_timeout = 15;`. After one minute `SELECT 1;` still
+    works; with the interval set to 0 the server closes the connection.
+
 ## 4. Light and dark mode
 
 1. First start (no settings): SQLNav uses the Plasma color scheme. Change
@@ -204,6 +214,11 @@ Only on the test databases (Podman containers or test SQLite file).
 8. The `.sql` file produced by a MySQL dump can also be loaded with the
    client: `mysql -h 127.0.0.1 -P 13306 -u root -p test_rt < sqlnav_test.sql`
    (routines are enclosed in `DELIMITER ;;`).
+
+9. PostgreSQL, test partitioned table: the dump log warns that the partitions
+   are written as ordinary tables and that the parent table will be empty; the
+   same warning is in the file (`-- WARNING:`). Running the file in an empty
+   database gives no errors and each row appears only once.
 
 ## 6. Table, view and routine designers
 

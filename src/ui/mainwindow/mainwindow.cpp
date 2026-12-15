@@ -224,7 +224,7 @@ bool MainWindow::queryClose()
         return false;
     }
     for (QueryView *view : queryViews()) {
-        if (view->isModified()) {
+        if (view->isModified() || view->hasOpenTransaction()) {
             m_tabs->setCurrentWidget(view);
             if (!view->confirmClose()) {
                 return false;
@@ -615,6 +615,9 @@ void MainWindow::editConnection()
             != KMessageBox::PrimaryAction) {
         return;
     }
+    if (!confirmTransactionLoss(id)) {
+        return;
+    }
     m_manager->close(id);
     ConnectionDialog dlg(current, false, m_manager, this);
     if (dlg.exec() != QDialog::Accepted) {
@@ -662,9 +665,9 @@ void MainWindow::deleteConnection()
         != KMessageBox::Continue) {
         return;
     }
-    // Le query modificate chiedono prima se salvare.
+    // Le query modificate chiedono prima se salvare, quelle con una transazione aperta se annullarla.
     for (QueryView *view : queryViews()) {
-        if (view->connectionId() == id && view->isModified()) {
+        if (view->connectionId() == id && (view->isModified() || view->hasOpenTransaction())) {
             m_tabs->setCurrentWidget(view);
             if (!view->confirmClose()) {
                 return;
@@ -698,7 +701,23 @@ void MainWindow::openConnection()
 
 void MainWindow::closeConnection()
 {
-    m_manager->close(m_navigator->currentConnection());
+    const QUuid id = m_navigator->currentConnection();
+    if (confirmTransactionLoss(id)) {
+        m_manager->close(id);
+    }
+}
+
+bool MainWindow::confirmTransactionLoss(const QUuid &connection)
+{
+    for (QueryView *view : queryViews()) {
+        if (view->connectionId() == connection && view->hasOpenTransaction()) {
+            m_tabs->setCurrentWidget(view);
+            if (!view->confirmTransactionLoss()) {
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
 void MainWindow::refreshConnection()
