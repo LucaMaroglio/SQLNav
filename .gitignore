@@ -53,10 +53,15 @@ dev/data/
 
 # Screenshot dell'interfaccia originale (solo riferimento locale, mai pubblicati)
 docs/riferimento-ui/img/
-docs/Screenshot2/
-docs/Screenshot3/
-docs/Screenshot4/
-docs/Screenshot5/
+docs/screenshot/Import-Export/
+docs/screenshot/User-Server/
+docs/screenshot/Build-Sync/
+docs/screenshot/NewDB/
+# Nomi precedenti, per le copie di lavoro non ancora riordinate
+docs/Screenshot[2-5]/
+
+# File di connessioni di esempio per le prove di import (solo in locale)
+docs/Connections/
 
 # Appunti locali (mai pubblicati)
 INFO.txt
