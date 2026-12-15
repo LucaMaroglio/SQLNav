@@ -71,7 +71,9 @@ changes:
 - TLS and SSH tunnels (password, key, agent) with host key verification
   against `~/.ssh/known_hosts`;
 - passwords stored in the system keychain (KWallet or Secret Service on Linux,
-  Keychain on macOS), never in the profile file; import and export of profiles.
+  Keychain on macOS), never in the profile file;
+- import and export of connections in the SQLNav format (JSON) and in the Navicat
+  one (`.ncx`), with or without passwords.
 
 **Browsing and data**
 - object browser with databases, schemas, tables, views, functions,
@@ -158,7 +160,7 @@ Permissions, updates and removal are described in
 Requirements: CMake ≥ 3.25, Ninja, a C++20 compiler, Qt ≥ 6.6, KDE
 Frameworks ≥ 6.10 (CoreAddons, Config, I18n, XmlGui, IconThemes,
 WidgetsAddons, TextEditor, SyntaxHighlighting, Archive, ColorScheme), Extra
-CMake Modules, `libmariadb`, `libpq`, `sqlite3`, `libssh`, QtKeychain for
+CMake Modules, `libmariadb`, `libpq`, `sqlite3`, `libssh`, OpenSSL, QtKeychain for
 Qt 6, `zlib`. On macOS you also need Xcode 26; Qt and KDE Frameworks come from
 KDE Craft.
 

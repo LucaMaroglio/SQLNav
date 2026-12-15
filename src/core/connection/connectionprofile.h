@@ -101,6 +101,12 @@ struct ConnectionProfile {
     bool operator==(const ConnectionProfile &) const = default;
 };
 
+/// Segreti necessari per aprire una connessione (letti dal portachiavi o chiesti all'utente).
+struct Secrets {
+    QString password;
+    QString sshSecret; // password SSH o passphrase della chiave
+};
+
 /// Chiavi per il portachiavi.
 QString secretKeyPassword(const QUuid &id);
 QString secretKeySsh(const QUuid &id);

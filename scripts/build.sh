@@ -78,7 +78,7 @@ elif [[ $CHECK == 1 ]]; then
     for pkg in build-essential cmake ninja-build kf6-extra-cmake-modules qt6-base-dev \
                kf6-kxmlgui-dev kf6-ktexteditor-dev kf6-syntax-highlighting-dev kf6-ki18n-dev \
                kf6-kconfig-dev kf6-kiconthemes-dev kf6-kcoreaddons-dev \
-               libmariadb-dev libpq-dev libsqlite3-dev libssh-dev qtkeychain-qt6-dev zlib1g-dev; do
+               libmariadb-dev libpq-dev libsqlite3-dev libssh-dev libssl-dev qtkeychain-qt6-dev zlib1g-dev; do
         dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "install ok installed" || missing+=("$pkg")
     done
     if ((${#missing[@]})); then

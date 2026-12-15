@@ -95,6 +95,14 @@ public:
     /// Legge dal portachiavi le password salvate di un profilo.
     void loadSecrets(const Core::ConnectionProfile &profile, std::function<void(const Core::Secrets &)> callback);
 
+    /// Tutti i profili, da esportare. withSecrets: anche le password salvate;
+    /// missing = connessioni la cui password salvata è vuota o non leggibile.
+    void collectConnections(bool withSecrets, std::function<void(const QList<Core::ConnectionEntry> &entries, int missing)> callback);
+    /// Aggiunge le connessioni lette da un file e salva le password presenti.
+    /// Se restituisce true chiama callback alla fine: failed = password che il
+    /// portachiavi non ha salvato.
+    bool importConnections(QList<Core::ConnectionEntry> entries, std::function<void(int failed)> callback, QString *error);
+
     /// Esegue open() della sessione in un thread di lavoro, gestendo la conferma
     /// della chiave SSH sconosciuta. Usato anche da "Prova connessione".
     struct TestOutcome {

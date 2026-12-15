@@ -500,3 +500,27 @@ Serve un pacchetto con una versione precedente a quella pubblicata su GitHub.
 5. Senza rete: all'avvio nessun messaggio; *Controlla aggiornamenti…* mostra l'errore.
 6. Con la versione più recente: *Controlla aggiornamenti…* risponde che SQLNav è
    aggiornato.
+
+## 16. Importazione ed esportazione delle connessioni
+
+Con connessioni di prova e password finte: un file esportato con le password
+permette a chiunque di ricavarle.
+
+1. *File ▸ Esporta connessioni…*: la finestra chiede il formato, *SQLNav (.json)* o
+   *Navicat (.ncx)*, e se includere le password salvate (di norma no). Poi si sceglie
+   il file; se esiste già viene chiesta conferma.
+2. *File ▸ Importa connessioni…*: il formato si riconosce dal contenuto, anche se
+   l'estensione è diversa. Con un altro tipo di file compare un errore e non viene
+   importato nulla.
+3. File `.ncx` esportato da Navicat **con** le password: le connessioni MySQL,
+   MariaDB, PostgreSQL e SQLite compaiono nell'albero, il messaggio finale elenca
+   quelle escluse (es. SQL Server). Aprendo una connessione la password non viene
+   chiesta.
+4. File `.ncx` esportato **senza** password: la password viene chiesta all'apertura.
+5. File `.ncx` esportato da SQLNav: importarlo in Navicat e controllare host, porta,
+   utente, SSL, tunnel SSH e password.
+6. `connections.json` non contiene password neanche dopo l'importazione.
+
+Le password di Navicat 11 e precedenti hanno un'altra codifica: la connessione viene
+importata e un avviso chiede di reinserire la password. Nel formato di Navicat non ci
+sono gruppi, ambienti, timeout ed elenchi dei database.

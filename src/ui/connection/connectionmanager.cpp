@@ -518,6 +518,70 @@ bool ConnectionManager::saveProfile(const ConnectionProfile &profile, const Secr
     return true;
 }
 
+void ConnectionManager::collectConnections(bool withSecrets, std::function<void(const QList<ConnectionEntry> &, int)> callback)
+{
+    auto entries = std::make_shared<QList<ConnectionEntry>>();
+    for (const auto &p : m_store->profiles()) {
+        entries->append({p, {}});
+    }
+    if (!withSecrets || entries->isEmpty()) {
+        callback(*entries, 0);
+        return;
+    }
+    auto pending = std::make_shared<qsizetype>(entries->size());
+    auto missing = std::make_shared<int>(0);
+    for (qsizetype i = 0; i < entries->size(); ++i) {
+        loadSecrets(entries->at(i).profile, [entries, pending, missing, callback, i](const Secrets &secrets) {
+            ConnectionEntry &entry = (*entries)[i];
+            entry.secrets = secrets;
+            const ConnectionProfile &p = entry.profile;
+            const bool noPassword = isNetworkEngine(p.engine) && p.savePassword && secrets.password.isEmpty();
+            // Una chiave SSH può non avere passphrase: manca solo la password.
+            const bool noSsh = p.ssh.enabled && p.ssh.auth == SshAuth::Password && p.ssh.savePassword && secrets.sshSecret.isEmpty();
+            if (noPassword || noSsh) {
+                ++*missing;
+            }
+            if (--*pending == 0) {
+                callback(*entries, *missing);
+            }
+        });
+    }
+}
+
+bool ConnectionManager::importConnections(QList<ConnectionEntry> entries, std::function<void(int)> callback, QString *error)
+{
+    if (!m_store->append(&entries, error)) {
+        return false;
+    }
+    QList<std::pair<QString, QString>> secrets;
+    for (const auto &entry : std::as_const(entries)) {
+        if (!entry.secrets.password.isEmpty()) {
+            secrets.append({secretKeyPassword(entry.profile.id), entry.secrets.password});
+        }
+        if (!entry.secrets.sshSecret.isEmpty()) {
+            secrets.append({secretKeySsh(entry.profile.id), entry.secrets.sshSecret});
+        }
+    }
+    if (secrets.isEmpty()) {
+        callback(0);
+        return true;
+    }
+    auto pending = std::make_shared<qsizetype>(secrets.size());
+    auto failed = std::make_shared<int>(0);
+    for (const auto &[key, value] : std::as_const(secrets)) {
+        m_secrets->write(key, value, [pending, failed, callback](bool ok, const QString &message) {
+            if (!ok) {
+                ++*failed;
+                qWarning("SQLNav: keychain: %s", qPrintable(message));
+            }
+            if (--*pending == 0) {
+                callback(*failed);
+            }
+        });
+    }
+    return true;
+}
+
 // --- Catalogo ----------------------------------------------------------------
 
 QString ConnectionManager::catalogKey(const QUuid &id, const QString &database, const QString &schema, bool schemaList)

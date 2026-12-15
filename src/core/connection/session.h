@@ -14,12 +14,6 @@
 namespace SQLNav::Core
 {
 
-/// Segreti necessari per aprire una connessione (letti dal portachiavi o chiesti all'utente).
-struct Secrets {
-    QString password;
-    QString sshSecret; // password SSH o passphrase della chiave
-};
-
 /// Sessione aperta su un profilo: tunnel SSH opzionale + connessione al DB.
 /// open() è bloccante: va chiamato da un thread di lavoro.
 class Session

@@ -17,6 +17,7 @@
 #include "ui/appearance.h"
 
 #include "ui/connection/connectiondialog.h"
+#include "ui/connection/connectionexportdialog.h"
 #include "ui/connection/connectionmanager.h"
 #include "ui/data/dataview.h"
 #include "ui/design/objecteditor.h"
@@ -1156,20 +1157,43 @@ void MainWindow::syncObjectList()
 
 void MainWindow::importConnections()
 {
-    const QString file = QFileDialog::getOpenFileName(this, i18n("Import Connections"), QDir::homePath(), i18n("SQLNav connections (*.json)"));
+    const QStringList filters{i18n("Connection files (*.json *.ncx)"),
+                              connectionFileFilter(ConnectionFileFormat::SQLNav),
+                              connectionFileFilter(ConnectionFileFormat::Navicat),
+                              i18n("All files (*)")};
+    const QString file = QFileDialog::getOpenFileName(this, i18n("Import Connections"), QDir::homePath(), filters.join(QStringLiteral(";;")));
     if (file.isEmpty()) {
         return;
     }
     QString error;
-    const int n = m_manager->store()->importFrom(file, &error);
-    if (n < 0) {
+    ConnectionFileContent content;
+    if (!readConnectionFile(file, &content, &error)) {
         KMessageBox::error(this, i18n("Cannot import the connections:\n%1", error));
         return;
     }
-    KMessageBox::information(this,
-                             i18np("%1 connection imported. Passwords are not included: enter them by editing each connection.",
-                                   "%1 connections imported. Passwords are not included: enter them by editing each connection.",
-                                   n));
+    if (content.entries.isEmpty()) {
+        KMessageBox::errorList(this, i18n("The file has no connections that can be imported."), content.notes, i18n("Import Connections"));
+        return;
+    }
+    const bool passwords = std::any_of(content.entries.cbegin(), content.entries.cend(), [](const ConnectionEntry &e) {
+        return !e.secrets.password.isEmpty() || !e.secrets.sshSecret.isEmpty();
+    });
+    const auto finished = [this, count = content.entries.size(), notes = content.notes, passwords](int failed) {
+        QStringList text{i18np("%1 connection imported.", "%1 connections imported.", count)};
+        if (failed > 0) {
+            text.append(i18np("%1 password could not be saved in the system keychain: enter it by editing the connection.",
+                              "%1 passwords could not be saved in the system keychain: enter them by editing each connection.",
+                              failed));
+        } else if (passwords) {
+            text.append(i18n("The imported passwords were saved in the system keychain."));
+        } else {
+            text.append(i18n("No password was imported: enter them by editing each connection."));
+        }
+        KMessageBox::informationList(this, text.join(QLatin1Char('\n')), notes, i18n("Import Connections"));
+    };
+    if (!m_manager->importConnections(content.entries, finished, &error)) {
+        KMessageBox::error(this, i18n("Cannot import the connections:\n%1", error));
+    }
 }
 
 void MainWindow::exportConnections()
@@ -1178,19 +1202,41 @@ void MainWindow::exportConnections()
         KMessageBox::information(this, i18n("There are no connections to export."));
         return;
     }
-    const QString file = QFileDialog::getSaveFileName(this,
-                                                      i18n("Export Connections"),
-                                                      QDir::homePath() + QStringLiteral("/sqlnav-connections.json"),
-                                                      i18n("SQLNav connections (*.json)"));
-    if (file.isEmpty()) {
+    ConnectionExportDialog options(this);
+    if (options.exec() != QDialog::Accepted) {
         return;
     }
-    QString error;
-    if (!m_manager->store()->exportTo(file, {}, &error)) {
-        KMessageBox::error(this, i18n("Cannot export the connections:\n%1", error));
+    const ConnectionFileFormat format = options.format();
+    const bool passwords = options.includePasswords();
+
+    // Con il suffisso predefinito la conferma di sovrascrittura vale per il nome finale.
+    const QString suffix = connectionFileSuffix(format);
+    QFileDialog dialog(this, i18n("Export Connections"), QDir::homePath(), connectionFileFilter(format));
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setDefaultSuffix(suffix);
+    dialog.selectFile(QStringLiteral("sqlnav-connections.") + suffix);
+    if (dialog.exec() != QDialog::Accepted || dialog.selectedFiles().isEmpty()) {
         return;
     }
-    statusBar()->showMessage(i18n("Connections exported to %1 (without passwords).", file), 5000);
+    const QString file = dialog.selectedFiles().constFirst();
+
+    m_manager->collectConnections(passwords, [this, file, format, passwords](const QList<ConnectionEntry> &entries, int missing) {
+        QString error;
+        if (!writeConnectionFile(file, format, entries, passwords, &error)) {
+            KMessageBox::error(this, i18n("Cannot export the connections:\n%1", error));
+            return;
+        }
+        if (missing > 0) {
+            KMessageBox::information(this,
+                                     i18np("Connections exported. The saved password of %1 connection is empty or could not be read from the system keychain, and is not in the file.",
+                                           "Connections exported. The saved passwords of %1 connections are empty or could not be read from the system keychain, and are not in the file.",
+                                           missing),
+                                     i18n("Export Connections"));
+        }
+        statusBar()->showMessage(passwords ? i18n("Connections exported to %1 (with passwords).", file)
+                                           : i18n("Connections exported to %1 (without passwords).", file),
+                                 5000);
+    });
 }
 
 void MainWindow::autoConnect()

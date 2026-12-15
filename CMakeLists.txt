@@ -49,12 +49,14 @@ pkg_check_modules(LibSSH REQUIRED IMPORTED_TARGET libssh)
 find_package(PostgreSQL REQUIRED)
 find_package(SQLite3 REQUIRED)
 find_package(ZLIB REQUIRED)
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 find_package(Qt6Keychain REQUIRED)
 
 set_package_properties(MariaDB PROPERTIES DESCRIPTION "MariaDB Connector/C (MySQL e MariaDB)" TYPE REQUIRED)
 set_package_properties(PostgreSQL PROPERTIES DESCRIPTION "libpq" TYPE REQUIRED)
 set_package_properties(SQLite3 PROPERTIES DESCRIPTION "SQLite 3" TYPE REQUIRED)
 set_package_properties(LibSSH PROPERTIES DESCRIPTION "libssh (tunnel SSH)" TYPE REQUIRED)
+set_package_properties(OpenSSL PROPERTIES DESCRIPTION "OpenSSL (password nei file di connessioni)" TYPE REQUIRED)
 set_package_properties(Qt6Keychain PROPERTIES DESCRIPTION "QtKeychain (password nel portachiavi)" TYPE REQUIRED)
 
 # Controllo degli aggiornamenti. Si cambia solo per provarlo con un server locale.

@@ -26,8 +26,10 @@ add_library(sqlnav_core STATIC
     transfer/dataexport.cpp
     transfer/dataimport.cpp
     transfer/datafiles.cpp
+    connection/connectionfile.cpp
     connection/connectionprofile.cpp
     connection/connectionstore.cpp
+    connection/navicatfile.cpp
     connection/secretstore.cpp
     connection/session.cpp
     connection/sshtunnel.cpp
@@ -64,6 +66,7 @@ target_link_libraries(sqlnav_core
         SQLite::SQLite3
         PkgConfig::LibSSH
         ZLIB::ZLIB
+        OpenSSL::Crypto
         Qt6Keychain::Qt6Keychain
 )
 

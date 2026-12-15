@@ -71,7 +71,9 @@ il sistema:
 - TLS, tunnel SSH (password, chiave, agente) con verifica della chiave
   dell'host su `~/.ssh/known_hosts`;
 - password nel portachiavi di sistema (KWallet o Secret Service su Linux,
-  Portachiavi su macOS), mai nel file dei profili; import ed export dei profili.
+  Portachiavi su macOS), mai nel file dei profili;
+- import ed export delle connessioni nel formato di SQLNav (JSON) e in quello di
+  Navicat (`.ncx`), con o senza password.
 
 **Navigazione e dati**
 - navigatore con database, schemi, tabelle, viste, funzioni, procedure,
@@ -158,7 +160,7 @@ Permessi, aggiornamento e disinstallazione sono descritti in
 Requisiti: CMake ≥ 3.25, Ninja, un compilatore C++20, Qt ≥ 6.6, KDE
 Frameworks ≥ 6.10 (CoreAddons, Config, I18n, XmlGui, IconThemes,
 WidgetsAddons, TextEditor, SyntaxHighlighting, Archive, ColorScheme), Extra
-CMake Modules, `libmariadb`, `libpq`, `sqlite3`, `libssh`, QtKeychain per
+CMake Modules, `libmariadb`, `libpq`, `sqlite3`, `libssh`, OpenSSL, QtKeychain per
 Qt 6, `zlib`. Su macOS serve anche Xcode 26; Qt e KDE Frameworks arrivano da
 KDE Craft.
 

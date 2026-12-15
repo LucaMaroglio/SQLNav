@@ -87,8 +87,8 @@ flatpak override --user --no-talk-name=org.freedesktop.Flatpak it.lucamaroglio.s
 - Configurazione e dati in `~/.var/app/it.lucamaroglio.sqlnav/` (non in
   `~/.config`): le connessioni della build nativa **non** compaiono nel
   Flatpak. Si possono esportare e importare da *File ▸ Esporta/Importa
-  connessioni*; le password non sono nel file esportato e si reinseriscono
-  modificando ogni connessione.
+  connessioni*; le password sono nel file solo se si sceglie *Includi le
+  password salvate*, altrimenti si reinseriscono modificando ogni connessione.
 - Il comando è `flatpak run it.lucamaroglio.sqlnav`; dal menu delle
   applicazioni la voce è la stessa.
 - Fuori dalla cartella home (es. `/srv`, dischi in `/media`) i file si

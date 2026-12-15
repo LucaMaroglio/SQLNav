@@ -1,6 +1,7 @@
 ecm_add_tests(
     core/buildinfotest.cpp
     core/catalogtest.cpp
+    core/connectionfiletest.cpp
     core/connectionprofiletest.cpp
     core/drivertest.cpp
     core/sqlscripttest.cpp
@@ -47,6 +48,13 @@ ecm_add_tests(
     LINK_LIBRARIES sqlnav_ui Qt6::Test
 )
 set_tests_properties(connectionmanagertest PROPERTIES TIMEOUT 60)
+
+# Importazione ed esportazione delle connessioni dal menu File.
+ecm_add_tests(
+    ui/connectiontransfertest.cpp
+    LINK_LIBRARIES sqlnav_ui Qt6::Test KF6::XmlGui
+)
+set_tests_properties(connectiontransfertest PROPERTIES TIMEOUT 60)
 
 # Griglia dati su un file SQLite temporaneo.
 ecm_add_tests(

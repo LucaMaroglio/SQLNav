@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "core/connection/connectionfile.h"
 #include "core/connection/connectionprofile.h"
 
 #include <QList>
@@ -38,15 +39,9 @@ public:
     bool upsert(const ConnectionProfile &profile, QString *error = nullptr);
     bool remove(const QUuid &id, QString *error = nullptr);
 
-    /// Esporta i profili indicati (tutti se vuoto) senza password.
-    bool exportTo(const QString &file, const QList<QUuid> &ids, QString *error = nullptr) const;
-    /// Importa da file; ai profili con id già presente assegna un nuovo id.
-    /// Restituisce il numero di profili importati, -1 in caso di errore.
-    int importFrom(const QString &file, QString *error = nullptr);
-
-    /// Serializzazione del formato file (usata anche da export/import).
-    static QByteArray toJsonDocument(const QList<ConnectionProfile> &profiles);
-    static bool fromJsonDocument(const QByteArray &data, QList<ConnectionProfile> *out, QString *error);
+    /// Aggiunge i profili importati da un file e salva; a quelli con id già
+    /// presente assegna un nuovo id. Se il salvataggio fallisce non aggiunge nulla.
+    bool append(QList<ConnectionEntry> *entries, QString *error = nullptr);
 
 Q_SIGNALS:
     void changed();

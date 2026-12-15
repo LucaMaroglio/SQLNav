@@ -5,6 +5,8 @@ add_library(sqlnav_ui STATIC
     catalog/catalogui.h
     connection/connectiondialog.cpp
     connection/connectiondialog.h
+    connection/connectionexportdialog.cpp
+    connection/connectionexportdialog.h
     connection/connectionmanager.cpp
     connection/connectionmanager.h
     connection/connectionui.cpp

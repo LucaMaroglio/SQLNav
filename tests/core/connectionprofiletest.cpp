@@ -139,7 +139,7 @@ private Q_SLOTS:
         QVERIFY(!reloaded.find(a.id));
     }
 
-    void exportImportAssignsNewIdsOnConflict()
+    void appendAssignsNewIdsOnConflict()
     {
         QTemporaryDir dir;
         ConnectionStore store;
@@ -147,27 +147,31 @@ private Q_SLOTS:
         const ConnectionProfile a = fullProfile();
         QVERIFY(store.upsert(a));
 
-        const QString exported = dir.filePath(QStringLiteral("export.json"));
-        QVERIFY(store.exportTo(exported, {}));
-        QCOMPARE(store.importFrom(exported), 1);
-        QCOMPARE(store.profiles().size(), 2);
-        QVERIFY(store.profiles().at(0).id != store.profiles().at(1).id);
-        QCOMPARE(store.profiles().at(1).name, a.name);
+        QList<ConnectionEntry> entries{{a, {}}, {a, {}}};
+        QVERIFY(store.append(&entries));
+        QCOMPARE(store.profiles().size(), 3);
+        QSet<QUuid> ids;
+        for (const auto &p : store.profiles()) {
+            ids.insert(p.id);
+            QCOMPARE(p.name, a.name);
+        }
+        QCOMPARE(ids.size(), 3);
+        // Gli id assegnati tornano a chi deve salvare le password.
+        QCOMPARE(entries.at(0).profile.id, store.profiles().at(1).id);
     }
 
-    void importRejectsForeignFile()
+    void appendUndoneWhenSaveFails()
     {
         QTemporaryDir dir;
-        const QString path = dir.filePath(QStringLiteral("other.json"));
-        QFile f(path);
-        QVERIFY(f.open(QIODevice::WriteOnly));
-        f.write(R"({"format":"something-else","connections":[]})");
-        f.close();
+        QFile blocker(dir.filePath(QStringLiteral("file")));
+        QVERIFY(blocker.open(QIODevice::WriteOnly));
         ConnectionStore store;
-        store.setPath(dir.filePath(QStringLiteral("connections.json")));
+        store.setPath(blocker.fileName() + QStringLiteral("/connections.json"));
+        QList<ConnectionEntry> entries{{fullProfile(), {}}};
         QString error;
-        QCOMPARE(store.importFrom(path, &error), -1);
+        QVERIFY(!store.append(&entries, &error));
         QVERIFY(!error.isEmpty());
+        QVERIFY(store.profiles().isEmpty());
     }
 
     void paramsUseTunnelEndpoint()
