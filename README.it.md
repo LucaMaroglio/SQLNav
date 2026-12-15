@@ -33,10 +33,10 @@ L'interfaccia è disponibile in italiano e in inglese, segue l'aspetto chiaro o
 scuro del sistema ed è liberamente ispirata a un famoso programma di gestione
 database (Navicat).
 
-Versione attuale: **0.2.3** — vedi le [note di rilascio](docs/rilasci/0.2.3.md)
-(versioni precedenti: [0.2.2](docs/rilasci/0.2.2.md), [0.2.1](docs/rilasci/0.2.1.md),
-[0.2.0](docs/rilasci/0.2.0.md), [0.1.1](docs/rilasci/0.1.1.md),
-[0.1.0](docs/rilasci/0.1.0.md)).
+Versione attuale: **0.2.3** — vedi le [note di rilascio](docs/it/rilasci/0.2.3.md)
+(versioni precedenti: [0.2.2](docs/it/rilasci/0.2.2.md), [0.2.1](docs/it/rilasci/0.2.1.md),
+[0.2.0](docs/it/rilasci/0.2.0.md), [0.1.1](docs/it/rilasci/0.1.1.md),
+[0.1.0](docs/it/rilasci/0.1.0.md)).
 
 <p align="center">
     <img src="docs/screenshot/tema-chiaro-avvio.png" width="800" alt="Finestra principale"/>
@@ -161,7 +161,7 @@ Dopo un aggiornamento il Portachiavi può chiedere di nuovo l'accesso alle
 password salvate: si sceglie *Consenti sempre*.
 
 Permessi, aggiornamento e disinstallazione sono descritti in
-[docs/packaging.md](docs/packaging.md).
+[docs/it/packaging.md](docs/it/packaging.md).
 
 ## Compilazione dai sorgenti
 
@@ -181,7 +181,7 @@ Senza opzioni, `scripts/build.sh` produce una build di debug con
 AddressSanitizer e UndefinedBehaviorSanitizer; su macOS `--intel` compila per
 Intel. I pacchetti si costruiscono con `scripts/flatpak.sh` (Linux) e
 `scripts/macos-package.sh` (macOS): vedi
-[docs/packaging.md](docs/packaging.md).
+[docs/it/packaging.md](docs/it/packaging.md).
 
 ### Test
 
@@ -196,11 +196,11 @@ scripts/build.sh --db-tests          # compila ed esegue tutti i test
 
 ## Documentazione
 
-- [docs/packaging.md](docs/packaging.md) — Flatpak, DMG e metadati;
-- [docs/localizzazione.md](docs/localizzazione.md) — traduzioni;
-- [docs/test-manuali.md](docs/test-manuali.md) — verifiche da fare a mano;
-- [docs/en/icons.md](docs/en/icons.md) — icone dell'applicazione (in inglese);
-- [docs/rilasci/](docs/rilasci/) — note di rilascio.
+- [docs/it/packaging.md](docs/it/packaging.md) — Flatpak, DMG e metadati;
+- [docs/it/localizzazione.md](docs/it/localizzazione.md) — traduzioni;
+- [docs/it/test-manuali.md](docs/it/test-manuali.md) — verifiche da fare a mano;
+- [docs/it/icone.md](docs/it/icone.md) — icone dell'applicazione;
+- [docs/it/rilasci/](docs/it/rilasci/) — note di rilascio.
 
 I commenti nel codice sorgente sono in italiano.
 

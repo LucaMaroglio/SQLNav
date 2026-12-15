@@ -48,7 +48,7 @@ Passi:
 3. *Salva*, chiudere SQLNav, riaprirlo, aprire la connessione: non deve
    chiedere password né conferme.
 4. Controlli:
-   - KWalletManager (`kwalletmanager5`): portafoglio *kdewallet* ▸ cartella *SQLNav*;
+   - KWalletManager: portafoglio *kdewallet* ▸ cartella *SQLNav*;
    - `ssh-keygen -F '[127.0.0.1]:12222'` trova la chiave salvata.
 5. Chiave cambiata (facoltativo). Le chiavi del server di prova sono fisse
    (generate nella build dell'immagine), quindi si simula il cambio
@@ -157,7 +157,6 @@ solo sulla tabella di prova).
     un'altra `SELECT * FROM t_tmp;` ▸ errore "tabella inesistente".
 12. *Salva* (Ctrl+S) su un file `.sql`, chiudere la scheda, *Apri file SQL…*
     (Ctrl+O). Chiudere una query modificata: SQLNav chiede se salvarla.
-
 13. Transazione aperta: eseguire `BEGIN;` e un `UPDATE` su una tabella di
     prova, poi chiudere la scheda. Un messaggio avvisa che le modifiche non
     confermate andranno perse, con *Annulla* predefinito: la scheda resta
@@ -217,7 +216,6 @@ Solo sui database di prova (container Podman o file SQLite di prova).
 8. Il file `.sql` prodotto da un dump MySQL si importa anche con il client:
    `mysql -h 127.0.0.1 -P 13306 -u root -p prova_rt < sqlnav_test.sql`
    (le routine sono fra `DELIMITER ;;`).
-
 9. PostgreSQL, tabella partizionata di prova: il registro del dump avvisa che
    le partizioni sono scritte come tabelle normali e che la tabella madre
    sarà vuota; lo stesso avviso è nel file (`-- WARNING:`). Eseguendo il file
@@ -284,7 +282,9 @@ file SQLite vuoto): la sostituzione **elimina** le tabelle già presenti.
 8. Tasto destro su più tabelle nella scheda Oggetti: *Apri tabelle*,
    *Elimina tabelle*, *Svuota tabelle*, *Duplica tabelle ▸ Struttura e dati /
    Solo struttura*, *Dump*. Tasto destro su un'area vuota: *Nuovo*, *Nuova
-   query*, *Dump* del database.
+   query*, *Dump* del database. La toolbar sopra la lista offre *Apri*,
+   *Progetta*, *Nuovo*, *Elimina*, *Importa*, *Esporta* e *Aggiorna* per la
+   stessa selezione.
 9. **Distruttivo, solo su tabelle di prova:** *Svuota tabelle* chiede
    conferma con l'elenco e lascia la struttura; **Canc** sulla selezione
    chiede conferma ed elimina. Con una tabella padre e una figlia (chiave
@@ -298,18 +298,19 @@ file SQLite vuoto): la sostituzione **elimina** le tabelle già presenti.
 Solo sui database di prova. Per l'import usare una tabella di prova o un nome
 nuovo: *Elimina* e *Copia* **eliminano record**.
 
-1. Tasto destro su `clienti` e `prodotti` (scheda Oggetti, MariaDB
-   `sqlnav_test`) ▸ *Esportazione guidata…*: le due tabelle sono già spuntate.
+1. Selezionare `clienti` e `prodotti` nella scheda Oggetti (MariaDB
+   `sqlnav_test`) ▸ *Esporta* nella toolbar (o tasto destro ▸ *Esportazione
+   guidata…*): le due tabelle sono già spuntate.
    Formato CSV, cartella di prova con *Cambia…*, *Continua* fino all'avvio,
    *Avvia*: due file con 500 e 120 record; il registro riporta le dimensioni.
 2. Ripetere *Avvia*: si chiede di sostituire i file; *Annulla* non scrive.
-   Con *Accoda ai file* i record si aggiungono senza un secondo titolo.
+   Con *Accoda ai file di destinazione* i record si aggiungono senza un secondo titolo.
 3. Formato Testo: delimitatore Tabulazione; ordine della data GMA con `/` e
    simbolo decimale `,` → date `04/12/2026` e importi con la virgola. JSON:
    le opzioni del testo sono disattivate.
    XML: un `<RECORD>` per riga, NULL omessi. Excel (`.xlsx`): il file si apre
    in LibreOffice Calc o Excel, con le date come date e i numeri come numeri;
-   *Accoda ai file* e la codifica sono disattivati.
+   *Accoda ai file di destinazione* e la codifica sono disattivati.
 4. Pagina dei campi: togliere *Tutti i campi* e scegliere due campi; con
    nessun campo *Continua* resta disattivato.
 5. *Strumenti ▸ Importazione guidata…* sul database di prova: CSV, *Aggiungi
@@ -376,21 +377,21 @@ MySQL/MariaDB serve una connessione come `root` (l'utente `sqlnav` non legge
 
 ## 11. Flatpak su Plasma 6 e Plasma 5
 
-Pacchetto creato con `scripts/flatpak.sh --bundle` (vedi `packaging.md`).
-Le connessioni del Flatpak sono separate da quelle della build nativa.
+Pacchetto creato con `scripts/flatpak.sh --bundle` (vedi
+[packaging.md](packaging.md)). Le connessioni del Flatpak sono separate da quelle della build nativa.
 
-1. Plasma 5: copiare `SQLNav-<versione>.flatpak` sulla VM, poi
+1. Plasma 5: copiare `SQLNav-<versione>.flatpak` sul sistema, poi
    `flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`
    e `flatpak install --user SQLNav-<versione>.flatpak` (scarica anche il runtime
    KDE 6.11, circa 400 MB).
 2. Avvio dal menu delle applicazioni (*Sviluppo ▸ SQLNav*) e con
-   `flatpak run it.lucamaroglio.sqlnav`: finestra in italiano, icone, tema
+   `flatpak run it.lucamaroglio.sqlnav`: finestra nella lingua del sistema, icone, tema
    chiaro/scuro del sistema; *Aiuto ▸ Informazioni* elenca le librerie.
-3. Nuove connessioni verso i container di prova (dalla VM Plasma 5 servono
-   l'indirizzo della VM Plasma 6 e le porte aperte): MariaDB, MySQL 8
+3. Nuove connessioni verso i container di prova (da un'altra macchina servono
+   l'indirizzo di quella che li esegue e le porte aperte): MariaDB, MySQL 8
    (autenticazione `caching_sha2_password`), PostgreSQL; un file SQLite
    nella home (anche la scrittura, che crea `-journal` accanto al file).
-4. *Salva password*: su Plasma 5 la password va in KWallet 5 (al primo
+4. *Salva la password*: su Plasma 5 la password va in KWallet 5 (al primo
    accesso KWallet chiede di autorizzare l'applicazione); dopo un riavvio
    del programma la connessione si apre senza chiedere la password.
 5. Tunnel SSH verso `sqlnav-ssh` con chiave in `~/.ssh` e con l'agente SSH;
@@ -412,7 +413,7 @@ Preparazione (PostgreSQL, sola scrittura su schemi nuovi):
 `prova_a` e `prova_b` con qualche tabella diversa, una vista e una funzione.
 
 1. *Strumenti ▸ Sincronizzazione struttura…*: origine `prova_a`, destinazione
-   `prova_b`; *Scambia* inverte i lati; con origine = destinazione *Confronta*
+   `prova_b`; *Scambia origine e destinazione* inverte i lati; con origine = destinazione *Confronta*
    resta disabilitato.
 2. *Confronta*: i gruppi mostrano i conteggi; gli oggetti da eliminare non sono
    spuntati. Selezionando un oggetto, il DDL dei due lati è affiancato con le
@@ -438,7 +439,7 @@ Preparazione (PostgreSQL, sola scrittura su schemi nuovi):
 
 ## 13. macOS
 
-Pacchetto creato con `scripts/macos-package.sh` (vedi `packaging.md`). Le sezioni
+Pacchetto creato con `scripts/macos-package.sh` (vedi [packaging.md](packaging.md)). Le sezioni
 1–10 e 12 valgono anche su macOS, con queste differenze:
 
 | Linux | macOS |
@@ -455,7 +456,7 @@ l'eseguibile con `CFFIXED_USER_HOME=/tmp/sqlnav-test HOME=/tmp/sqlnav-test`.
 
 1. Copiare il `.dmg` con AirDrop o scaricarlo dal browser (così macOS mette la
    quarantena), trascinare SQLNav in *Applicazioni*: al primo avvio macOS lo
-   blocca; seguire i passaggi di `packaging.md`. Dalla volta dopo basta il doppio
+   blocca; seguire i passaggi di [packaging.md](packaging.md). Dalla volta dopo basta il doppio
    clic.
 2. Icona nitida in Finder, Dock e Launchpad; menu e finestre nella lingua del Mac.
 3. Menu *Modifica* sempre attivo. ⌘C, ⌘V, ⌘X, ⌘Z, ⇧⌘Z e ⌘A, da tastiera e dal menu,

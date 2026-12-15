@@ -43,3 +43,6 @@ build/debug/bin/sqlnav-icongallery
 shows all the icons at 16, 22, 32 and 48 px and in the disabled state. With
 `--save file.png` it saves the image and exits; with `--dark` it uses the
 Breeze Dark palette.
+
+Current previews: `docs/screenshot/icone-temporanee.png` and
+`docs/screenshot/icone-temporanee-scuro.png`.

@@ -33,10 +33,10 @@ The user interface is available in English and Italian, follows the system's
 light or dark appearance, and is loosely inspired by a well-known database
 management tool (Navicat).
 
-Current version: **0.2.3** — see the [release notes](docs/en/releases/0.2.3.md)
-(previous versions: [0.2.2](docs/en/releases/0.2.2.md), [0.2.1](docs/en/releases/0.2.1.md),
-[0.2.0](docs/en/releases/0.2.0.md), [0.1.1](docs/en/releases/0.1.1.md),
-[0.1.0](docs/en/releases/0.1.0.md)).
+Current version: **0.2.3** — see the [release notes](docs/releases/0.2.3.md)
+(previous versions: [0.2.2](docs/releases/0.2.2.md), [0.2.1](docs/releases/0.2.1.md),
+[0.2.0](docs/releases/0.2.0.md), [0.1.1](docs/releases/0.1.1.md),
+[0.1.0](docs/releases/0.1.0.md)).
 
 <p align="center">
     <img src="docs/screenshot/en/main-window.png" width="800" alt="Main window"/>
@@ -160,7 +160,7 @@ After an update the Keychain may ask again for access to the saved passwords:
 choose *Always Allow*.
 
 Permissions, updates and removal are described in
-[docs/en/packaging.md](docs/en/packaging.md).
+[docs/packaging.md](docs/packaging.md).
 
 ## Building from source
 
@@ -180,7 +180,7 @@ Without options, `scripts/build.sh` produces a debug build with
 AddressSanitizer and UndefinedBehaviorSanitizer; on macOS `--intel` builds for
 Intel. The packages are built with `scripts/flatpak.sh` (Linux) and
 `scripts/macos-package.sh` (macOS): see
-[docs/en/packaging.md](docs/en/packaging.md).
+[docs/packaging.md](docs/packaging.md).
 
 ### Tests
 
@@ -195,12 +195,12 @@ scripts/build.sh --db-tests          # builds and runs all the tests
 
 ## Documentation
 
-- [docs/en/packaging.md](docs/en/packaging.md) — Flatpak, DMG and metadata;
-- [docs/en/localization.md](docs/en/localization.md) — translations;
-- [docs/en/manual-tests.md](docs/en/manual-tests.md) — checks to perform by
+- [docs/packaging.md](docs/packaging.md) — Flatpak, DMG and metadata;
+- [docs/localization.md](docs/localization.md) — translations;
+- [docs/manual-tests.md](docs/manual-tests.md) — checks to perform by
   hand;
-- [docs/en/icons.md](docs/en/icons.md) — application icons;
-- [docs/en/releases/](docs/en/releases/) — release notes.
+- [docs/icons.md](docs/icons.md) — application icons;
+- [docs/releases/](docs/releases/) — release notes.
 
 Source code comments are in Italian.
 

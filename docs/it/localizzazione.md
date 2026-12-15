@@ -51,7 +51,8 @@ italiana sta in `po/it/sqlnav.po` e si carica a runtime con KI18n (gettext).
 ## Lingua dell'interfaccia
 
 Segue la lingua del sistema (Plasma: Impostazioni di sistema ▸ Regione e
-lingua; macOS: Impostazioni di Sistema ▸ Generali ▸ Lingua e zona). Per provare un'altra lingua senza cambiare il sistema:
+lingua; macOS: Impostazioni di Sistema ▸ Generali ▸ Lingua e zona).
+Per provare un'altra lingua senza cambiare il sistema:
 
 ```bash
 LANGUAGE=en build/debug/bin/sqlnav

@@ -156,7 +156,6 @@ only on the test table).
     another one `SELECT * FROM t_tmp;` ▸ "table does not exist" error.
 12. *Save* (Ctrl+S) to a `.sql` file, close the tab, *Open SQL File…*
     (Ctrl+O). Closing a modified query: SQLNav asks whether to save it.
-
 13. Open transaction: run `BEGIN;` and an `UPDATE` on a test table, then
     close the tab. A message warns that the changes not yet committed will be
     lost, with *Cancel* as the default: the tab stays open. The same warning
@@ -214,7 +213,6 @@ Only on the test databases (Podman containers or test SQLite file).
 8. The `.sql` file produced by a MySQL dump can also be loaded with the
    client: `mysql -h 127.0.0.1 -P 13306 -u root -p test_rt < sqlnav_test.sql`
    (routines are enclosed in `DELIMITER ;;`).
-
 9. PostgreSQL, test partitioned table: the dump log warns that the partitions
    are written as ordinary tables and that the parent table will be empty; the
    same warning is in the file (`-- WARNING:`). Running the file in an empty
@@ -439,7 +437,7 @@ function.
 
 ## 13. macOS
 
-Package built with `scripts/macos-package.sh` (see `packaging.md`). Sections 1–10
+Package built with `scripts/macos-package.sh` (see [packaging.md](packaging.md)). Sections 1–10
 and 12 also apply to macOS, with these differences:
 
 | Linux | macOS |
@@ -456,7 +454,7 @@ executable with `CFFIXED_USER_HOME=/tmp/sqlnav-test HOME=/tmp/sqlnav-test`.
 
 1. Copy the `.dmg` with AirDrop or download it with a browser (so that macOS
    quarantines it), drag SQLNav to *Applications*: on first launch macOS blocks
-   it; follow the steps in `packaging.md`. From then on a double click is enough.
+   it; follow the steps in [packaging.md](packaging.md). From then on a double click is enough.
 2. Sharp icon in Finder, Dock and Launchpad; menus and windows in the language of
    the Mac.
 3. *Edit* menu always enabled. ⌘C, ⌘V, ⌘X, ⌘Z, ⇧⌘Z and ⌘A, from the keyboard and from
