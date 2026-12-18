@@ -1,0 +1,58 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English or Italian. **Remove passwords, server addresses and real data** from logs, screenshots and SQL.
+        For a security problem use [Report a vulnerability](https://github.com/LucaMaroglio/SQLNav/security/advisories/new) instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: What you did, what you expected and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: If possible, with a small table or SQL script that shows the problem.
+  - type: input
+    id: version
+    attributes:
+      label: SQLNav version
+      placeholder: 0.2.3
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options: [Linux (Flatpak), "macOS, Apple Silicon (DMG)", "macOS, Intel (DMG)", Built from source]
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and desktop
+      placeholder: KDE neon with Plasma 6, or macOS 26
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database
+      multiple: true
+      options: [MySQL, MariaDB, PostgreSQL, SQLite, Not related to a database]
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Server version and connection
+      placeholder: PostgreSQL 17, through an SSH tunnel
+  - type: textarea
+    id: log
+    attributes:
+      label: Error message or log
+      render: text
